@@ -80,19 +80,12 @@ interface NameDialogState {
 }
 
 /**
- * Flush the debounced editor auto-save for the currently-open file.
- * The EditorPanel saves edits with a 500ms debounce; switching or
- * replacing the active file within that window would otherwise drop the
- * last keystrokes. `exceptId` skips the flush when the target file is
- * the one already open.
+ * 旧实现：切换文件前把编辑器缓冲区里「防抖窗口内」的键入刷进文件节点。
+ *
+ * 现在正文每次按键就写进 `docs` 并由 store 调度落盘，不存在「未刷新的缓冲区」，
+ * 所以这个函数连同它的两个调用点一起删掉。保留注释是为了让后来者知道
+ * 它为什么消失，而不是以为漏了什么。
  */
-function flushActiveFileEdits(exceptId?: string) {
-  const fs = useFileSystemStore.getState();
-  const prevId = fs.activeFileId;
-  if (prevId && prevId !== exceptId && fs.nodes[prevId]?.type === 'file') {
-    fs.updateFileContent(prevId, useWorkbenchStore.getState().editorContent);
-  }
-}
 
 export function FilesPanel() {
   const nodes = useFileSystemStore((s) => s.nodes);
@@ -164,7 +157,6 @@ export function FilesPanel() {
       if (nameDialog.type === 'file') {
         // The new file becomes active — persist pending edits of the
         // previously-open file first (see flushActiveFileEdits).
-        flushActiveFileEdits();
         createFile(trimmed, nameDialog.parentId, '', 'simple');
         toast.success(`已创建 ${trimmed}`);
       } else {
@@ -323,7 +315,6 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
   const renameNode = useFileSystemStore((s) => s.renameNode);
   const deleteNode = useFileSystemStore((s) => s.deleteNode);
   const moveNode = useFileSystemStore((s) => s.moveNode);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
 
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(node.name);
@@ -400,18 +391,12 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
       toggleFolderExpanded(node.id);
       return;
     }
-    // Clicking the already-open file must not reload its stored content —
-    // the editor may hold edits not yet flushed by the debounced auto-save.
+    // Clicking the already-open file must not reload its stored content.
     if (activeFileId === node.id) return;
-    // Persist pending edits of the previously-open file before switching.
-    flushActiveFileEdits(node.id);
-    // Open (or reactivate) the file's editor tab.
+    // Open (or reactivate) the file's editor tab. 正文由 store 投影到编辑器，
+    // 这里不需要再灌一遍 —— 这正是「两份真源」被取消后的形态。
     openFile(node.id);
-    // Load content into editor.
-    if (node.content !== undefined) {
-      setEditorContent(node.content);
-    }
-  }, [isFolder, node.id, node.content, activeFileId, toggleFolderExpanded, openFile, setEditorContent]);
+  }, [isFolder, node.id, activeFileId, toggleFolderExpanded, openFile]);
 
   const handleRename = useCallback(() => {
     setRenameValue(node.name);

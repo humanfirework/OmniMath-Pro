@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { Plot2DCanvas, type Plot2DCanvasProps } from './Plot2DCanvas';
 
 import { PlotToolbar } from './PlotToolbar';
@@ -199,7 +200,7 @@ export function Plot2DPanel() {
   const theme = useWorkbenchStore((s) => s.theme);
   const removePlot = useWorkbenchStore((s) => s.removePlot);
   const togglePlotVisibility = useWorkbenchStore((s) => s.togglePlotVisibility);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const insertTextAtCursor = useFileSystemStore((s) => s.insertTextAtCursor);
   // Demos 模式下变量独立成栏显示在 DemosPanel（左侧），绘图面板不再重复
   // 显示参数滑块，避免与右侧预览里的滑块重复、视觉冗余。
   const inputView = useWorkbenchStore((s) => s.inputView);
@@ -426,9 +427,9 @@ export function Plot2DPanel() {
   /* ----------------------- Insert example --------------------------- */
   const handleInsertExample = useCallback(
     (expr: string) => {
-      setEditorContent(expr);
+      insertTextAtCursor(expr);
     },
-    [setEditorContent],
+    [insertTextAtCursor],
   );
 
   /* ----------------------- Expand dialog ---------------------------- */

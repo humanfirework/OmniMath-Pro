@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { FormulaRenderer, sanitizeLatexInput } from '@/components/workbench/FormulaRenderer';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { visionWorkerClient } from '@/lib/vision/visionWorkerClient';
 import {
   bezierPathToPoints,
@@ -67,7 +68,7 @@ function num(v: string, fallback: number): number {
 }
 
 export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const createDocFromText = useFileSystemStore((s) => s.createDocFromText);
   const setViewMode = useWorkbenchStore((s) => s.setViewMode);
 
   const [stage, setStage] = useState<Stage>('empty');
@@ -278,12 +279,13 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
         `f1(x) = ${model.js}`,
         `plot(f1, x, ${lo}, ${hi})`,
       ].join('\n');
-      setEditorContent(script);
+      // 新建一个文档，而不是覆盖用户正在写的脚本。
+      createDocFromText('数据拟合.omni', script);
       setViewMode('workbench');
       onOpenChange(false);
       toast.success('拟合结果已发送到工作台');
     },
-    [dataPts, setEditorContent, setViewMode, onOpenChange],
+    [dataPts, createDocFromText, setViewMode, onOpenChange],
   );
 
   /* ── 3. 预览绘制 ────────────────────────────────────────── */
@@ -383,7 +385,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
       `f${ci + 1}(x) = ${model.js}`,
       `plot(f${ci + 1}, x, ${cal.xMin}, ${cal.xMax})`,
     ].join('\n');
-    setEditorContent(script);
+    createDocFromText('图片转函数.omni', script);
     setViewMode('workbench');
     onOpenChange(false);
     toast.success(`曲线 ${ci + 1} 已发送到工作台`);

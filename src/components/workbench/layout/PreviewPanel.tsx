@@ -63,6 +63,7 @@ import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { Plot2DPanel } from '@/components/workbench/plots/Plot2DPanel';
 import { AIPanel } from '@/components/workbench/panels/AIPanel';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useLayoutStore } from '@/lib/store/layoutStore';
 import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -132,7 +133,8 @@ export function PreviewPanel() {
   }, [activeTab, setActiveTab]);
   const currentResult = useWorkbenchStore((s) => s.currentResult);
   const results = useWorkbenchStore((s) => s.results);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const insertTextAtCursor = useFileSystemStore((s) => s.insertTextAtCursor);
+  const jumpToLine = useWorkbenchStore((s) => s.jumpToLine);
   const viewMode = useWorkbenchStore((s) => s.viewMode);
 
   // 布局状态
@@ -326,7 +328,20 @@ export function PreviewPanel() {
                 </ErrorBoundary>
               )}
               {activeTab === 'log' && (
-                <LogView results={results} onPick={setEditorContent} />
+                <LogView
+                  results={results}
+                  onPick={(r) => {
+                    // 点日志 = 跳到那一行源码，**不是**把整篇脚本替换成这一行。
+                    // 旧实现 onPick={setEditorContent} 会让用户正在写的脚本
+                    // 被一条历史记录覆盖掉。
+                    if (typeof r.line === 'number') {
+                      jumpToLine(r.line);
+                    } else {
+                      // 没有行号的手工输入：退化为插入到光标处，同样不覆盖。
+                      insertTextAtCursor(r.input);
+                    }
+                  }}
+                />
               )}
               {activeTab === 'ai' && <AIPanel />}
             </motion.div>
@@ -532,7 +547,7 @@ const LogView = memo(function LogView({
   onPick,
 }: {
   results: ReturnType<typeof useWorkbenchStore.getState>['results'];
-  onPick: (input: string) => void;
+  onPick: (result: ReturnType<typeof useWorkbenchStore.getState>['results'][number]) => void;
 }) {
   if (results.length === 0) {
     return (
@@ -552,7 +567,7 @@ const LogView = memo(function LogView({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, delay: Math.min(i * 0.015, 0.18) }}
-            onClick={() => onPick(r.input)}
+            onClick={() => onPick(r)}
             className="rounded-md border border-border/60 bg-card/60 hover:border-primary/40 hover:bg-accent/30 p-2.5 cursor-pointer interactive-card"
           >
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-1">

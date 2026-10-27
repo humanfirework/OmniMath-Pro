@@ -22,6 +22,14 @@ export type FigureId = string;
 export type DiagnosticId = string;
 
 /**
+ * 未命名草稿的固定 id。
+ *
+ * 固定（而不是每次会话随机生成）→ 天然幂等：存在即复用，绝不会因为
+ * 「反复关闭最后一个标签」而在库里堆出一串草稿。
+ */
+export const DRAFT_DOC_ID = '__scratch__';
+
+/**
  * 源码位置。
  *
  * - `startLine` / `endLine` 为 1-based 闭区间，给人看；

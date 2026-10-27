@@ -98,6 +98,10 @@ export type ActivityBarPosition = 'left' | 'right';
 
 interface WorkbenchState {
   // Editor
+  /**
+   * 当前文档正文的**只读投影**（唯一写入口在 fileSystemStore.updateDocText）。
+   * 不落盘：落盘就又是一份真源。
+   */
   editorContent: string;
   inputMode: InputMode;
   /** 输入界面：'code'（代码编辑器） | 'demos'（Desmos 式直接输入）。
@@ -149,8 +153,18 @@ interface WorkbenchState {
    *  现仅作为兼容字段保留，等待随 store 版本化迁移一并清理。 */
   onboardingPractice: boolean;
 
+  /**
+   * 待跳转的源码位置（瞬态，不持久化）。
+   *
+   * 日志/诊断点击后写这里，CodeEditor 消费并清空 —— 这样「编辑器此刻没挂载」
+   * 也不会丢掉跳转意图（挂载后第一次 effect 就会消费）。
+   */
+  pendingGoto: { line: number; col: number; token: number } | null;
+  jumpToLine: (line: number, col?: number) => void;
+
   // Actions
-  setEditorContent: (content: string) => void;
+  // 正文写入统一走 useFileSystemStore（updateDocText / replaceDoc / insertTextAtCursor）。
+  // 这里刻意不再提供 setEditorContent —— 多一个写入口就又变回两份真源。
   setInputMode: (mode: InputMode) => void;
   setInputView: (view: 'code' | 'demos') => void;
   setDemosExpr: (v: string) => void;
@@ -221,7 +235,9 @@ export const STORAGE_KEY = 'omnimath-pro-v2';
  */
 function persistPayload(s: WorkbenchState) {
   return {
-    editorContent: s.editorContent,
+    // 注意：`editorContent` **不在这里**。
+    // 正文唯一真源是 IndexedDB `docs[docId].text`（见 fileSystemStore），
+    // 这里的 editorContent 只是「当前文档」的只读投影，落盘即回到双真源。
     inputMode: s.inputMode,
     inputView: s.inputView,
     demosExpr: s.demosExpr,
@@ -382,7 +398,8 @@ function loadInitial(): Partial<WorkbenchState> {
       : [];
 
     return {
-      editorContent: typeof data.editorContent === 'string' ? data.editorContent : '',
+      // 正文不从这里恢复：它属于 fileSystemStore 的 docs，由 openDoc 投影过来。
+      // 老 key 里的 editorContent 已由迁移器救回成文档。
       inputMode: VALID_INPUT_MODES.includes(data.inputMode) ? data.inputMode : 'simple',
       inputView: data.inputView === 'demos' ? 'demos' : 'code',
       demosExpr: typeof data.demosExpr === 'string' ? data.demosExpr : '',
@@ -469,8 +486,14 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   activityBarHidden: false,
   editorVisible: true,
   onboardingPractice: false,
+  pendingGoto: null,
+  jumpToLine: (line, col = 1) => {
+    if (!Number.isFinite(line) || line < 1) return;
+    set({ pendingGoto: { line: Math.floor(line), col, token: Date.now() } });
+  },
 
-  setEditorContent: (content) => { set({ editorContent: content }); get().saveToStorage(); },
+  // 正文写入统一走 useFileSystemStore（updateDocText / replaceDoc / ...）。
+  // 这里不再暴露 setEditorContent：多一个写入口就又变回双真源。
   setInputMode: (mode) => { set({ inputMode: mode }); get().saveToStorage(); },
   setInputView: (view) => { set({ inputView: view }); get().saveToStorage(); },
   setDemosExpr: (v) => { set({ demosExpr: v }); get().saveToStorage(); },

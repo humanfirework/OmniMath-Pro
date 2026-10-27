@@ -421,6 +421,24 @@ export function CodeEditor({
     return () => window.removeEventListener('omnimath-insert-text', handler);
   }, []);
 
+  /* ─── 消费「跳到某一行」意图（日志 / 诊断点击） ─── */
+  const pendingGoto = useWorkbenchStore((s) => s.pendingGoto);
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !pendingGoto) return;
+    const doc = view.state.doc;
+    const lineNo = Math.max(1, Math.min(doc.lines, Math.floor(pendingGoto.line)));
+    const lineInfo = doc.line(lineNo);
+    const anchor = Math.min(lineInfo.to, lineInfo.from + Math.max(0, pendingGoto.col - 1));
+    view.dispatch({
+      selection: { anchor },
+      effects: EditorView.scrollIntoView(anchor, { y: 'center' }),
+    });
+    view.focus();
+    // 消费掉，避免重新挂载时又跳一次。
+    useWorkbenchStore.setState({ pendingGoto: null });
+  }, [pendingGoto]);
+
   return <div ref={containerRef} className="cm-editor-container h-full w-full overflow-hidden" />;
 }
 

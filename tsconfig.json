@@ -41,6 +41,11 @@
     "screenshots",
     "scripts",
     "out",
-    ".next"
+    ".next",
+    // docs/ 是归档与设计文档（已在 .gitignore 里），里面的 .tsx 不参与构建。
+    // 不排除的话，本地 tsc 会去检查归档代码，CI 上（没有 docs/）却不会 ——
+    // 两边结论不一致。
+    "docs",
+    "video"
   ]
 }

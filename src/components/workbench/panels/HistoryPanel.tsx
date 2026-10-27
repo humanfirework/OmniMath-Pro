@@ -28,6 +28,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CalculationResult } from '@/lib/store/workbench';
@@ -252,7 +253,7 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
 export default function HistoryPanel() {
   useLocale();
   const results = useWorkbenchStore((s) => s.results);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const insertTextAtCursor = useFileSystemStore((s) => s.insertTextAtCursor);
   const removeResult = useWorkbenchStore((s) => s.removeResult);
   const clearHistory = useWorkbenchStore((s) => s.clearHistory);
   const [query, setQuery] = useState('');
@@ -269,7 +270,8 @@ export default function HistoryPanel() {
   }, [results, query]);
 
   const handleLoad = (input: string) => {
-    setEditorContent(input);
+    // 插入到光标处（编辑器不可见时追加），不再整篇覆盖当前脚本。
+    insertTextAtCursor(input);
   };
 
   return (

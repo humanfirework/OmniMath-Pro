@@ -1039,6 +1039,10 @@ export interface TranslationDict {
   diagFigureNotProduced: string;
   diagFigureNotProducedHint: string;
   diagSummary: string;
+
+  /* ---------------- Documents ---------------- */
+  docUntitled: string;
+  docRecoveredDraft: string;
   plot3dWorkspaceTitle: string;
   plot3dWorkspaceHintPre: string;
   plot3dWorkspaceHintPost: string;
@@ -2358,6 +2362,10 @@ const zhCN: TranslationDict = {
   diagFigureNotProduced: "第 {line} 行看起来要画图，但没有产生任何图形",
   diagFigureNotProducedHint: "检查变量名，或改用 plot(...) 明确指定表达式与范围。",
   diagSummary: "{n} 行有问题",
+
+  /* Documents */
+  docUntitled: "未命名草稿",
+  docRecoveredDraft: "恢复的草稿",
   plot3dWorkspaceTitle: "3D 曲面工作区",
   plot3dWorkspaceHintPre: "输入",
   plot3dWorkspaceHintPost: "表达式或点击下方示例，添加可自由旋转 / 缩放 / 平移的 3D 曲面。",
@@ -3668,6 +3676,10 @@ const en: TranslationDict = {
   diagFigureNotProduced: "Line {line} looks like a plot but produced no figure",
   diagFigureNotProducedHint: "Check the variable name, or use plot(...) to specify expression and range explicitly.",
   diagSummary: "{n} lines have problems",
+
+  /* Documents */
+  docUntitled: "Untitled draft",
+  docRecoveredDraft: "Recovered draft",
   plot3dWorkspaceTitle: "3D Surface Workspace",
   plot3dWorkspaceHintPre: "Enter",
   plot3dWorkspaceHintPost: "an expression or click an example below to add a freely rotatable / zoomable / pannable 3D surface.",

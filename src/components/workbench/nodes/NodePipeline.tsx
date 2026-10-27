@@ -157,6 +157,7 @@ import { t, useLocale } from '@/lib/i18n';
 import type { TranslationDict } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { useWorkbenchStore, type PreviewTab } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useRunResultsStore, type RunCurve } from '@/lib/store/runResultsStore';
 import { useAIContextStore } from '@/lib/store/aiContextStore';
 import { AiPromptInput } from '@/components/workbench/ai/AiPromptInput';
@@ -702,7 +703,7 @@ export function NodePipeline() {
 }
 
 function NodePipelineInner() {
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const createDocFromText = useFileSystemStore((s) => s.createDocFromText);
   const addResult = useWorkbenchStore((s) => s.addResult);
   const variables = useWorkbenchStore((s) => s.variables);
   const setViewMode = useWorkbenchStore((s) => s.setViewMode);
@@ -1751,7 +1752,8 @@ function NodePipelineInner() {
     // 口径与脚本正文同源：正文尾部列了缺哪些，提示条就必须说同样的数，
     // 不能一边写"缺 3 个"一边弹"导出完成"。
     const cov = pipelineExportCoverage(nodes);
-    setEditorContent(script);
+    // 新建一个文档，而不是覆盖当前脚本 —— 蓝图导出是可再生的产物。
+    createDocFromText('蓝图导出.omni', script);
     setViewMode('workbench');
     if (cov.untranslated.length > 0) {
       const shown = cov.untranslated.slice(0, 4).join('、');
@@ -1762,7 +1764,7 @@ function NodePipelineInner() {
     } else {
       toast.success(`已导出 ${cov.total} 个节点的脚本`, { duration: 2500 });
     }
-  }, [nodes, edges, setEditorContent, setViewMode]);
+  }, [nodes, edges, createDocFromText, setViewMode]);
 
   /* ── Update a node's config ──────────────────────────────────── */
   const updateConfig = useCallback(

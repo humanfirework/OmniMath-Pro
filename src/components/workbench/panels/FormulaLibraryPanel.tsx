@@ -53,6 +53,7 @@ import {
 } from '@/components/ui/select';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { t, useLocale } from '@/lib/i18n';
 import type { TranslationDict } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -348,7 +349,7 @@ function isInCustomCategory(
 
 export function FormulaLibraryPanel() {
   useLocale();
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const appendToActiveDoc = useFileSystemStore((s) => s.appendToActiveDoc);
   const [query, setQuery] = useState('');
   const [activeCat, setActiveCat] = useState<ActiveFilter>('all');
   const [selected, setSelected] = useState<DisplayFormula | null>(null);
@@ -726,12 +727,8 @@ export function FormulaLibraryPanel() {
                       });
                       window.dispatchEvent(evt);
                       if (!evt.defaultPrevented) {
-                        const current = useWorkbenchStore.getState().editorContent;
-                        setEditorContent(
-                          current.trim()
-                            ? `${current.replace(/\s+$/, '')}\n\n${snippet}`
-                            : snippet,
-                        );
+                        // 编辑器不在可视区：追加到末尾，绝不覆盖已有内容。
+                        appendToActiveDoc(snippet);
                       }
                     }}
                     className="w-full h-8 text-[12px] gap-1.5"

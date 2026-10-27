@@ -35,6 +35,7 @@ import {
   ResizableHandle,
 } from '@/components/ui/resizable';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useLayoutStore } from '@/lib/store/layoutStore';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import { setDefaultSampleCount } from '@/lib/plots/plot2d';
@@ -170,7 +171,6 @@ export function Workbench() {
   const setPreviewVisible = useWorkbenchStore((s) => s.setPreviewVisible);
   const toggleActivityBarHidden = useWorkbenchStore((s) => s.toggleActivityBarHidden);
   const toggleSidePanel = useWorkbenchStore((s) => s.toggleSidePanel);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
   const setCommandPaletteOpen = useWorkbenchStore((s) => s.setCommandPaletteOpen);
 
   // 布局状态（预览位置 / 尺寸）
@@ -324,7 +324,7 @@ export function Workbench() {
       setCommandPaletteOpen(true);
     }));
     unregs.push(registerShortcutHandler('clearEditor', () => {
-      setEditorContent('');
+      useFileSystemStore.getState().replaceActiveDoc('');
     }));
     unregs.push(registerShortcutHandler('togglePreview', () => {
       setPreviewVisible(!previewVisible);
@@ -341,7 +341,7 @@ export function Workbench() {
       setEditorFontSize(14);
     }));
     return () => unregs.forEach((u) => u());
-  }, [viewMode, setViewMode, toggleSidePanel, setSettingsOpen, setCommandPaletteOpen, setEditorContent, setPreviewVisible, previewVisible, editorFontSize, setEditorFontSize]);
+  }, [viewMode, setViewMode, toggleSidePanel, setSettingsOpen, setCommandPaletteOpen, setPreviewVisible, previewVisible, editorFontSize, setEditorFontSize]);
 
   // 符号面板快捷键：Ctrl/Cmd + / 切换符号面板展开/折叠。
   // 编辑器内 Ctrl+/ 仍由 CodeMirror 用于行注释，故仅当焦点不在

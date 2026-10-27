@@ -28,6 +28,7 @@ import {
   setPersistenceFailureHandler,
   type PersistFailure,
 } from './persistence';
+import type { Document } from '@/lib/model/document';
 
 /* ─── Helpers ──────────────────────────────────────────────────── */
 
@@ -37,8 +38,6 @@ function makeFile(id: string, parentId: string | null = null): FileNode {
     name: `${id}.omni`,
     type: 'file',
     parentId,
-    content: '',
-    language: 'simple',
     createdAt: 0,
     updatedAt: 0,
   };
@@ -55,12 +54,19 @@ function makeFolder(id: string, parentId: string | null = null): FileNode {
   };
 }
 
-/** Reset the store and seed it with the given nodes. */
+/** Reset the store and seed it with the given nodes (+ 空正文文档). */
 function seed(...nodes: FileNode[]) {
   const map: Record<string, FileNode> = {};
-  for (const n of nodes) map[n.id] = n;
+  const docs: Record<string, Document> = {};
+  for (const n of nodes) {
+    map[n.id] = n;
+    if (n.type === 'file') {
+      docs[n.id] = { id: n.id, text: '', language: 'simple', revision: 1, updatedAt: 0, origin: 'user' };
+    }
+  }
   useFileSystemStore.setState({
     nodes: map,
+    docs,
     openTabs: [],
     activeTabId: null,
     activeFileId: null,
@@ -75,7 +81,12 @@ const store = () => useFileSystemStore.getState();
  *   - 定时器全部 fake —— 落盘动作不推进就不发生，afterEach 撤掉即等于丢弃待写
  *     内容。否则前一用例留下的 400ms 定时器会在后面的用例里随机写一笔。 */
 beforeEach(() => {
-  setFsIdbBackendForTests({ get: async () => null, set: async () => {} });
+  setFsIdbBackendForTests({
+    get: async () => null,
+    set: async () => {},
+    putDocs: async () => {},
+    getAllDocs: async () => [],
+  });
   vi.useFakeTimers();
 });
 afterEach(() => {
@@ -160,13 +171,24 @@ describe('closeTab', () => {
     expect(store().activeTabId).toBe('c');
   });
 
-  it('yields the empty state when the last tab closes', () => {
+  it('关掉最后一个标签 → 自动给一个未命名草稿（永远有地方可写）', () => {
     seed(makeFile('a'));
     store().openFile('a');
     store().closeTab('a');
-    expect(store().openTabs).toEqual([]);
-    expect(store().activeTabId).toBeNull();
-    expect(store().activeFileId).toBeNull();
+    // 不再留空编辑器：草稿用固定 id，所以反复关也只会有一个。
+    expect(store().openTabs).toEqual(['__scratch__']);
+    expect(store().activeTabId).toBe('__scratch__');
+    expect(store().activeFileId).toBe('__scratch__');
+    expect(store().nodes['__scratch__']?.type).toBe('file');
+  });
+
+  it('反复关闭最后一个标签不会堆出多个草稿', () => {
+    seed(makeFile('a'));
+    store().openFile('a');
+    store().closeTab('a');
+    store().closeTab('__scratch__');
+    expect(store().openTabs).toEqual(['__scratch__']);
+    expect(Object.keys(store().nodes).filter((id) => id === '__scratch__')).toHaveLength(1);
   });
 
   it('is a no-op for an id that is not open', () => {
@@ -322,19 +344,43 @@ interface SavedSnapshot {
 
 function fakeIdb(
   initial: unknown | null,
-  opts: { getErr?: unknown; setErr?: unknown } = {},
-): { saved: SavedSnapshot[]; backend: FsIdbBackend } {
+  opts: { getErr?: unknown; setErr?: unknown; putErr?: unknown } = {},
+): { saved: SavedSnapshot[]; docs: Document[]; backend: FsIdbBackend } {
   const saved: SavedSnapshot[] = [];
+  const docs: Document[] = [];
   return {
     saved,
+    docs,
     backend: {
-      get: async () => {
+      // 只有 v2 树键返回数据：v1 键与 schema 标记返回 null，表示
+      // 「这份数据已经是迁移后的形态」，否则迁移器会把它当成 v1 再搬一遍。
+      get: async (key) => {
         if (opts.getErr !== undefined) throw opts.getErr;
-        return initial;
+        return key === 'file-tree-v2' ? initial : null;
       },
       set: async (key, value) => {
         if (opts.setErr !== undefined) throw opts.setErr;
         saved.push({ key, value: value as SavedSnapshot['value'] });
+      },
+      putDocs: async (batch) => {
+        if (opts.putErr !== undefined) throw opts.putErr;
+        docs.push(...batch);
+      },
+      // 从初始树推导出「已经落过盘的空文档」，避免每次恢复都被当成
+      // 「有节点没正文」而触发一次修复写入。
+      getAllDocs: async () => {
+        if (opts.getErr !== undefined) throw opts.getErr;
+        const tree = initial as { nodes?: Record<string, FileNode> } | null;
+        return Object.entries(tree?.nodes ?? {})
+          .filter(([, n]) => n.type === 'file')
+          .map(([id]) => ({
+            id,
+            text: '',
+            language: 'simple' as const,
+            revision: 1,
+            updatedAt: 0,
+            origin: 'user' as const,
+          }));
       },
     },
   };
@@ -363,15 +409,18 @@ describe('脚本树落盘', () => {
     setPersistenceFailureHandler(null);
   });
 
-  it('首次启动（磁盘为空）→ 种示例并落一次盘，无失败上报', async () => {
-    const { saved, backend } = fakeIdb(null);
+  it('首次启动（磁盘为空）→ 种示例并落盘（树 + 文档 + schema 标记）', async () => {
+    const { saved, docs, backend } = fakeIdb(null);
     setFsIdbBackendForTests(backend);
     await store().loadFromStorage();
 
     expect(Object.keys(store().nodes).length).toBeGreaterThan(0);
     expect(store().loaded).toBe(true);
-    expect(saved).toHaveLength(1);
-    expect(saved[0]!.key).toBe('file-tree-v1');
+    // 树写一次、schema 标记写一次（顺序：树 → docs → 标记）
+    expect(saved.map((s) => s.key)).toEqual(['file-tree-v2', 'schema']);
+    // 示例正文进 docs，而不是节点
+    expect(docs).toHaveLength(1);
+    expect(docs[0]!.text.length).toBeGreaterThan(0);
     expect(failures).toHaveLength(0);
   });
 
@@ -392,8 +441,8 @@ describe('脚本树落盘', () => {
     // 一次性：消费一次就失效，重复挂载（StrictMode 双挂载）不该跑两遍
     expect(s.consumeAutoRun()).toBe(true);
     expect(store().consumeAutoRun()).toBe(false);
-    // 打开的这份示例确实有内容，不是空文件
-    expect((s.nodes[s.activeFileId!]!.content ?? '').length).toBeGreaterThan(0);
+    // 打开的这份示例确实有正文，不是空文件
+    expect((s.docs[s.activeFileId!]?.text ?? '').length).toBeGreaterThan(0);
   });
 
   it('恢复已有会话不自动运行（老用户每次启动都被跑一遍脚本是骚扰）', async () => {
@@ -436,7 +485,7 @@ describe('脚本树落盘', () => {
     expect(saved).toHaveLength(0);
     expect(failures).toHaveLength(1);
     expect(failures[0]!.reason).toBe('unavailable');
-    expect(failures[0]!.key).toBe('file-tree-v1');
+    expect(failures[0]!.key).toBe('file-tree-v2');
     expect(failures[0]!.detail).toContain('暂停');
     // 内存里仍给一套可用的树，界面不崩
     expect(store().loaded).toBe(true);
@@ -451,50 +500,63 @@ describe('脚本树落盘', () => {
 
   it('写失败必须上报（IndexedDB 配额 reject）', async () => {
     const { backend } = fakeIdb(RESTORED, {
-      setErr: new DOMException('quota', 'QuotaExceededError'),
+      putErr: new DOMException('quota', 'QuotaExceededError'),
     });
     setFsIdbBackendForTests(backend);
     await store().loadFromStorage();
 
-    store().updateFileContent('a', 'print(1)');
+    store().updateDocText('a', 'print(1)');
     vi.advanceTimersByTime(400);
     await tick();
 
-    expect(failures).toHaveLength(1);
+    expect(failures.length).toBeGreaterThanOrEqual(1);
     expect(failures[0]!.reason).toBe('quota');
     expect(failures[0]!.bytes).toBeGreaterThan(0);
   });
 
   it('连续编辑合并成一次写入，且写的是最后一次的内容', async () => {
-    const { saved, backend } = fakeIdb(RESTORED);
+    const { docs, backend } = fakeIdb(RESTORED);
     setFsIdbBackendForTests(backend);
     await store().loadFromStorage();
 
-    store().updateFileContent('a', 'print(1)');
-    store().updateFileContent('a', 'print(2)');
+    store().updateDocText('a', 'print(1)');
+    store().updateDocText('a', 'print(2)');
     vi.advanceTimersByTime(399);
-    expect(saved).toHaveLength(0);
+    expect(docs).toHaveLength(0);
     vi.advanceTimersByTime(1);
 
-    expect(saved).toHaveLength(1);
-    expect(saved[0]!.value.nodes['a']!.content).toBe('print(2)');
+    expect(docs).toHaveLength(1);
+    expect(docs[0]!.text).toBe('print(2)');
   });
 
   it('持续编辑时 maxWait 必须强制落一次；关窗 pagehide 落最后一次', async () => {
-    const { saved, backend } = fakeIdb(RESTORED);
+    const { docs, backend } = fakeIdb(RESTORED);
     setFsIdbBackendForTests(backend);
     await store().loadFromStorage();
 
-    // 每 100ms 编辑一次，共 3s —— 纯 400ms 防抖将一次都不落盘。
+    // 每 100ms 编辑一次，共 3s —— 纯 400ms 防抖期间 maxWait(2000) 必须兜一次。
     for (let i = 0; i < 30; i++) {
       vi.advanceTimersByTime(100);
-      store().updateFileContent('a', `x = ${i}`);
+      store().updateDocText('a', `x = ${i}`);
     }
-    expect(saved.length).toBeGreaterThanOrEqual(1);
+    expect(docs.length).toBeGreaterThanOrEqual(1);
 
     // 最后一段改动还在定时器里：关窗必须同步写出去。
-    store().updateFileContent('a', 'LAST');
+    store().updateDocText('a', 'LAST');
     window.dispatchEvent(new Event('pagehide'));
-    expect(saved[saved.length - 1]!.value.nodes['a']!.content).toBe('LAST');
+    expect(docs[docs.length - 1]!.text).toBe('LAST');
+  });
+
+  it('编辑器不挂载也能落盘（写入调度在 store 里）', async () => {
+    const { docs, backend } = fakeIdb(RESTORED);
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    // 不渲染任何组件，直接走 store —— 这正是旧实现丢字的那条路径。
+    store().updateDocText('a', 'offline edit');
+    vi.advanceTimersByTime(400);
+
+    expect(docs).toHaveLength(1);
+    expect(docs[0]!.text).toBe('offline edit');
   });
 });

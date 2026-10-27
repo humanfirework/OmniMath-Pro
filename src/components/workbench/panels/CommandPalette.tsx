@@ -48,6 +48,7 @@ import {
   PanelRightOpen,
 } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import {
   t,
   setLocale as setI18nLocale,
@@ -74,7 +75,8 @@ export function CommandPalette() {
   const setTheme = useWorkbenchStore((s) => s.setTheme);
   const theme = useWorkbenchStore((s) => s.theme);
   const setInputMode = useWorkbenchStore((s) => s.setInputMode);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const replaceActiveDoc = useFileSystemStore((s) => s.replaceActiveDoc);
+  const appendToActiveDoc = useFileSystemStore((s) => s.appendToActiveDoc);
   const clearHistory = useWorkbenchStore((s) => s.clearHistory);
   const clearVariables = useWorkbenchStore((s) => s.clearVariables);
   const clearPlots = useWorkbenchStore((s) => s.clearPlots);
@@ -83,7 +85,6 @@ export function CommandPalette() {
   const setActivePreviewTab = useWorkbenchStore((s) => s.setActivePreviewTab);
   const setViewMode = useWorkbenchStore((s) => s.setViewMode);
   const setLocaleStore = useWorkbenchStore((s) => s.setLocale);
-  const editorContent = useWorkbenchStore((s) => s.editorContent);
 
   const editorVisible = useWorkbenchStore((s) => s.editorVisible);
   const previewVisible = useWorkbenchStore((s) => s.previewVisible);
@@ -146,7 +147,7 @@ export function CommandPalette() {
           </CommandItem>
           <CommandItem
             onSelect={() => {
-              setEditorContent('');
+              replaceActiveDoc('');
               close();
             }}
           >
@@ -360,7 +361,7 @@ export function CommandPalette() {
             <CommandItem
               key={ex.label}
               onSelect={() => {
-                setEditorContent(editorContent ? `${editorContent}\n${ex.content}` : ex.content);
+                appendToActiveDoc(ex.content);
                 close();
               }}
             >

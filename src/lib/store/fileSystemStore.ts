@@ -23,18 +23,35 @@
 import { create } from 'zustand';
 import type { InputMode } from '@/lib/engine/types';
 import { createWriter, reportPersistenceFailure, type Saver } from './persistence';
+import { createDocument, nextDocRevision, type Document } from '@/lib/model/document';
+import { DRAFT_DOC_ID, type DocId } from '@/lib/model/ids';
+import { useWorkbenchStore } from './workbench';
+import { t } from '@/lib/i18n';
+import {
+  FS_KEY_V2,
+  LEGACY_FS_KEY,
+  MIGRATION_SCHEMA_KEY,
+  migrateToV2,
+  type MigrationResult,
+  type V2Node,
+} from './workspaceMigration';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 树节点 —— **只有结构，没有正文**。
+ *
+ * 正文在 `docs[id].text`（IndexedDB `docs` store）。此前 content/language
+ * 挂在这里，与 workbenchStore.editorContent 构成两份真源，靠四条 flush
+ * 路径维持一致；那条路一旦断一条就丢字。
+ */
 export interface FileNode {
   id: string;
   name: string;
   type: 'file' | 'folder';
   parentId: string | null; // null = root
-  content?: string; // only for files
-  language?: InputMode; // only for files
   createdAt: number;
   updatedAt: number;
   expanded?: boolean; // only for folders
@@ -42,6 +59,8 @@ export interface FileNode {
 
 interface FileSystemState {
   nodes: Record<string, FileNode>;
+  /** 正文唯一真源。键与 nodes 里的 file 节点一一对应。 */
+  docs: Record<DocId, Document>;
   activeFileId: string | null;
   /**
    * Multi-tab editing: ids of the open editor tabs, in display order.
@@ -62,12 +81,32 @@ interface FileSystemState {
 
   // CRUD
   createFile: (name: string, parentId: string | null, content?: string, language?: InputMode) => string;
+  /** 用一段外部文本新建文档（示例、导入、图像拟合等）。不动当前文档。 */
+  createDocFromText: (name: string, text: string, language?: InputMode, parentId?: string | null) => string;
   createFolder: (name: string, parentId: string | null) => string;
   renameNode: (id: string, name: string) => void;
   deleteNode: (id: string) => void;
   moveNode: (id: string, newParentId: string | null) => void;
-  updateFileContent: (id: string, content: string) => void;
   toggleFolderExpanded: (id: string) => void;
+
+  /* ---------------- 正文写入（三个语义） ---------------- */
+  /** 打字路径：更新某个文档并调度落盘。不依赖任何组件挂载。 */
+  updateDocText: (id: DocId, text: string) => void;
+  /** 整篇替换（重置/导入）。 */
+  replaceDoc: (id: DocId, text: string) => void;
+  /** 整篇替换当前文档；没有当前文档时先建草稿。 */
+  replaceActiveDoc: (text: string) => void;
+  /** 追加到当前文档末尾（绝不覆盖）。 */
+  appendToActiveDoc: (text: string) => void;
+  /**
+   * 在光标处插入；编辑器没挂载时降级为追加到末尾。
+   * 契约与 CodeEditor 的 `omnimath-insert-text` 一致（cancelable）。
+   */
+  insertTextAtCursor: (text: string) => void;
+  /** 保证存在一个「未命名草稿」并返回其 id（固定 id，幂等）。 */
+  ensureDraft: () => DocId;
+  /** 当前文档正文（没有打开任何文档时为空串）。 */
+  activeDocText: () => string;
 
   // Queries
   getChildren: (parentId: string | null) => FileNode[];
@@ -90,9 +129,11 @@ interface FileSystemState {
 /* ------------------------------------------------------------------ */
 
 const DB_NAME = 'omnimath-fs';
-const DB_VERSION = 1;
-const STORE_NAME = 'kv';
-const FS_KEY = 'file-tree-v1';
+const DB_VERSION = 2;
+const STORE_KV = 'kv';
+const STORE_DOCS = 'docs';
+/** 当前键（v2）。v1 的 `file-tree-v1` 只读保留，供回滚。 */
+const FS_KEY = FS_KEY_V2;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -105,8 +146,14 @@ function openDB(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
+      if (!db.objectStoreNames.contains(STORE_KV)) {
+        db.createObjectStore(STORE_KV);
+      }
+      // 只建表、不在这里搬数据：upgrade 事务里跨 store 读 v1 + 写 docs
+      // 一旦中断会留下「版本已升、数据未搬」的死局。搬运在 loadFromStorage
+      // 的最前面同步完成（workspaceMigration）。
+      if (!db.objectStoreNames.contains(STORE_DOCS)) {
+        db.createObjectStore(STORE_DOCS);
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -128,8 +175,8 @@ function openDB(): Promise<IDBDatabase> {
 async function idbGet(key: string): Promise<unknown> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const req = tx.objectStore(STORE_NAME).get(key);
+    const tx = db.transaction(STORE_KV, 'readonly');
+    const req = tx.objectStore(STORE_KV).get(key);
     req.onsuccess = () => resolve(req.result ?? null);
     req.onerror = () => reject(req.error ?? new Error('IndexedDB read failed'));
   });
@@ -138,8 +185,8 @@ async function idbGet(key: string): Promise<unknown> {
 async function idbSet(key: string, value: unknown): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(value, key);
+    const tx = db.transaction(STORE_KV, 'readwrite');
+    tx.objectStore(STORE_KV).put(value, key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
     // 配额不足时 Chrome 常从 onabort 收尾而不是 onerror，两个都得接住。
@@ -147,12 +194,44 @@ async function idbSet(key: string, value: unknown): Promise<void> {
   });
 }
 
+/** 一个事务写多条文档 —— 比逐条 put 少 N-1 次事务开销。 */
+async function idbPutDocs(docs: Document[]): Promise<void> {
+  if (docs.length === 0) return;
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_DOCS, 'readwrite');
+    const os = tx.objectStore(STORE_DOCS);
+    for (const d of docs) os.put(d, d.id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB docs write failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB docs transaction aborted'));
+  });
+}
+
+/** 读出全部文档（启动时一次性载入；文档总量是「用户文件数」级别）。 */
+async function idbGetAllDocs(): Promise<Document[]> {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_DOCS, 'readonly');
+    const req = tx.objectStore(STORE_DOCS).getAll();
+    req.onsuccess = () => resolve((req.result ?? []) as Document[]);
+    req.onerror = () => reject(req.error ?? new Error('IndexedDB docs read failed'));
+  });
+}
+
 export interface FsIdbBackend {
   get: (key: string) => Promise<unknown>;
   set: (key: string, value: unknown) => Promise<void>;
+  putDocs: (docs: Document[]) => Promise<void>;
+  getAllDocs: () => Promise<Document[]>;
 }
 
-const realBackend: FsIdbBackend = { get: idbGet, set: idbSet };
+const realBackend: FsIdbBackend = {
+  get: idbGet,
+  set: idbSet,
+  putDocs: idbPutDocs,
+  getAllDocs: idbGetAllDocs,
+};
 let backend: FsIdbBackend = realBackend;
 
 /** 读失败后冻结落盘，见 loadFromStorage 的 catch。 */
@@ -165,6 +244,11 @@ let persistenceBlocked = false;
 export function setFsIdbBackendForTests(next: FsIdbBackend | null): void {
   backend = next ?? realBackend;
   persistenceBlocked = false;
+  // saver 是模块单例：不在这里连同待写队列一起清掉，上一个用例留下的定时器
+  // 会在下一个用例里突然写一笔，看起来像实现的 bug。
+  docsSaver?.dispose();
+  docsSaver = null;
+  dirtyDocs = new Map();
 }
 
 /* ------------------------------------------------------------------ */
@@ -213,6 +297,58 @@ function genId(): string {
   return `f-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/* ------------------------------------------------------------------ */
+/*  正文写入：唯一写入口                                              */
+/* ------------------------------------------------------------------ */
+
+/** 待写文档。只装「有改动的那几条」，不是整个库。 */
+let dirtyDocs = new Map<DocId, Document>();
+let docsSaver: Saver | null = null;
+
+function getDocsSaver(): Saver {
+  if (!docsSaver) {
+    docsSaver = createWriter<Document[]>({
+      key: STORE_DOCS,
+      debounceMs: 400,
+      maxWaitMs: 2000,
+      /**
+       * 取走即清空。
+       *
+       * createWriter 在调用 serialize 之前已经把 dirtySince 归零，所以这里
+       * 「读一次就清」与它的调度语义一致：同一批不会被写两遍。serialize 本身
+       * 只是一次数组拷贝，不会抛错；真正的失败由 write 的 rejection 上报。
+       */
+      serialize: () => {
+        const batch = [...dirtyDocs.values()];
+        dirtyDocs = new Map();
+        return batch;
+      },
+      write: (batch) => {
+        if (persistenceBlocked) return;
+        return backend.putDocs(batch);
+      },
+    });
+  }
+  return docsSaver;
+}
+
+/**
+ * 把当前文档正文同步到 `workbenchStore.editorContent`（只读投影）。
+ *
+ * 单向：docs → 投影。任何反向写入都必须走 `updateDocText`，否则又变成
+ * 两份真源。这里绕开 workbench 的 saveToStorage：投影不需要落盘。
+ */
+function syncProjection(s: {
+  docs: Record<DocId, Document>;
+  activeFileId: string | null;
+}): void {
+  const id = s.activeFileId;
+  const text = id ? (s.docs[id]?.text ?? '') : '';
+  if (useWorkbenchStore.getState().editorContent !== text) {
+    useWorkbenchStore.setState({ editorContent: text });
+  }
+}
+
 /**
  * Guard against duplicate names among siblings (same parent directory).
  * Files and folders share one namespace per directory — like a real FS.
@@ -235,7 +371,13 @@ function assertNoDuplicateName(
 /*  Default content for first launch                                  */
 /* ------------------------------------------------------------------ */
 
-const DEFAULT_SCRIPT = `# OmniMath Pro — 示例脚本
+/**
+ * 首次启动种下的示例脚本。
+ *
+ * 只保留这一份 —— 此前 `EditorPanel` 里还有一份内容完全不同的
+ * `DEFAULT_SCRIPT`，「重置」和「首启」各灌一份，用户会看到两套官方示例。
+ */
+const SEED_SCRIPT = `# OmniMath Pro — 示例脚本
 # 按 Enter 运行，Shift+Enter 换行
 
 # 矩阵运算
@@ -263,32 +405,36 @@ export function findFirstFileId(nodes: Record<string, FileNode>): string | null 
   return null;
 }
 
-function createDefaultNodes(): Record<string, FileNode> {
-  const now = Date.now();
+/** 首启工作区：一棵树 + 对应的文档。树里不再携带正文。 */
+function createDefaultWorkspace(now = Date.now()): {
+  nodes: Record<string, FileNode>;
+  docs: Record<DocId, Document>;
+} {
   const folderId = genId();
   const fileId = genId();
-  const nodes: Record<string, FileNode> = {};
-
-  nodes[folderId] = {
-    id: folderId,
-    name: '示例',
-    type: 'folder',
-    parentId: null,
-    createdAt: now,
-    updatedAt: now,
-    expanded: true,
+  const nodes: Record<string, FileNode> = {
+    [folderId]: {
+      id: folderId,
+      name: '示例',
+      type: 'folder',
+      parentId: null,
+      createdAt: now,
+      updatedAt: now,
+      expanded: true,
+    },
+    [fileId]: {
+      id: fileId,
+      name: '入门.omni',
+      type: 'file',
+      parentId: folderId,
+      createdAt: now,
+      updatedAt: now,
+    },
   };
-  nodes[fileId] = {
-    id: fileId,
-    name: '入门.omni',
-    type: 'file',
-    parentId: folderId,
-    content: DEFAULT_SCRIPT,
-    language: 'simple',
-    createdAt: now,
-    updatedAt: now,
+  const docs: Record<DocId, Document> = {
+    [fileId]: createDocument(fileId, SEED_SCRIPT, 'simple', 'seed', now),
   };
-  return nodes;
+  return { nodes, docs };
 }
 
 /* ------------------------------------------------------------------ */
@@ -353,11 +499,45 @@ export function sanitizeRestoredTabs(
 }
 
 /* ------------------------------------------------------------------ */
+/*  Legacy localStorage（迁移用）                                     */
+/* ------------------------------------------------------------------ */
+
+const LEGACY_WORKBENCH_KEY = 'omnimath-pro-v2';
+const LEGACY_EDITOR_BACKUP_KEY = 'omnimath-editor-backup-v1';
+
+/**
+ * 从老 localStorage 读 `editorContent`（v1 双真源的另一半）。
+ *
+ * 顺手留一份**一次性**备份：迁移只跑一次，万一出问题用户还能手工找回。
+ * 备份失败（配额满）不阻断迁移 —— 迁移本身才是主要目的。
+ */
+function readLegacyEditorText(): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(LEGACY_WORKBENCH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { editorContent?: unknown };
+    const text = typeof parsed.editorContent === 'string' ? parsed.editorContent : null;
+    if (text && !localStorage.getItem(LEGACY_EDITOR_BACKUP_KEY)) {
+      try {
+        localStorage.setItem(LEGACY_EDITOR_BACKUP_KEY, text);
+      } catch {
+        // 配额满：备份失败不阻断迁移
+      }
+    }
+    return text;
+  } catch {
+    return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /*  Store                                                             */
 /* ------------------------------------------------------------------ */
 
 export const useFileSystemStore = create<FileSystemState>((set, get) => ({
   nodes: {},
+  docs: {},
   activeFileId: null,
   openTabs: [],
   activeTabId: null,
@@ -379,18 +559,18 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
       name,
       type: 'file',
       parentId,
-      content,
-      language,
       createdAt: now,
       updatedAt: now,
     };
     set((s) => ({
       nodes: { ...s.nodes, [id]: node },
+      docs: { ...s.docs, [id]: createDocument(id, content, language, 'user', now) },
       // Creating a file opens it in a tab right away (create = open).
       openTabs: [...s.openTabs, id],
       activeFileId: id,
       activeTabId: id,
     }));
+    syncProjection(get());
     // Auto-expand parent folder so the new file is visible.
     if (parentId) {
       const parent = get().nodes[parentId];
@@ -463,6 +643,12 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
         }
       }
       for (const did of toDelete) delete next[did];
+      // 正文随节点一起删；否则 docs 会积累再也打不开的孤儿记录。
+      const docs = { ...s.docs };
+      for (const did of toDelete) {
+        delete docs[did];
+        dirtyDocs.delete(did);
+      }
       // Remove deleted files from the tab bar too, reactivating a
       // neighbor via the same rule as closeTab when the active tab was
       // among them.
@@ -476,7 +662,7 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
       const activeFileId = toDelete.includes(s.activeFileId ?? '')
         ? activeTabId
         : s.activeFileId;
-      return { nodes: next, activeFileId, openTabs, activeTabId };
+      return { nodes: next, docs, activeFileId, openTabs, activeTabId };
     });
     get().saveToStorage();
   },
@@ -503,18 +689,118 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
     get().saveToStorage();
   },
 
-  updateFileContent: (id, content) => {
-    set((s) => {
-      const node = s.nodes[id];
-      if (!node || node.type !== 'file') return s;
-      return {
-        nodes: {
-          ...s.nodes,
-          [id]: { ...node, content, updatedAt: Date.now() },
+  createDocFromText: (name, text, language = 'simple', parentId = null) =>
+    get().createFile(name, parentId, text, language),
+
+  /**
+   * 打字路径。**唯一**会改变正文的入口。
+   *
+   * 调度落盘发生在 store 里，与「编辑器有没有挂载」无关 —— 这修掉了
+   * 「编辑器隐藏时写入只落 localStorage、重新挂载被旧内容覆盖」的丢字路径。
+   */
+  updateDocText: (id, text) => {
+    const cur = get().docs[id];
+    if (!cur) return;
+    if (cur.text === text) return; // 无变化不入脏，避免 CodeMirror 回灌抖动
+    const next: Document = {
+      ...cur,
+      text,
+      revision: nextDocRevision(cur, text),
+      updatedAt: Date.now(),
+    };
+    set((s) => ({
+      docs: { ...s.docs, [id]: next },
+      nodes: s.nodes[id]
+        ? { ...s.nodes, [id]: { ...s.nodes[id], updatedAt: next.updatedAt } }
+        : s.nodes,
+    }));
+    dirtyDocs.set(id, next);
+    getDocsSaver().schedule();
+    syncProjection(get());
+  },
+
+  replaceDoc: (id, text) => {
+    const cur = get().docs[id];
+    if (cur) {
+      if (cur.text === text) return;
+      get().updateDocText(id, text);
+      return;
+    }
+    // 节点在、文档缺（迁移异常/手工造的数据）：补一条而不是静默丢弃。
+    if (get().nodes[id]?.type !== 'file') return;
+    const doc = createDocument(id, text);
+    set((s) => ({ docs: { ...s.docs, [id]: doc } }));
+    dirtyDocs.set(id, doc);
+    getDocsSaver().schedule();
+    syncProjection(get());
+  },
+
+  replaceActiveDoc: (text) => {
+    const id = get().activeFileId ?? get().ensureDraft();
+    get().replaceDoc(id, text);
+  },
+
+  appendToActiveDoc: (text) => {
+    const id = get().activeFileId ?? get().ensureDraft();
+    const cur = get().docs[id]?.text ?? '';
+    const next = cur.trim() ? `${cur.replace(/\s+$/, '')}\n\n${text}` : text;
+    get().replaceDoc(id, next);
+  },
+
+  insertTextAtCursor: (text) => {
+    // dispatchEvent 是同步的：编辑器在场就由它 preventDefault 并在光标处插入，
+    // 否则立刻降级为追加。两条路都不会覆盖既有正文。
+    if (typeof window !== 'undefined') {
+      const evt = new CustomEvent('omnimath-insert-text', { detail: text, cancelable: true });
+      window.dispatchEvent(evt);
+      if (evt.defaultPrevented) return;
+    }
+    get().appendToActiveDoc(text);
+  },
+
+  ensureDraft: () => {
+    const existing = get().nodes[DRAFT_DOC_ID];
+    if (existing?.type === 'file') {
+      if (!get().openTabs.includes(DRAFT_DOC_ID)) {
+        set((s) => ({
+          openTabs: [...s.openTabs, DRAFT_DOC_ID],
+          activeTabId: DRAFT_DOC_ID,
+          activeFileId: DRAFT_DOC_ID,
+        }));
+        syncProjection(get());
+        get().saveToStorage();
+      }
+      return DRAFT_DOC_ID;
+    }
+    const now = Date.now();
+    const doc = createDocument(DRAFT_DOC_ID, '', 'simple', 'scratch', now);
+    set((s) => ({
+      nodes: {
+        ...s.nodes,
+        [DRAFT_DOC_ID]: {
+          id: DRAFT_DOC_ID,
+          name: t('docUntitled'),
+          type: 'file',
+          parentId: null,
+          createdAt: now,
+          updatedAt: now,
         },
-      };
-    });
+      },
+      docs: { ...s.docs, [DRAFT_DOC_ID]: doc },
+      openTabs: [...s.openTabs.filter((x) => x !== DRAFT_DOC_ID), DRAFT_DOC_ID],
+      activeTabId: DRAFT_DOC_ID,
+      activeFileId: DRAFT_DOC_ID,
+    }));
+    dirtyDocs.set(DRAFT_DOC_ID, doc);
+    getDocsSaver().schedule();
+    syncProjection(get());
     get().saveToStorage();
+    return DRAFT_DOC_ID;
+  },
+
+  activeDocText: () => {
+    const id = get().activeFileId;
+    return id ? (get().docs[id]?.text ?? '') : '';
   },
 
   toggleFolderExpanded: (id) => {
@@ -572,6 +858,9 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
         s.openTabs.length > 0 ? s.openTabs[s.openTabs.length - 1] : null;
       return { activeFileId: activeTabId, activeTabId };
     });
+    // 一个 tab 都没有时不留空编辑器：给一个可写的草稿。
+    if (!get().activeFileId) get().ensureDraft();
+    syncProjection(get());
     get().saveToStorage();
   },
 
@@ -584,72 +873,145 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
       activeTabId: id,
       activeFileId: id,
     }));
+    // 正文由 store 载入编辑器投影，不再依赖 EditorPanel 的 effect。
+    syncProjection(get());
     get().saveToStorage();
   },
 
   closeTab: (id) => {
-    // Unsaved content needs no special handling: edits always live in
-    // the file node (debounced auto-save + flush-before-switch), so a
-    // closed tab keeps its content in the tree and can be reopened.
+    // 正文一直在 docs 里，关标签不丢内容（重开即恢复）。
     set((s) => {
       const { openTabs, activeTabId } = closeTabPure(s.openTabs, id, s.activeTabId);
       if (openTabs === s.openTabs) return s; // unknown id — no-op
       return { openTabs, activeTabId, activeFileId: activeTabId };
     });
+    // 关掉最后一个标签后自动给一个未命名草稿，永远有地方可写。
+    if (get().openTabs.length === 0) get().ensureDraft();
+    syncProjection(get());
     get().saveToStorage();
   },
 
   loadFromStorage: async () => {
-    let data: Partial<PersistedFS> | null;
+    /* ── 1. 迁移前置：读老 localStorage 草稿（只读，顺带留一份备份） ── */
+    const legacyEditorText = readLegacyEditorText();
+
+    const migrationBackend = {
+      readKv: (key: string) => backend.get(key),
+      writeKv: (key: string, value: unknown) => backend.set(key, value),
+      writeDocs: (docs: Document[]) => backend.putDocs(docs),
+    };
+
+    let result: MigrationResult;
     try {
-      data = (await backend.get(FS_KEY)) as Partial<PersistedFS> | null;
+      result = await migrateToV2({
+        backend: migrationBackend,
+        legacyEditorText,
+        now: Date.now(),
+        draftName: t('docUntitled'),
+        recoveredName: t('docRecoveredDraft'),
+      });
     } catch (err) {
-      // 「读不到」和「磁盘上没有」是两件事。以前它们走同一条分支：种一份默认
-      // 示例树并写回去，于是一次瞬时 IO 故障就把用户的全部脚本覆盖成了示例。
-      // 这里给内存里的可用默认树继续工作，但冻结落盘，并把话说清楚。
+      // 「读不到」≠「磁盘上没有」：冻结落盘，用内存默认树继续，绝不覆盖。
       persistenceBlocked = true;
       reportPersistenceFailure(
         FS_KEY,
         err,
-        '脚本树读取失败：本次会话已暂停脚本树的自动保存，以免覆盖已有文件。请导出重要脚本后重启应用。',
+        '脚本库读取失败：本次会话已暂停自动保存，以免覆盖已有文件。请导出重要脚本后重启应用。',
       );
-      const nodes = createDefaultNodes();
-      set({ nodes, activeFileId: null, openTabs: [], activeTabId: null, loaded: true });
+      const { nodes, docs } = createDefaultWorkspace();
+      set({ nodes, docs, activeFileId: null, openTabs: [], activeTabId: null, loaded: true });
       return;
     }
 
-    if (data && data.nodes && typeof data.nodes === 'object') {
-      // Sanitize persisted tab/active state: ids may reference nodes
-      // that no longer exist (e.g. corrupted/older data), which would
-      // leave the editor bound to a phantom file. Legacy sessions
-      // (activeFileId only, no tab state) are migrated into tabs.
-      const { openTabs, activeTabId } = sanitizeRestoredTabs(data.nodes, data);
+    if (result.status === 'aborted') {
+      // 结构无法识别：同样冻结，绝不猜、绝不 seed 覆盖。
+      persistenceBlocked = true;
+      reportPersistenceFailure(
+        FS_KEY,
+        new Error(`migration aborted: ${result.reason}`),
+        '脚本库结构无法识别：本次会话已暂停自动保存。请备份后联系支持。',
+      );
+      const { nodes, docs } = createDefaultWorkspace();
+      set({ nodes, docs, activeFileId: null, openTabs: [], activeTabId: null, loaded: true });
+      return;
+    }
+
+    if (result.status === 'migrated') {
       set({
-        nodes: data.nodes,
+        nodes: result.nodes,
+        docs: result.docs,
+        openTabs: result.openTabs,
+        activeTabId: result.activeTabId,
+        activeFileId: result.activeTabId,
+        loaded: true,
+      });
+      if (!result.activeTabId) get().ensureDraft();
+      syncProjection(get());
+      return;
+    }
+
+    /* ── 2. already-v2 / fresh：读 v2 树与文档 ── */
+    let tree: Partial<PersistedFS> | null = null;
+    let loadedDocs: Document[] = [];
+    try {
+      tree = (await backend.get(FS_KEY)) as Partial<PersistedFS> | null;
+      loadedDocs = await backend.getAllDocs();
+    } catch (err) {
+      persistenceBlocked = true;
+      reportPersistenceFailure(FS_KEY, err, '脚本库读取失败：本次会话已暂停自动保存。');
+      const { nodes, docs } = createDefaultWorkspace();
+      set({ nodes, docs, activeFileId: null, openTabs: [], activeTabId: null, loaded: true });
+      return;
+    }
+
+    if (tree && tree.nodes && typeof tree.nodes === 'object') {
+      const docs: Record<DocId, Document> = {};
+      for (const d of loadedDocs) {
+        if (d && typeof d.id === 'string') docs[d.id] = d;
+      }
+      // 有节点没文档（异常/半写）：补空文档，保证编辑器一定能打开。
+      let repaired = false;
+      for (const [id, node] of Object.entries(tree.nodes)) {
+        if (node.type === 'file' && !docs[id]) {
+          docs[id] = createDocument(id, '', 'simple', 'recovered');
+          repaired = true;
+        }
+      }
+      const { openTabs, activeTabId } = sanitizeRestoredTabs(tree.nodes, tree);
+      set({
+        nodes: tree.nodes,
+        docs,
         openTabs,
         activeTabId,
         activeFileId: activeTabId,
         loaded: true,
       });
+      if (repaired) {
+        dirtyDocs = new Map(Object.entries(docs));
+        getDocsSaver().schedule();
+      }
+      if (!activeTabId) get().ensureDraft();
+      syncProjection(get());
       return;
     }
 
-    // Truly empty — first launch. Seed the default example and persist it.
-    const nodes = createDefaultNodes();
+    /* ── 3. 真·首启：种示例并落盘 ── */
+    const { nodes, docs } = createDefaultWorkspace();
     const seedFileId = findFirstFileId(nodes);
-    // 种下示例的同时就把它打开。以前这里 `activeFileId` 留 null，于是全新用户
-    // 的第一屏是「没有打开的文件」+ 三句教他怎么找文件的说明文 —— 而应用其实
-    // 自带一份示例脚本。首屏应该是内容，不是导航指示。
     set({
       nodes,
+      docs,
       openTabs: seedFileId ? [seedFileId] : [],
       activeTabId: seedFileId,
       activeFileId: seedFileId,
       loaded: true,
       autoRunOnce: true,
     });
+    syncProjection(get());
     try {
       await backend.set(FS_KEY, persistPayload(get()));
+      await backend.putDocs(Object.values(docs));
+      await backend.set(MIGRATION_SCHEMA_KEY, { version: 2, at: Date.now() });
     } catch (err) {
       reportPersistenceFailure(FS_KEY, err);
     }

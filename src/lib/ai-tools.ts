@@ -124,8 +124,9 @@ export function collectWorkspaceSnapshot(): WorkspaceSnapshot {
     if (node && node.type === 'file') {
       activeFile = {
         path: fs.getPath(node.id),
-        language: node.language ?? 'simple',
-        content: node.content ?? '',
+        // 正文与语言都从 docs 取 —— FileNode 只剩结构。
+        language: fs.docs[node.id]?.language ?? 'simple',
+        content: fs.docs[node.id]?.text ?? '',
       };
     }
   } catch {
@@ -731,9 +732,16 @@ export function createWorkbenchToolDeps(): WorkbenchToolDeps {
       return { ok: true, message: '已下发指令' };
     },
     setEditorContent: (content, mode) => {
-      if (typeof window === 'undefined') return { ok: false, message: '该操作当前环境不可用' };
-      window.dispatchEvent(new CustomEvent('omnimath:editor-content', { detail: { content, mode } }));
-      return { ok: true, message: '已下发指令' };
+      try {
+        // 直接写 store，不再依赖「编辑器恰好挂载」的 window 事件
+        //（那个监听器随 EditorPanel 卸载就消失，写入会静默丢失）。
+        const fs = useFileSystemStore.getState();
+        if (mode === 'append') fs.appendToActiveDoc(content);
+        else fs.replaceActiveDoc(content);
+        return { ok: true, message: '已写入当前文档' };
+      } catch {
+        return { ok: false, message: '写入失败' };
+      }
     },
     buildPipeline: (spec) => {
       if (typeof window === 'undefined') return { ok: false, message: '该操作当前环境不可用' };

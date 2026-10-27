@@ -613,10 +613,19 @@ describe('collectWorkspaceSnapshot', () => {
           name: '测试.omni',
           type: 'file',
           parentId: null,
-          content: 'b = 3',
-          language: 'simple',
           createdAt: 0,
           updatedAt: 0,
+        },
+      },
+      // 正文在 docs 里，不在节点上。
+      docs: {
+        'f-1': {
+          id: 'f-1',
+          text: 'b = 3',
+          language: 'simple',
+          revision: 1,
+          updatedAt: 0,
+          origin: 'user',
         },
       },
       activeFileId: 'f-1',

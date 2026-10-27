@@ -394,7 +394,7 @@ function ConfigCard({
 
 export function AIPanel() {
   const t = useT();
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
+  const appendToActiveDoc = useFileSystemStore((s) => s.appendToActiveDoc);
   const editorContent = useWorkbenchStore((s) => s.editorContent);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -610,12 +610,10 @@ export function AIPanel() {
 
   const handleInsert = useCallback(
     (script: string) => {
-      const next = editorContent.trim()
-        ? `${editorContent.trimEnd()}\n${script}\n`
-        : `${script}\n`;
-      setEditorContent(next);
+      // 追加到当前文档末尾 —— 不覆盖用户已写的内容。
+      appendToActiveDoc(script);
     },
-    [editorContent, setEditorContent],
+    [appendToActiveDoc],
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

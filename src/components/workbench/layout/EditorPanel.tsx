@@ -48,9 +48,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useWorkbenchStore, STORAGE_KEY } from '@/lib/store/workbench';
+import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
-import { flushAllPersisted } from '@/lib/store/persistence';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import {
   getScope,
@@ -124,7 +123,6 @@ const tPending = (key: string): string => t(key as Parameters<typeof t>[0]);
 export function EditorPanel() {
   useLocale();
   const editorContent = useWorkbenchStore((s) => s.editorContent);
-  const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
   const inputMode = useWorkbenchStore((s) => s.inputMode);
   const setInputMode = useWorkbenchStore((s) => s.setInputMode);
   const inputView = useWorkbenchStore((s) => s.inputView);
@@ -146,7 +144,6 @@ export function EditorPanel() {
   // 输入界面：'code'（代码编辑器） | 'demos'（Desmos 式直接输入）。
   // 状态已提升到 workbench store，供顶栏 TitleBar 与 EditorPanel 共享。
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const defaultScriptSetRef = useRef(false);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
 
   /* ─── Editor font size from settings store ───────────────────── */
@@ -169,20 +166,6 @@ export function EditorPanel() {
     return () => el.removeEventListener('wheel', onWheel);
   }, [editorFontSize, setEditorFontSize]);
 
-  // Initialize default script only on the very first app launch (no persisted
-  // storage). Once storage exists, an empty editor is intentional — do not
-  // restore the default script, even if this component remounts (e.g. after
-  // switching from the pipeline view).
-  useEffect(() => {
-    if (!defaultScriptSetRef.current && typeof window !== 'undefined') {
-      defaultScriptSetRef.current = true;
-      const hasStorage = localStorage.getItem(STORAGE_KEY) !== null;
-      if (!editorContent && !hasStorage) {
-        setEditorContent(DEFAULT_SCRIPT);
-      }
-    }
-  }, [editorContent, setEditorContent]);
-
   /* ─── File system integration ──────────────────────────────────── */
   // Load the file system on mount (async, IndexedDB).
   const activeFileId = useFileSystemStore((s) => s.activeFileId);
@@ -193,149 +176,50 @@ export function EditorPanel() {
   const fsNodes = useFileSystemStore((s) => s.nodes);
   const openFile = useFileSystemStore((s) => s.openFile);
   const closeTab = useFileSystemStore((s) => s.closeTab);
+  const updateDocText = useFileSystemStore((s) => s.updateDocText);
+  const replaceActiveDoc = useFileSystemStore((s) => s.replaceActiveDoc);
+  const ensureDraft = useFileSystemStore((s) => s.ensureDraft);
 
   useEffect(() => {
     if (!fsLoaded) void loadFromStorage();
   }, [fsLoaded, loadFromStorage]);
 
-  // When the active file changes, load its content into the editor.
-  // We use a ref to skip the auto-save effect during programmatic loads
-  // so we don't immediately write back the same content.
-  const skipNextSaveRef = useRef(false);
-  // Tracks the file we actually loaded, so we can detect it being deleted
-  // (activeFileId → null) vs. simply launching with no file open.
-  const loadedFileIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!activeFileId) {
-      // The previously-open file was deleted (or its folder was) — the
-      // store nulled activeFileId. Reset the editor to a safe empty state
-      // instead of leaving stale content that looks like it still belongs
-      // to the deleted file. On a fresh launch with no active file
-      // (loadedFileIdRef still null), keep the persisted draft as-is.
-      if (loadedFileIdRef.current !== null) {
-        loadedFileIdRef.current = null;
-        skipNextSaveRef.current = false;
-        setEditorContent('');
-      }
-      return;
-    }
-    const file = useFileSystemStore.getState().nodes[activeFileId];
-    if (!file || file.type !== 'file') {
-      // Dangling reference (e.g. corrupted persisted state) — clear it so
-      // the auto-save below can't target a non-existent node.
-      loadedFileIdRef.current = null;
-      useFileSystemStore.getState().setActiveFile(null);
-      setEditorContent('');
-      return;
-    }
-    if (loadedFileIdRef.current !== activeFileId) {
-      loadedFileIdRef.current = activeFileId;
-      if (file.content !== undefined) {
-        skipNextSaveRef.current = true;
-        setEditorContent(file.content);
-        if (file.language) setInputMode(file.language);
-      }
-    }
-  }, [activeFileId, setEditorContent, setInputMode]);
-
-  // Flush pending edits on unmount (e.g. switching to the pipeline view):
-  // the debounced auto-save below would otherwise drop the last <500ms of
-  // keystrokes, and the stale file content would overwrite the editor on
-  // remount.
-  const latestEditRef = useRef({ activeFileId, editorContent });
-  useEffect(() => {
-    latestEditRef.current = { activeFileId, editorContent };
-  }, [activeFileId, editorContent]);
-  useEffect(() => {
-    return () => {
-      const { activeFileId: id, editorContent: content } = latestEditRef.current;
-      if (id) useFileSystemStore.getState().updateFileContent(id, content);
-    };
-  }, []);
-
-  // 关窗 / 切后台时，编辑器缓冲区里那不到 500ms 的键入必须先进文件节点，
-  // 再让各 store 落盘。顺序反过来的话，落下去的就是上一版内容，而 React 的
-  // unmount 清理在 pagehide 时并不执行，这一屏字只能靠这里的同步通道救回来。
-  useEffect(() => {
-    const flushEditsAndPersist = () => {
-      const { activeFileId: id, editorContent: content } = latestEditRef.current;
-      if (id && useFileSystemStore.getState().nodes[id]?.type === 'file') {
-        useFileSystemStore.getState().updateFileContent(id, content);
-      }
-      flushAllPersisted();
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flushEditsAndPersist();
-    };
-    window.addEventListener('pagehide', flushEditsAndPersist);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('pagehide', flushEditsAndPersist);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-
-  // M3 — 接收 set_editor_content 指令：mode=replace 覆写 / mode=append 追加。
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const d = (e as CustomEvent<{ content?: unknown; mode?: unknown }>).detail;
-      if (!d || typeof d.content !== 'string') return;
-      const mode = d.mode === 'append' ? 'append' : 'replace';
-      if (mode === 'append') {
-        setEditorContent(
-          editorContent.trim() ? `${editorContent.trimEnd()}\n${d.content}` : d.content,
-        );
-      } else {
-        setEditorContent(d.content);
-      }
-    };
-    window.addEventListener('omnimath:editor-content', handler);
-    return () => window.removeEventListener('omnimath:editor-content', handler);
-  }, [editorContent, setEditorContent]);
-
-  // When editor content changes AND there's an active file, auto-save to
-  // the file system store (debounced). Skip if this change was triggered
-  // by loading the active file (skipNextSaveRef).
+  /**
+   * 切换文档时只同步「输入语言」。
+   *
+   * 正文不再由这里灌进编辑器 —— `openFile` 已在 store 里把
+   * `docs[id].text` 投影到 `editorContent`。这一条正是「编辑器隐藏时写入
+   * 丢失、重新挂载被旧内容覆盖」的修复：读写都不再依赖本组件是否挂载。
+   */
   useEffect(() => {
     if (!activeFileId) return;
-    if (skipNextSaveRef.current) {
-      skipNextSaveRef.current = false;
-      return;
-    }
-    const timer = setTimeout(() => {
-      useFileSystemStore.getState().updateFileContent(activeFileId, editorContent);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [editorContent, activeFileId]);
+    const doc = useFileSystemStore.getState().docs[activeFileId];
+    if (doc?.language) setInputMode(doc.language);
+  }, [activeFileId, setInputMode]);
 
-  /* ─── Tab bar interactions ─────────────────────────────────────── */
-  // Flush pending debounced edits for the currently-open file. Mirrors
-  // flushActiveFileEdits() in FilesPanel: switching/closing a tab within
-  // the 500ms auto-save window would otherwise drop the last keystrokes.
-  const flushCurrentEdits = useCallback(() => {
-    const { activeFileId: id, editorContent: content } = latestEditRef.current;
-    if (id && useFileSystemStore.getState().nodes[id]?.type === 'file') {
-      useFileSystemStore.getState().updateFileContent(id, content);
-    }
-  }, []);
+  /** 编辑器键入 —— 唯一写入口。落盘调度在 store 里，与本组件无关。 */
+  const handleContentChange = useCallback(
+    (next: string) => {
+      const id = useFileSystemStore.getState().activeFileId ?? ensureDraft();
+      updateDocText(id, next);
+    },
+    [ensureDraft, updateDocText],
+  );
 
   const handleTabSelect = useCallback(
     (tabId: string) => {
       if (tabId === activeFileId) return;
-      flushCurrentEdits();
       openFile(tabId);
     },
-    [activeFileId, flushCurrentEdits, openFile],
+    [activeFileId, openFile],
   );
 
   const handleTabClose = useCallback(
     (tabId: string, e?: React.MouseEvent) => {
       e?.stopPropagation();
-      // Only the active tab can hold unflushed editor edits.
-      if (tabId === activeFileId) flushCurrentEdits();
       closeTab(tabId);
     },
-    [activeFileId, flushCurrentEdits, closeTab],
+    [closeTab],
   );
 
   const lineCount = useMemo(() => editorContent.split('\n').length, [editorContent]);
@@ -577,16 +461,17 @@ export function EditorPanel() {
       clearHistory();
       clearVariables();
       clearPlots();
-      setEditorContent(DEFAULT_SCRIPT);
+      // 写回示例脚本 —— 走 docs 的唯一写入口，不再有第二份正文。
+      replaceActiveDoc(DEFAULT_SCRIPT);
       toast.success(t('commonReset'));
     } catch (err) {
       toast.error('重置出错', { description: (err as Error).message });
     }
-  }, [clearHistory, clearVariables, clearPlots, setEditorContent]);
+  }, [clearHistory, clearVariables, clearPlots, replaceActiveDoc]);
 
   const handleClear = useCallback(() => {
-    setEditorContent('');
-  }, [setEditorContent]);
+    replaceActiveDoc('');
+  }, [replaceActiveDoc]);
 
   /* ─── Render ───────────────────────────────────────────────────── */
   return (
@@ -768,10 +653,10 @@ export function EditorPanel() {
             const node = fsNodes[tabId];
             if (!node) return null;
             const isActive = tabId === activeFileId;
-            // Only the active tab can be dirty: edits live in the editor
-            // and are flushed to the node on switch/close, so non-active
-            // tabs are always saved.
-            const isDirty = isActive && (node.content ?? '') !== editorContent;
+            // 不再有「脏点」：正文每次按键就写进 docs 并由 store 调度落盘，
+            // 「未保存」这个概念在单真源模型里已经不成立。原先的脏点比较的是
+            // FileNode.content 与编辑器投影 —— 两个都在就会闪烁（400ms 防抖窗口），
+            // 而且那正是双真源的产物。
             return (
               <div
                 key={tabId}
@@ -794,9 +679,6 @@ export function EditorPanel() {
                 )}
               >
                 <span className="truncate max-w-36">{node.name}</span>
-                {isDirty && (
-                  <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-                )}
                 <button
                   type="button"
                   aria-label={tPending('editorTabClose')}
@@ -860,7 +742,7 @@ export function EditorPanel() {
           <div ref={editorContainerRef} className="flex-1 min-h-0 flex overflow-hidden">
             <CodeEditor
               value={editorContent}
-              onChange={setEditorContent}
+              onChange={handleContentChange}
               onRun={runScript}
               onCursorChange={(line, col) => {
                 setCursor({ line, col });
