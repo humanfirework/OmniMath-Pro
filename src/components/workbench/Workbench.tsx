@@ -24,6 +24,11 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { PanelLeftClose, PanelRight, PanelRightOpen, LayoutTemplate } from 'lucide-react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { toast } from 'sonner';
+import {
+  installPersistenceGuards,
+  setPersistenceFailureHandler,
+} from '@/lib/store/persistence';
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -48,8 +53,6 @@ import { CommandPalette } from '@/components/workbench/panels/CommandPalette';
 import { GlobalCalcBar } from '@/components/workbench/panels/GlobalCalcBar';
 import { FloatingCalculator } from '@/components/workbench/panels/FloatingCalculator';
 import { MobileWorkbench } from '@/components/workbench/MobileWorkbench';
-import { OnboardingOverlay } from '@/components/workbench/OnboardingOverlay';
-import { PracticeGuide } from '@/components/workbench/PracticeGuide';
 import { SettingsPanel } from '@/components/workbench/panels/SettingsPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useShortcutsStore, SHORTCUTS_KEY } from '@/lib/store/shortcutsStore';
@@ -78,9 +81,6 @@ const StatisticsWorkbench = lazy(() =>
 const ControlTheoryWorkbench = lazy(() =>
   import('@/components/workbench/panels/ControlTheoryWorkbench').then((m) => ({ default: m.ControlTheoryWorkbench })),
 );
-const EducationModule = lazy(() =>
-  import('@/components/workbench/education/EducationModule').then((m) => ({ default: m.EducationModule })),
-);
 
 /** 懒加载视图切换时的轻量占位图，避免白屏闪烁。 */
 function ViewLoading() {
@@ -95,7 +95,7 @@ function ViewLoading() {
 }
 
 /** 全屏视图列表（按 ActivityBar 中「全屏视图」的生命周期保持一致）。 */
-const FULLSCREEN_VIEWS: ViewMode[] = ['pipeline', 'whiteboard', 'linalg', 'solver', 'stats', 'control', 'education'];
+const FULLSCREEN_VIEWS: ViewMode[] = ['pipeline', 'whiteboard', 'linalg', 'solver', 'stats', 'control'];
 
 /**
  * 全屏视图容器 —— 保持挂载策略（防止切换视图时数据丢失）。
@@ -131,8 +131,6 @@ function FullScreenViews({ activeViewMode }: { activeViewMode: ViewMode }) {
         return <StatisticsWorkbench />;
       case 'control':
         return <ControlTheoryWorkbench />;
-      case 'education':
-        return <EducationModule />;
       default:
         return null;
     }
@@ -255,6 +253,24 @@ export function Workbench() {
     if (getLocale() !== locale) setI18nLocale(locale);
   }, [locale]);
 
+  /**
+   * 持久化失败必须说出口。此前 5 个 store 一律 `catch { /* ignore quota errors *\/ }`，
+   * 一旦 localStorage 满了，之后每次自动保存都静默失败，用户要到「下次打开发现
+   * 工作没了」才知道。这里把它变成一条不自动消失的提示。
+   */
+  useEffect(() => {
+    setPersistenceFailureHandler(({ key, bytes, reason, detail }) => {
+      toast.error(
+        reason === 'quota'
+          ? `本地存储空间已满（本次需写入约 ${(bytes / 1048576).toFixed(1)} MB），自动保存已停止。${detail ?? '请清理运行历史或图像曲线后再继续。'}`
+          : `自动保存失败（${key}），当前改动可能未落盘。${detail ?? ''}`,
+        { id: 'persistence-failure', duration: 0 },
+      );
+    });
+    installPersistenceGuards();
+    return () => setPersistenceFailureHandler(null);
+  }, []);
+
   // Apply theme class to <html> whenever it changes.
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -353,7 +369,6 @@ export function Workbench() {
         <GlobalCalcBar />
         <FloatingCalculator />
         <SettingsPanel />
-        <OnboardingOverlay />
       </>
     );
   }
@@ -370,7 +385,7 @@ export function Workbench() {
       <div className="flex-1 flex min-h-0">
         {activityBarPosition === 'left' && <ActivityBar />}
 
-        {viewMode === 'pipeline' || viewMode === 'whiteboard' || viewMode === 'linalg' || viewMode === 'solver' || viewMode === 'stats' || viewMode === 'control' || viewMode === 'education' ? (
+        {viewMode === 'pipeline' || viewMode === 'whiteboard' || viewMode === 'linalg' || viewMode === 'solver' || viewMode === 'stats' || viewMode === 'control' ? (
           /* 全屏视图（pipeline / whiteboard / linalg / solver / stats）。
              关键修复：与 SidePanel 相同，访问过的全屏视图始终保持挂载，仅用 CSS
              隐藏非激活视图，避免切换时组件卸载导致用户数据（矩阵/方程/结果等）丢失归零。 */
@@ -550,8 +565,6 @@ export function Workbench() {
       <GlobalCalcBar />
       <FloatingCalculator />
       <SettingsPanel />
-      <OnboardingOverlay />
-      <PracticeGuide />
     </motion.div>
   );
 }

@@ -77,6 +77,12 @@ server.log
 # Trae IDE 内部 spec
 /.trae/
 
+# 本地 agent 记忆与计划（与 .trae/ 同类：工具状态，不是源码）
+/.workbuddy/
+
+# 本地工具状态（hook 会话缓存，文件名超出 Windows 路径上限）
+/.mimosa/
+
 # Next.js 自动生成的 AI 指令文件（本地保留，不入库）
 /AGENTS.md
 /CLAUDE.md
@@ -93,6 +99,9 @@ worklog.md
 /marketing/
 *.zip
 
+# 宣传片工程（HyperFrames 生成，含 37 MB 中间帧与本机绝对路径）
+/video/
+
 # 开发测试脚本（不入库）
 /scripts/
 
@@ -107,3 +116,8 @@ worklog.md
 
 # 临时脚本
 /_tmp_*
+
+# 由 scripts/fetch-vision-assets.mjs 生成的本地 MediaPipe 资产（~21 MB + 模型），
+# 不入库；需要随包分发时接入构建前置步骤。
+public/mediapipe-wasm/
+public/mediapipe-models/

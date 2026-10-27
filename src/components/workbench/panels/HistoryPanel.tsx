@@ -32,6 +32,7 @@ import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { CalculationResult } from '@/lib/store/workbench';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
+import { ProvenanceBadge, ProvenanceDot } from '@/components/workbench/ProvenanceBadge';
 
 /* Relative-time formatter — pure, no external deps. */
 function relativeTime(ts: number): string {
@@ -116,6 +117,8 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
               <span className="truncate max-w-[70%] font-mono">
                 {preview}
               </span>
+              {/* 折叠态也要出声：低可信 / 未复核 / 不成立 用一个点是足够醒目的最低成本 */}
+              <ProvenanceDot provenance={result.provenance} />
               <span className="shrink-0">·</span>
               <span className="shrink-0">{relativeTime(result.timestamp)}</span>
             </div>
@@ -191,6 +194,8 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border/60 bg-muted/40 font-mono uppercase tracking-wide">
                     {result.type}
                   </span>
+                  {/* 展开态给完整陈述：与预览面板同一口径，不在此处另写一套说法 */}
+                  <ProvenanceBadge provenance={result.provenance} />
                   {result.isMatrix && result.matrix && (
                     <span className="font-mono">
                       {result.matrix.length}×{result.matrix[0]?.length ?? 0}

@@ -149,6 +149,7 @@ export function DemosPanel() {
         color: d.color,
         plotType: 'polar',
         visible: true,
+        origin: 'manual',
         // 把 θ 上限接到变量 theta（而非固定 t），让滑块/播放实时改变采样范围。
         polarMaxExpr: 'theta',
       });
@@ -235,6 +236,7 @@ export function DemosPanel() {
         color,
         plotType: res.plotType,
         visible: true,
+        origin: 'manual',
       });
       const latest = useWorkbenchStore.getState().plots;
       const id = latest[latest.length - 1].id;

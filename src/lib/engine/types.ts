@@ -8,6 +8,46 @@
 /** The three input dialects supported by the workbench. */
 export type InputMode = 'simple' | 'python' | 'matlab';
 
+/**
+ * 结果可信度三态。定义放在这里（引擎的叶子类型文件）而不是某个具体引擎模块里，
+ * 因为「状态」是**所有**模块与界面共用的词汇：`symbolic`、`evaluator`、`provenance`、
+ * store、UI 都只能引用这一份定义。
+ */
+export type ComputationStatus = 'EXACT' | 'NUMERIC' | 'UNEVALUATED';
+
+/** 独立复核报告的只读视图（`oracle.VerificationReport` 结构上满足它）。 */
+export interface VerificationSummary {
+  passed: boolean;
+  maxResidual: number;
+  tolerance: number;
+  checkedPoints: number;
+  skippedPoints: number;
+  method: string;
+  reason?: string;
+}
+
+/** 一条计算结果「该信到什么程度」的完整陈述。 */
+export interface ResultProvenance {
+  status?: ComputationStatus;
+  /** status === NUMERIC 时的误差上界估计。 */
+  errorBound?: number;
+  /** 可信有效位数（0 表示几乎没有 —— 界面必须区别对待）。 */
+  significantDigits?: number;
+  /**
+   * `|value| ≤ errorBound`：与 0 在自身误差内不可分辨。
+   * 这时 `significantDigits` 按相对定义是 0，但结论**是可靠的**，
+   * 界面必须换一句话（见 `describeProvenance`），不能报「不足 1 位可信」。
+   */
+  indistinguishableFromZero?: boolean;
+  /** 实际使用的方法，供呈现与审计。 */
+  method?: string;
+  /** 机器可读消息标识（MATLAB msgID 风格）。 */
+  messageCode?: string;
+  verification?: VerificationSummary;
+  /** 结论成立所需的条件 / 已知局限。 */
+  conditions?: string[];
+}
+
 /** Coarse classification of a computation result, used by the UI to pick a renderer. */
 export type CalcType =
   | 'number' // numeric / symbolic scalar (incl. complex)
@@ -58,6 +98,11 @@ export interface EvalResult {
   /** ─── Step-by-step symbolic fields ───────────────────────── */
   /** Optional ordered list of explanation steps (LaTeX strings). */
   steps?: string[];
+  /**
+   * 可信度陈述（三态 + 误差界 + 有效位数 + 独立复核）。缺省表示这条路径
+   * 还没有可信度信息 —— 界面据此**不显示**徽章，而不是显示一个假的「精确」。
+   */
+  provenance?: ResultProvenance;
 }
 
 /** Convenience type for the serialized scope entry the UI displays. */

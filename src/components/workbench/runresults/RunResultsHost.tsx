@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useRunResultsStore } from '@/lib/store/runResultsStore';
+import { ProvenanceBadge } from '@/components/workbench/ProvenanceBadge';
 import { RunResultView } from './RunResultView';
 
 const MIN_W = 260;
@@ -145,6 +146,10 @@ export function RunResultsHost() {
               >
                 <span className="size-2 rounded-full bg-primary/70" />
                 <span className="flex-1 truncate text-[12px] font-semibold">{panel.title}</span>
+                {/* 「这块图背后的数字是怎么来的」。节点侧早已有这个判断，
+                    以前只在结果对象被新建时丢掉，所以预览面板有徽章、蓝图浮窗没有。
+                    没有陈述时 ProvenanceBadge 自己返回 null，不会占位。 */}
+                <ProvenanceBadge provenance={panel.provenance} />
                 <button
                   onClick={() => closePanel(panel.id)}
                   className="size-5 grid place-items-center rounded text-muted-foreground hover:text-foreground hover:bg-accent"

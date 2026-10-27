@@ -8,6 +8,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { NODE_TYPES, type NodeType, type PipelineContext } from '../pipelineEngine';
+import { describeProvenance } from '@/lib/engine/provenance';
 
 const CTX: PipelineContext = { variables: {} };
 
@@ -1282,5 +1283,106 @@ describe('Task 2: 曲线集视口自动适配（TR-2.1）', () => {
     // Y 方向宽度 200 → ±5% = ±10 → [-10, 210]
     expect(view.y[0]).toBeCloseTo(-10, 6);
     expect(view.y[1]).toBeCloseTo(210, 6);
+  });
+});
+
+/* ─── ode-solve：不许把失败当成数据（§32） ─────────────────────────── */
+
+describe('ode-solve 不再虚构曲线', () => {
+  it('右端函数打错时节点报错，而不是对 y\'=0 积分出一条平滑假曲线', () => {
+    // 旧实现 f 里 `catch { return 0 }`：'zzz(x,y)' 每步都返回 0，
+    // 于是 points 是一条 y≡1 的直线 —— 看起来完全正常，却毫无依据。
+    expect(() =>
+      run('ode-solve', { expr: 'zzz(x,y)', x0: 0, y0: 1, xEnd: 1 }, { method: 'rk4', stepSize: 0.1 }),
+    ).toThrow();
+  });
+
+  it('解撞奇点时报出停在哪，0 不是导数', () => {
+    // y' = y² 且 y(0)=1 的解是 1/(1−x)，在 x=1 处发散 —— 定步长 RK4 会一路把 y 顶到
+    // 非有限。我第一版用例写成 1/(y−0.5) 配 y0=0，其实那个 IVP 全程有限
+    // （解是 0.5−√(2x+0.25)），所以它没抛错不是实现的 bug，是我构造的现场不对。
+    let msg = '';
+    try {
+      run('ode-solve', { expr: 'y*y', x0: 0, y0: 1, xEnd: 2 }, { method: 'rk4', stepSize: 0.05 });
+    } catch (err) {
+      msg = (err as Error).message;
+    }
+    expect(msg).toMatch(/不可求值|发散/);
+  });
+
+  it('步长小到会产生千万个点时直接拒绝，并给出可操作的改法', () => {
+    expect(() =>
+      run('ode-solve', { expr: 'y', x0: 0, y0: 1, xEnd: 1 }, { method: 'rk4', stepSize: 1e-7 }),
+    ).toThrow(/上限/);
+  });
+
+  it('正常输入不受影响：y\'=y, y(0)=1 → y(1)≈e', () => {
+    const out = run('ode-solve', { expr: 'y', x0: 0, y0: 1, xEnd: 1 }, { method: 'rk4', stepSize: 0.1 });
+    const curve = out.curve as { points: Array<{ x: number; y: number }> };
+    expect(curve.points[curve.points.length - 1]!.y).toBeCloseTo(Math.E, 2);
+  });
+});
+
+/* ─── limit 节点不再自带一份弱极限（§32） ─────────────────────────── */
+
+describe('蓝图 limit 节点复用 extrapolatedLimit', () => {
+  it('sin(x)/x 在 0：给出值 + 真误差界（不再是末两点平均）', () => {
+    const out = run('limit', { expr: 'sin(x)/x' }, { variable: 'x', point: 0 });
+    expect(out.result).toBeCloseTo(1, 10);
+    const p = NODE_TYPES.limit.provenanceOf!(out as Record<string, unknown>, {});
+    expect(p?.status).toBe('NUMERIC');
+    expect(p?.errorBound).toBeTypeOf('number');
+    expect((p?.errorBound as number) < 1e-9).toBe(true);
+    expect(p?.messageCode).toBeUndefined();
+  });
+
+  it('1/x 在 0：判「不存在」并作为结论报错，而不是把右侧的 1e9 当极限返回', () => {
+    // 旧实现：两侧不一致 → `if (Number.isFinite(lastRight)) return right`，
+    // 于是 eps=1e-9 那一步的 1e9 就成了「极限」。那是一个凭空捏造的答案。
+    let msg = '';
+    try {
+      run('limit', { expr: '1/x' }, { variable: 'x', point: 0 });
+    } catch (err) {
+      msg = (err as Error).message;
+    }
+    expect(msg).toMatch(/不存在/);
+    expect(msg).toMatch(/结论/);
+  });
+
+  /**
+   * 只钉**结构**：单侧就是单侧，必须写在陈述里。
+   * 不断言具体 label —— `sqrt(x)` 在 0⁺ 收敛得极慢（√h 不是几何序列），
+   * 外推给出的位数本来就少，到底是「与 0 不可分辨」还是「不足 1 位可信」
+   * 取决于值与界的量级关系（实测这次给的是 ~3.78e-9）。
+   * 我第一版把 label 猜成了前者，那是又一次「把我以为的语义写进断言」——
+   * 语气由 §31 的 `indistinguishableFromZero` 决定，那条已经在
+   * `provenance.test.tsx` 里单独钉住，这里不该重复猜。
+   */
+  it('sqrt(x) 在 0：单侧可求值时把「只是单侧」写进陈述里', () => {
+    const out = run('limit', { expr: 'sqrt(x)' }, { variable: 'x', point: 0 });
+    expect(Math.abs(out.result as number)).toBeLessThan(1e-6);
+    const p = NODE_TYPES.limit.provenanceOf!(out as Record<string, unknown>, {});
+    expect(p?.status).toBe('NUMERIC');
+    expect(p?.messageCode).toBe('OMNI-NODE-LIMIT-ONE-SIDED');
+    expect(p?.conditions?.[0]).toContain('单侧');
+    // 无论语气是哪一种，两者必须互斥且都由标志驱动
+    const d = describeProvenance(p);
+    expect(d.visible).toBe(true);
+    if (p?.indistinguishableFromZero) {
+      expect(d.label).toContain('与 0 不可分辨');
+    } else {
+      expect(d.label).not.toContain('与 0 不可分辨');
+    }
+  });
+
+  it('sin(1/x) 在 0：振荡 → 明确判定，不给一个捏出来的数', () => {
+    let msg = '';
+    try {
+      run('limit', { expr: 'sin(1/x)' }, { variable: 'x', point: 0 });
+    } catch (err) {
+      msg = (err as Error).message;
+    }
+    expect(msg.length).toBeGreaterThan(0);
+    expect(msg).toMatch(/不存在|无法判定/);
   });
 });

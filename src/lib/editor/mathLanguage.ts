@@ -289,9 +289,34 @@ export const MATLAB_SIGNATURES: Record<string, MathFnInfo> = {
   },
 };
 
+/**
+ * 只有**代码里查到出处**的才写在这里（不是凭记忆补的签名）：
+ *  - `lg/ln/arcsin/arccos/arctan` 是共享作用域里的单参函数（`engine/mathInstance.ts:61,67`）；
+ *  - `plot3d/surface/surf` 由 `engine/evaluator.ts:192` 以 `^(plot3d|surface|surf)\s*\(`
+ *    识别，参数是含 x、y 的表达式（见 `evaluator.test.ts:216` 的同形用例）。
+ * `polar` / `plot2d` / `fplot` 的准确参数形态我还没核实，所以**故意不在这里出现**，
+ * 由下面的兜底如实说"无签名文档"，而不是编一个看起来像真的。
+ */
+const VERIFIED_SIGNATURES: Record<string, MathFnInfo> = {
+  lg: { signature: 'lg(x)', args: ['x'], doc: '以 10 为底的对数（lg = log10）' },
+  arcsin: { signature: 'arcsin(x)', args: ['x'], doc: '反正弦，返回弧度' },
+  arccos: { signature: 'arccos(x)', args: ['x'], doc: '反余弦，返回弧度' },
+  arctan: { signature: 'arctan(x)', args: ['x'], doc: '反正切，返回弧度' },
+  plot3d: { signature: 'plot3d(f(x, y))', args: ['expr'], doc: '三维曲面：对含 x、y 的表达式在采样区域上求值' },
+  surface: { signature: 'surface(f(x, y))', args: ['expr'], doc: '同 plot3d（别名）' },
+  surf: { signature: 'surf(f(x, y))', args: ['expr'], doc: '同 plot3d（别名）' },
+};
+
 /** 取一个函数的签名信息；无则返回 null。 */
 export function getFunctionInfo(name: string): MathFnInfo | null {
-  return MATLAB_SIGNATURES[name] ?? (FUNCTIONS.includes(name) ? { signature: `${name}(...)`, args: [], doc: `${name}` } : null);
+  const known = MATLAB_SIGNATURES[name] ?? VERIFIED_SIGNATURES[name];
+  if (known) return known;
+  // 以前这里兜底返回 `{ signature: 'name(...)', doc: 'name' }`：
+  // hover 显示了一行像文档、其实什么也没说的东西（92 个函数里 11 个中招，
+  // 恰好包括 plot3d / surface / polar / fplot 这些最需要提示的命令）。
+  // 界面宁可不显示签名，也不要显示一个假签名。
+  void FUNCTIONS;
+  return null;
 }
 
 export const math: StreamParser<State> = {

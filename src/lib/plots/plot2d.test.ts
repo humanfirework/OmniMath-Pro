@@ -15,6 +15,8 @@ import {
   sampleCurve,
   resolveParamRange,
   findExtrema,
+  setDefaultSampleCount,
+  getDefaultSampleCount,
   type PlotSample,
 } from './plot2d';
 import { setScopeVar, resetScope } from '@/lib/engine/mathInstance';
@@ -260,6 +262,45 @@ describe('sampleFunction', () => {
     for (let i = 1; i < samples.length; i++) {
       expect(Number.isNaN(samples[i].y)).toBe(true);
     }
+  });
+
+  it('adaptive refinement: high-frequency sin gets extra samples', () => {
+    // sin(20x) 弯曲剧烈，自适应细分应产出比基础 n 更多的采样点。
+    const n = 200;
+    const samples = sampleFunction('sin(20*x)', [0, 2 * Math.PI], 'cartesian', n);
+    expect(samples.length).toBeGreaterThan(n);
+    // 平缓函数（x）不触发细分，点数不变。
+    const linear = sampleFunction('x', [0, 10], 'cartesian', n);
+    expect(linear.length).toBe(n);
+  });
+
+  it('adaptive refinement: tan asymptote lifts the pen (NaN gap)', () => {
+    // 区间必须真正跨过渐近线 x=π/2：两侧 tan 值爆炸到 ±数百。
+    const samples = sampleFunction('tan(x)', [1.0, 2.1], 'cartesian', 400);
+    const hasNaN = samples.some((s) => Number.isNaN(s.y));
+    expect(hasNaN).toBe(true);
+  });
+
+  it('adaptive refinement: 1/(x-1)^2 asymptote lifts the pen (same-sign jump)', () => {
+    const samples = sampleFunction('1/(x-1)^2', [0, 2], 'cartesian', 400);
+    const hasNaN = samples.some((s) => Number.isNaN(s.y));
+    expect(hasNaN).toBe(true);
+  });
+
+  it('adaptive refinement: jump discontinuity (floor) lifts the pen at x=1', () => {
+    const samples = sampleFunction('floor(x)', [0, 2], 'cartesian', 300);
+    // 在整数跳变处应插入 NaN 抬笔，而不是画竖直线。
+    const hasNaN = samples.some((s) => Number.isNaN(s.y));
+    expect(hasNaN).toBe(true);
+  });
+
+  it('adaptive refinement: smooth sin keeps precision and endpoints', () => {
+    const samples = sampleFunction('sin(x)', [0, Math.PI], 'cartesian', 300);
+    expect(samples[0].x).toBeCloseTo(0);
+    expect(samples[samples.length - 1].x).toBeCloseTo(Math.PI);
+    // 中点 π/2 处 sin=1 的采样精度不被细分破坏（单调误差 <= 0.001）。
+    const mid = samples.reduce((best, s) => (Math.abs(s.x - Math.PI / 2) < Math.abs(best.x - Math.PI / 2) ? s : best), samples[0]);
+    expect(mid.y).toBeCloseTo(1, 2);
   });
 });
 
@@ -638,5 +679,38 @@ describe('findExtrema', () => {
     const r = findExtrema(samples);
     // strict >, so the plateau (1,1,1) doesn't qualify as a strict maximum
     expect(r.maxima.length).toBe(0);
+  });
+});
+
+describe('采样密度设置必须真正生效', () => {
+  // 回归背景：Plot2DCanvas 过去总是传入自己算出的显式 count，
+  // 于是「高级 → 2D 曲线采样点数」在主绘制路径上静默失效（设多少都是 2000）。
+  it('setDefaultSampleCount / getDefaultSampleCount 一致', () => {
+    const original = getDefaultSampleCount();
+    setDefaultSampleCount(1500);
+    expect(getDefaultSampleCount()).toBe(1500);
+    setDefaultSampleCount(400);
+    expect(getDefaultSampleCount()).toBe(400);
+    setDefaultSampleCount(original);
+  });
+
+  it('越界值被夹到 [2, 2000]，非有限值被忽略', () => {
+    const original = getDefaultSampleCount();
+    setDefaultSampleCount(99999);
+    expect(getDefaultSampleCount()).toBe(2000);
+    setDefaultSampleCount(-5);
+    expect(getDefaultSampleCount()).toBe(2);
+    const before = getDefaultSampleCount();
+    setDefaultSampleCount(Number.NaN);
+    expect(getDefaultSampleCount()).toBe(before);
+    setDefaultSampleCount(original);
+  });
+
+  it('sampleFunction 在未显式传 count 时采用该默认值', () => {
+    const original = getDefaultSampleCount();
+    setDefaultSampleCount(300);
+    const s = sampleFunction('x', [-1, 1]);
+    expect(s.length).toBe(300);
+    setDefaultSampleCount(original);
   });
 });

@@ -804,6 +804,13 @@ export interface TranslationDict {
   npPortB: string;
   npPortX: string;
   npPortExpr: string;
+  /** 节点空态说明（蓝图：区分「没接线 / 缺输入 / 被上游卡住 / 本轮未执行」） */
+  npStateUnwired: string;
+  npStateWaitingInput: string;
+  npStateBlockedUpstream: string;
+  npStateNotRun: string;
+  npStateStale: string;
+  npStaleBanner: string;
   npPortMatrix: string;
   npPortResult: string;
   npPortPlot: string;
@@ -1016,6 +1023,22 @@ export interface TranslationDict {
   plot3dSampleFailed: string;
   plot3dSampleFailedHint: string;
   plot3dSurfacesFailed: string;
+
+  /* ---------------- 2D plot panel — unplottable curves ---------------- */
+  plot2dCurvesFailed: string;
+  plot2dCannotPlotHint: string;
+  plot2dErrInvalidRange: string;
+  plot2dErrCompileFailed: string;
+  plot2dErrNoRealValues: string;
+  plot2dErrTooFewFinite: string;
+
+  /* ---------------- Run diagnostics (line-anchored) ---------------- */
+  diagParseError: string;
+  diagEvalError: string;
+  diagUndefinedVariable: string;
+  diagFigureNotProduced: string;
+  diagFigureNotProducedHint: string;
+  diagSummary: string;
   plot3dWorkspaceTitle: string;
   plot3dWorkspaceHintPre: string;
   plot3dWorkspaceHintPost: string;
@@ -1037,6 +1060,7 @@ export interface TranslationDict {
   editorTabClose: string;
   editorTabsEmptyTitle: string;
   editorTabsEmptyHint: string;
+  editorTabsEmptyOpenAction: string;
 
   /* ---------------- Command palette ---------------- */
   cpTitle: string;
@@ -1473,7 +1497,7 @@ const zhCN: TranslationDict = {
   abPipeline: "流水线",
   abWhiteboard: "白板",
   abPixelMode: "像素画模式：笔迹吸附到网格，绘制像素点",
-  abEducation: "学习陪伴",
+  abEducation: "探索实验室",
   abLayoutMenu: "布局选项",
   abAI: "AI 助手",
   abLinalg: "线性代数",
@@ -2100,6 +2124,12 @@ const zhCN: TranslationDict = {
   npPortB: "b",
   npPortX: "x",
   npPortExpr: "表达式",
+  npStateUnwired: "等待接线",
+  npStateWaitingInput: "缺少输入",
+  npStateBlockedUpstream: "被上游阻塞",
+  npStateNotRun: "本轮未执行",
+  npStateStale: "结果已过期",
+  npStaleBanner: "处改动后的结果尚未重算",
   npPortMatrix: "矩阵",
   npPortResult: "结果",
   npPortPlot: "绘图",
@@ -2312,6 +2342,22 @@ const zhCN: TranslationDict = {
   plot3dSampleFailed: "3D 曲面采样失败",
   plot3dSampleFailedHint: "请修正上方表达式后重新添加，或检查变量 / 范围设置。",
   plot3dSurfacesFailed: "{n} 个曲面采样失败",
+
+  /* 2D plot panel — unplottable curves */
+  plot2dCurvesFailed: "{n} 条曲线无法绘制",
+  plot2dCannotPlotHint: "修正脚本中对应的表达式后重新运行。",
+  plot2dErrInvalidRange: "取值范围无效：起点与终点相同",
+  plot2dErrCompileFailed: "表达式无法解析：{detail}",
+  plot2dErrNoRealValues: "在该范围内没有实数值（确认自变量是 x）",
+  plot2dErrTooFewFinite: "可求值的点太少（{detail}）",
+
+  /* Run diagnostics (line-anchored) */
+  diagParseError: "第 {line} 行无法解析：{detail}",
+  diagEvalError: "第 {line} 行求值失败：{detail}",
+  diagUndefinedVariable: "第 {line} 行使用了未定义的变量：{detail}",
+  diagFigureNotProduced: "第 {line} 行看起来要画图，但没有产生任何图形",
+  diagFigureNotProducedHint: "检查变量名，或改用 plot(...) 明确指定表达式与范围。",
+  diagSummary: "{n} 行有问题",
   plot3dWorkspaceTitle: "3D 曲面工作区",
   plot3dWorkspaceHintPre: "输入",
   plot3dWorkspaceHintPost: "表达式或点击下方示例，添加可自由旋转 / 缩放 / 平移的 3D 曲面。",
@@ -2329,6 +2375,7 @@ const zhCN: TranslationDict = {
   editorTabClose: "关闭标签页",
   editorTabsEmptyTitle: "没有打开的文件",
   editorTabsEmptyHint: "在左侧文件树中点击文件开始编辑",
+  editorTabsEmptyOpenAction: "打开文件浏览器",
 
   /* Command palette */
   cpTitle: "命令面板",
@@ -2759,7 +2806,7 @@ const en: TranslationDict = {
   abPipeline: "Pipeline",
   abWhiteboard: "Whiteboard",
   abPixelMode: "Pixel mode: snap strokes to a grid and draw pixels",
-  abEducation: "Learning Companion",
+  abEducation: "Exploration Lab",
   abLayoutMenu: "Layout Options",
   abAI: "AI Assistant",
   abLinalg: "Linear Algebra",
@@ -3387,6 +3434,12 @@ const en: TranslationDict = {
   npPortB: "b",
   npPortX: "x",
   npPortExpr: "expr",
+  npStateUnwired: "Waiting for wiring",
+  npStateWaitingInput: "Missing input",
+  npStateBlockedUpstream: "Blocked by upstream",
+  npStateNotRun: "Not run this pass",
+  npStateStale: "Outdated result",
+  npStaleBanner: "result(s) need re-running after edits",
   npPortMatrix: "matrix",
   npPortResult: "result",
   npPortPlot: "plot",
@@ -3599,6 +3652,22 @@ const en: TranslationDict = {
   plot3dSampleFailed: "3D surface sampling failed",
   plot3dSampleFailedHint: "Fix the expression above and re-add it, or check variables / range settings.",
   plot3dSurfacesFailed: "{n} surfaces failed to sample",
+
+  /* 2D plot panel — unplottable curves */
+  plot2dCurvesFailed: "{n} curves cannot be plotted",
+  plot2dCannotPlotHint: "Fix the expression in the script and run again.",
+  plot2dErrInvalidRange: "Invalid range: start equals end",
+  plot2dErrCompileFailed: "Cannot parse expression: {detail}",
+  plot2dErrNoRealValues: "No real values in this range (is the variable x?)",
+  plot2dErrTooFewFinite: "Too few evaluable points ({detail})",
+
+  /* Run diagnostics (line-anchored) */
+  diagParseError: "Line {line} cannot be parsed: {detail}",
+  diagEvalError: "Line {line} failed to evaluate: {detail}",
+  diagUndefinedVariable: "Line {line} uses an undefined variable: {detail}",
+  diagFigureNotProduced: "Line {line} looks like a plot but produced no figure",
+  diagFigureNotProducedHint: "Check the variable name, or use plot(...) to specify expression and range explicitly.",
+  diagSummary: "{n} lines have problems",
   plot3dWorkspaceTitle: "3D Surface Workspace",
   plot3dWorkspaceHintPre: "Enter",
   plot3dWorkspaceHintPost: "an expression or click an example below to add a freely rotatable / zoomable / pannable 3D surface.",
@@ -3616,6 +3685,7 @@ const en: TranslationDict = {
   editorTabClose: "Close tab",
   editorTabsEmptyTitle: "No open files",
   editorTabsEmptyHint: "Click a file in the file tree to start editing",
+  editorTabsEmptyOpenAction: "Open file browser",
 
   /* Command palette */
   cpTitle: "Command Palette",

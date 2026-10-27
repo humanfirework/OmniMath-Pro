@@ -7,17 +7,27 @@
  *   - createFile / setActiveFile / deleteNode keeping tabs in sync
  *   - closeTabPure / sanitizeRestoredTabs (restore filtering of invalid
  *     ids, legacy migration) as pure functions
+ *   - 落盘纪律：读失败不得覆盖磁盘、写失败必须上报、防抖/上限/关窗落盘
  *
- * IndexedDB is unavailable under jsdom, so persistence calls are safe
- * no-ops (idbSet/idbGet swallow the error by design).
+ * IndexedDB is unavailable under jsdom, so the persistence cases inject a
+ * fake backend through `setFsIdbBackendForTests` (the real idbGet/idbSet now
+ * propagate errors instead of swallowing them).
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   useFileSystemStore,
   closeTabPure,
   sanitizeRestoredTabs,
+  setFsIdbBackendForTests,
+  findFirstFileId,
   type FileNode,
+  type FsIdbBackend,
 } from './fileSystemStore';
+import {
+  flushAllPersisted,
+  setPersistenceFailureHandler,
+  type PersistFailure,
+} from './persistence';
 
 /* ─── Helpers ──────────────────────────────────────────────────── */
 
@@ -59,6 +69,22 @@ function seed(...nodes: FileNode[]) {
 }
 
 const store = () => useFileSystemStore.getState();
+
+/* 全文件统一的隔离：
+ *   - 后端换成假实现 —— jsdom 里没有 IndexedDB，真后端会 reject 并污染 console；
+ *   - 定时器全部 fake —— 落盘动作不推进就不发生，afterEach 撤掉即等于丢弃待写
+ *     内容。否则前一用例留下的 400ms 定时器会在后面的用例里随机写一笔。 */
+beforeEach(() => {
+  setFsIdbBackendForTests({ get: async () => null, set: async () => {} });
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  // 排空模块级待写状态：saver 是模块单例，脏标记不带进下一个用例的话，
+  // 下个用例里一次 flushAllPersisted() 就会多写一笔，看起来像实现的 bug。
+  flushAllPersisted();
+  vi.useRealTimers();
+  setFsIdbBackendForTests(null);
+});
 
 /* ─── openFile ─────────────────────────────────────────────────── */
 
@@ -284,5 +310,191 @@ describe('sanitizeRestoredTabs', () => {
     });
     expect(r.openTabs).toEqual([]);
     expect(r.activeTabId).toBeNull();
+  });
+});
+
+/* ─── 落盘纪律（注入的假 IndexedDB 后端） ─────────────────────────── */
+
+interface SavedSnapshot {
+  key: string;
+  value: { nodes: Record<string, FileNode>; openTabs: string[]; activeTabId: string | null };
+}
+
+function fakeIdb(
+  initial: unknown | null,
+  opts: { getErr?: unknown; setErr?: unknown } = {},
+): { saved: SavedSnapshot[]; backend: FsIdbBackend } {
+  const saved: SavedSnapshot[] = [];
+  return {
+    saved,
+    backend: {
+      get: async () => {
+        if (opts.getErr !== undefined) throw opts.getErr;
+        return initial;
+      },
+      set: async (key, value) => {
+        if (opts.setErr !== undefined) throw opts.setErr;
+        saved.push({ key, value: value as SavedSnapshot['value'] });
+      },
+    },
+  };
+}
+
+/** 排空微任务：异步后端的 reject 回调要跑一轮才落到上报里。 */
+async function tick() {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
+const RESTORED: unknown = {
+  nodes: { a: makeFile('a') },
+  activeFileId: null,
+  openTabs: ['a'],
+  activeTabId: 'a',
+};
+
+describe('脚本树落盘', () => {
+  let failures: PersistFailure[] = [];
+
+  beforeEach(() => {
+    failures = [];
+    setPersistenceFailureHandler((f) => failures.push(f));
+  });
+  afterEach(() => {
+    setPersistenceFailureHandler(null);
+  });
+
+  it('首次启动（磁盘为空）→ 种示例并落一次盘，无失败上报', async () => {
+    const { saved, backend } = fakeIdb(null);
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    expect(Object.keys(store().nodes).length).toBeGreaterThan(0);
+    expect(store().loaded).toBe(true);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.key).toBe('file-tree-v1');
+    expect(failures).toHaveLength(0);
+  });
+
+  /**
+   * 首屏必须是内容而不是导航指示。原先种下示例却留 `activeFileId = null`，
+   * 于是新用户第一屏看到的是「没有打开的文件」+ 教你怎么找文件的说明，
+   * 而应用其实自带一份可运行的示例脚本。
+   */
+  it('全新会话把示例直接打开，并请求跑一次（首屏即有图与结果）', async () => {
+    setFsIdbBackendForTests(fakeIdb(null).backend);
+    await store().loadFromStorage();
+
+    const s = store();
+    expect(s.openTabs).toHaveLength(1);
+    expect(s.activeFileId).toBe(s.openTabs[0]);
+    expect(s.nodes[s.activeFileId!]?.type).toBe('file');
+    expect(s.autoRunOnce).toBe(true);
+    // 一次性：消费一次就失效，重复挂载（StrictMode 双挂载）不该跑两遍
+    expect(s.consumeAutoRun()).toBe(true);
+    expect(store().consumeAutoRun()).toBe(false);
+    // 打开的这份示例确实有内容，不是空文件
+    expect((s.nodes[s.activeFileId!]!.content ?? '').length).toBeGreaterThan(0);
+  });
+
+  it('恢复已有会话不自动运行（老用户每次启动都被跑一遍脚本是骚扰）', async () => {
+    setFsIdbBackendForTests(fakeIdb(RESTORED).backend);
+    await store().loadFromStorage();
+
+    expect(store().openTabs).toEqual(['a']);
+    expect(store().autoRunOnce).toBe(false);
+    expect(store().consumeAutoRun()).toBe(false);
+  });
+
+  it('读失败的会话不请求自动运行', async () => {
+    setFsIdbBackendForTests(fakeIdb(null, { getErr: new Error('IO') }).backend);
+    await store().loadFromStorage();
+    expect(store().autoRunOnce).toBe(false);
+  });
+
+  it('findFirstFileId：只认文件，纯文件夹返回 null', () => {
+    expect(findFirstFileId({ d: makeFolder('dir') })).toBeNull();
+    expect(findFirstFileId({ d: makeFolder('dir'), a: makeFile('a') })).toBe('a');
+    expect(findFirstFileId({})).toBeNull();
+  });
+
+  it('磁盘已有树 → 原样恢复，不额外写盘', async () => {
+    const { saved, backend } = fakeIdb(RESTORED);
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    expect(Object.keys(store().nodes)).toEqual(['a']);
+    expect(store().openTabs).toEqual(['a']);
+    expect(saved).toHaveLength(0);
+  });
+
+  it('读失败绝不能写成默认示例：冻结落盘 + 说出口', async () => {
+    const { saved, backend } = fakeIdb(null, { getErr: new Error('transient IO failure') });
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    // 旧实现在这里会把默认示例写回磁盘，覆盖用户全部脚本。
+    expect(saved).toHaveLength(0);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]!.reason).toBe('unavailable');
+    expect(failures[0]!.key).toBe('file-tree-v1');
+    expect(failures[0]!.detail).toContain('暂停');
+    // 内存里仍给一套可用的树，界面不崩
+    expect(store().loaded).toBe(true);
+    expect(Object.keys(store().nodes).length).toBeGreaterThan(0);
+
+    // 冻结是整会话的：之后的编辑既不防抖落盘，也不被显式 flush 落盘
+    store().createFile('x.omni', null);
+    flushAllPersisted();
+    vi.advanceTimersByTime(5000);
+    expect(saved).toHaveLength(0);
+  });
+
+  it('写失败必须上报（IndexedDB 配额 reject）', async () => {
+    const { backend } = fakeIdb(RESTORED, {
+      setErr: new DOMException('quota', 'QuotaExceededError'),
+    });
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    store().updateFileContent('a', 'print(1)');
+    vi.advanceTimersByTime(400);
+    await tick();
+
+    expect(failures).toHaveLength(1);
+    expect(failures[0]!.reason).toBe('quota');
+    expect(failures[0]!.bytes).toBeGreaterThan(0);
+  });
+
+  it('连续编辑合并成一次写入，且写的是最后一次的内容', async () => {
+    const { saved, backend } = fakeIdb(RESTORED);
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    store().updateFileContent('a', 'print(1)');
+    store().updateFileContent('a', 'print(2)');
+    vi.advanceTimersByTime(399);
+    expect(saved).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.value.nodes['a']!.content).toBe('print(2)');
+  });
+
+  it('持续编辑时 maxWait 必须强制落一次；关窗 pagehide 落最后一次', async () => {
+    const { saved, backend } = fakeIdb(RESTORED);
+    setFsIdbBackendForTests(backend);
+    await store().loadFromStorage();
+
+    // 每 100ms 编辑一次，共 3s —— 纯 400ms 防抖将一次都不落盘。
+    for (let i = 0; i < 30; i++) {
+      vi.advanceTimersByTime(100);
+      store().updateFileContent('a', `x = ${i}`);
+    }
+    expect(saved.length).toBeGreaterThanOrEqual(1);
+
+    // 最后一段改动还在定时器里：关窗必须同步写出去。
+    store().updateFileContent('a', 'LAST');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(saved[saved.length - 1]!.value.nodes['a']!.content).toBe('LAST');
   });
 });

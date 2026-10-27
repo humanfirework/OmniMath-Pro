@@ -1,14 +1,17 @@
 import { create } from 'zustand';
-import type { InputMode } from '@/lib/engine/types';
+import type { InputMode, ResultProvenance } from '@/lib/engine/types';
 import type { Locale } from '@/lib/i18n';
 import { setLocale as setI18nLocale } from '@/lib/i18n';
 import type { CurveSetData } from '@/components/workbench/plots/Plot2DCanvas';
 import { deleteScopeVar, resetScope, syncScope, math } from '@/lib/engine/mathInstance';
 import { useSettingsStore } from './settingsStore';
+import { createSaver, type Saver } from './persistence';
 
 export interface CalculationResult {
   id: string;
   input: string;
+  /** 源码行号（1-based）。运行结果按行锚定，点击可回到脚本对应位置。 */
+  line?: number;
   output: string;
   latex: string;
   timestamp: number;
@@ -21,6 +24,13 @@ export interface CalculationResult {
   plotType?: 'cartesian' | 'polar' | 'parametric' | 'surface3d';
   plotRange?: [number, number];
   steps?: string[];
+  /**
+   * 结果可信度（三态 + 误差界 + 有效位数 + 独立复核）。
+   * 引擎一直在产出它（§15/§16.5/§22），但**此前从未穿过这条边界**，
+   * 于是「0 位可信」与「12 位可信」在界面上完全同形。
+   * 可选：缺省表示该路径没有可信度信息，界面不显示徽章（而不是显示一个假的「精确」）。
+   */
+  provenance?: ResultProvenance;
 }
 
 export interface PlotConfig {
@@ -32,6 +42,14 @@ export interface PlotConfig {
   plotType: 'cartesian' | 'polar' | 'parametric' | 'surface3d';
   visible: boolean;
   width?: number;
+  /**
+   * 图形来源。
+   *
+   * `'script'`（默认）= 脚本运行产生；再次运行时整批替换，避免「按两次
+   * Enter 出来四条曲线」。`'manual'` = 用户在面板里手动添加（如 3D 曲面
+   * 工作区的「添加曲面」），运行脚本时保留。缺省按 script 处理。
+   */
+  origin?: 'script' | 'manual';
   /** 极坐标 θ 范围的下限/上限覆盖表达式（可含变量，如 `t`、`2*pi`）。
    *  采样时对实时 scope 求值，供「θ 范围滑块」实时改变曲线（绽放动画）。
    *  未提供时回退到 Plot2DPanel 派生的默认范围。 */
@@ -68,7 +86,7 @@ export interface VariableEntry {
 export type SidePanelTab = 'history' | 'variables' | 'formulas' | 'linalg' | 'solver' | 'files' | 'stats';
 export type PreviewTab = 'formula' | 'plot2d' | 'plot3d' | 'log' | 'pipeline' | 'ai';
 export type Theme = 'dark' | 'light';
-export type ViewMode = 'workbench' | 'pipeline' | 'whiteboard' | 'focus' | 'linalg' | 'solver' | 'stats' | 'control' | 'education';
+export type ViewMode = 'workbench' | 'pipeline' | 'whiteboard' | 'focus' | 'linalg' | 'solver' | 'stats' | 'control';
 export type ActivityBarPosition = 'left' | 'right';
 
 interface WorkbenchState {
@@ -120,8 +138,8 @@ interface WorkbenchState {
   activityBarHidden: boolean;
   editorVisible: boolean;
 
-  /** 首次引导的「动手练习」模式：为 true 时，PracticeGuide 浮层出现，
-   *  引导用户输入代码并点击「运行」。瞬态，不持久化。 */
+  /** 瞬态标记（不持久化）。原供已归档的「动手练习」浮层使用，
+   *  现仅作为兼容字段保留，等待随 store 版本化迁移一并清理。 */
   onboardingPractice: boolean;
 
   // Actions
@@ -150,6 +168,8 @@ interface WorkbenchState {
   removePlot: (id: string) => void;
   togglePlotVisibility: (id: string) => void;
   clearPlots: () => void;
+  /** 只清掉脚本产生的图形，保留手动添加的（见 PlotConfig.origin）。 */
+  clearScriptPlots: () => void;
   updatePlot: (id: string, patch: Partial<PlotConfig>) => void;
   addCurveSet: (cs: Omit<CurveSetData, 'id'>) => void;
   updateCurveSet: (id: string, patch: Partial<CurveSetData>) => void;
@@ -183,6 +203,57 @@ interface WorkbenchState {
 }
 
 export const STORAGE_KEY = 'omnimath-pro-v2';
+
+/**
+ * 落盘内容 —— 单一真源。
+ * 原先这段结构嵌在 saveToStorage 的 setTimeout 回调里，导致「写什么」和
+ * 「什么时候写」分不开，也就没法给持久化统一加 flush/失败上报。
+ * 注意：`curveSets` 携带图像提取的全量贝塞尔点，是体积的主要来源
+ * （实测：6 组 × 60 条 × 1500 点 → 序列化 19 MB / 106 ms），
+ * 对它设预算属于产品决策，见 docs/专业化体检与改进路线.md §20。
+ */
+function persistPayload(s: WorkbenchState) {
+  return {
+    editorContent: s.editorContent,
+    inputMode: s.inputMode,
+    inputView: s.inputView,
+    demosExpr: s.demosExpr,
+    demosExtraVars: s.demosExtraVars,
+    demosPlotIds: s.demosPlotIds,
+    results: s.results,
+    variables: s.variables,
+    plots: s.plots,
+    curveSets: s.curveSets,
+    plotParams: s.plotParams,
+    theme: s.theme,
+    locale: s.locale,
+    activeSidePanel: s.activeSidePanel,
+    sidePanelCollapsed: s.sidePanelCollapsed,
+    previewVisible: s.previewVisible,
+    editorVisible: s.editorVisible,
+    activePreviewTab: s.activePreviewTab,
+    viewMode: s.viewMode,
+    activityBarPosition: s.activityBarPosition,
+    activityBarLocked: s.activityBarLocked,
+    activityBarAutoHide: s.activityBarAutoHide,
+    activityBarHidden: s.activityBarHidden,
+  };
+}
+
+/**
+ * 懒建的写入器。saveToStorage 被每个 action 调用，而此时 create() 的
+ * `get` 还没进入作用域，所以第一次用到才建。
+ */
+let workbenchSaver: Saver | null = null;
+function getWorkbenchSaver(get: () => WorkbenchState): Saver {
+  if (!workbenchSaver) {
+    workbenchSaver = createSaver({
+      key: STORAGE_KEY,
+      serialize: () => JSON.stringify(persistPayload(get())),
+    });
+  }
+  return workbenchSaver;
+}
 
 /** 合法的 side-panel tab 值（用于旧 localStorage 数据校验）。
  *  注意：activityBarOrder 已迁移到 settingsStore，此处仅保留 activeSidePanel 的校验。 */
@@ -282,7 +353,7 @@ function loadInitial(): Partial<WorkbenchState> {
     const VALID_INPUT_MODES = ['simple', 'python', 'matlab'] as const;
     const VALID_THEMES = ['dark', 'light'] as const;
     const VALID_LOCALES = ['zh-CN', 'en'] as const;
-    const VALID_VIEW_MODES = ['workbench', 'pipeline', 'whiteboard', 'focus', 'linalg', 'solver', 'stats', 'control', 'education'] as const;
+    const VALID_VIEW_MODES = ['workbench', 'pipeline', 'whiteboard', 'focus', 'linalg', 'solver', 'stats', 'control'] as const;
     const VALID_AB_POSITIONS = ['left', 'right'] as const;
     const VALID_PREVIEW_TABS = ['formula', 'plot2d', 'plot3d', 'log', 'pipeline', 'ai'] as const;
 
@@ -326,8 +397,6 @@ function loadInitial(): Partial<WorkbenchState> {
     return {};
   }
 }
-
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * Revive a JSON-deserialized variable value back into something mathjs
@@ -468,6 +537,16 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     get().saveToStorage();
   },
   clearPlots: () => { set({ plots: [] }); get().saveToStorage(); },
+  /**
+   * 只清掉「脚本产生」的图形，保留手动添加的。
+   *
+   * 这是「重跑叠加」的结构性修复：每次运行先清空上一批结果，本次运行再
+   * 重新添加，从而一次运行 = 一组图形，而不是无限追加。
+   */
+  clearScriptPlots: () => {
+    set((s) => ({ plots: s.plots.filter((p) => p.origin === 'manual') }));
+    get().saveToStorage();
+  },
   updatePlot: (id, patch) => {
     set((s) => ({
       plots: s.plots.map((p) => (p.id === id ? { ...p, ...patch } : p)),
@@ -545,43 +624,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   setOnboardingPractice: (v) => set({ onboardingPractice: v }),
 
   saveToStorage: () => {
-    if (typeof window === 'undefined') return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const s = get();
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            editorContent: s.editorContent,
-            inputMode: s.inputMode,
-            inputView: s.inputView,
-            demosExpr: s.demosExpr,
-            demosExtraVars: s.demosExtraVars,
-            demosPlotIds: s.demosPlotIds,
-            results: s.results,
-            variables: s.variables,
-            plots: s.plots,
-            curveSets: s.curveSets,
-            plotParams: s.plotParams,
-            theme: s.theme,
-            locale: s.locale,
-            activeSidePanel: s.activeSidePanel,
-            sidePanelCollapsed: s.sidePanelCollapsed,
-            previewVisible: s.previewVisible,
-            editorVisible: s.editorVisible,
-            activePreviewTab: s.activePreviewTab,
-            viewMode: s.viewMode,
-            activityBarPosition: s.activityBarPosition,
-            activityBarLocked: s.activityBarLocked,
-            activityBarAutoHide: s.activityBarAutoHide,
-            activityBarHidden: s.activityBarHidden,
-          }),
-        );
-      } catch {
-        // ignore quota errors
-      }
-    }, 400);
+    getWorkbenchSaver(get).schedule();
   },
   loadFromStorage: () => {
     const initial = loadInitial();

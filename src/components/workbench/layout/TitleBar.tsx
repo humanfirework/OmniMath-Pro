@@ -352,13 +352,15 @@ export function TitleBar() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* Theme toggle */}
+        {/* Theme toggle
+            可及名称跟着界面语言走：原先硬编码英文 "Toggle theme"，中文界面下
+            读屏器念出的是一句英文，切语言也不变。 */}
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle theme"
+              aria-label={theme === 'dark' ? t('menuLight') : t('menuDark')}
               className="grid place-items-center size-7 rounded-md border border-border/60 bg-muted/40 hover:bg-accent transition-colors relative overflow-hidden"
             >
               <AnimatePresence mode="wait" initial={false}>

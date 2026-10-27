@@ -16,7 +16,13 @@
  */
 
 import {
-  evaluateExpression,
+  /**
+   * AI 的计算器工具必须走**完整引擎**。此前它接的是同步精简引擎，于是模型
+   * 调用 `evaluate_expression` 时拿到的是「integrate 不支持符号运算」这类
+   * 精简引擎的限制，而用户在编辑器里同样的输入却有答案 —— AI 会据此得出
+   * 「本软件不会符号积分」的错误自我认知，进而给用户错误结论。
+   */
+  evaluateExpressionAsync,
   solveEquation,
   fmtComplex,
   DEFAULT_CARTESIAN_RANGE,
@@ -455,7 +461,7 @@ export interface ToolResult {
 
 /** dispatchTool 的外部依赖 — 测试时可全部 mock。 */
 export interface WorkbenchToolDeps {
-  evaluate: (expr: string) => EvalResult;
+  evaluate: (expr: string) => EvalResult | Promise<EvalResult>;
   solve: (expr: string, variable: string) => Promise<EquationSolveOutput>;
   addPlot: (plot: Omit<PlotConfig, 'id'>) => void;
   /** 当前绘图条数（用于给新曲线挑颜色）。 */
@@ -502,7 +508,7 @@ export async function dispatchTool(
       const expr = typeof args.expr === 'string' ? args.expr.trim() : '';
       if (!expr) return { ok: false, content: '缺少必需参数 expr（表达式字符串）' };
       try {
-        const r = deps.evaluate(expr);
+        const r = await deps.evaluate(expr);
         if (!r.success) {
           return {
             ok: false,
@@ -703,7 +709,7 @@ function sanitizeMatrix(value: unknown): number[][] | null {
 /** 构造生产环境的工具依赖。 */
 export function createWorkbenchToolDeps(): WorkbenchToolDeps {
   return {
-    evaluate: (expr) => evaluateExpression(expr, 'simple'),
+    evaluate: (expr) => evaluateExpressionAsync(expr, 'simple'),
     solve: (expr, variable) =>
       solveEquation(expr, variable, { mode: 'numeric', rangeA: -10, rangeB: 10 }),
     addPlot: (plot) => useWorkbenchStore.getState().addPlot(plot),

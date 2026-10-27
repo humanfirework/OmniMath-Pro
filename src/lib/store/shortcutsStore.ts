@@ -9,6 +9,7 @@
  */
 
 import { create } from 'zustand';
+import { createSaver, type Saver } from './persistence';
 
 export const SHORTCUTS_KEY = 'omnimath-shortcuts-v1';
 
@@ -58,7 +59,21 @@ interface PersistedShortcuts {
   shortcuts: Partial<Record<ShortcutAction, ShortcutDef>>;
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** 懒建写入器；见 persistence.ts 关于「退出前必须能同步落盘」的说明。 */
+let shortcutsSaver: Saver | null = null;
+function getShortcutsSaver(get: () => ShortcutsState): Saver {
+  if (!shortcutsSaver) {
+    shortcutsSaver = createSaver({
+      key: SHORTCUTS_KEY,
+      debounceMs: 300,
+      serialize: () => {
+        const payload: PersistedShortcuts = { shortcuts: get().shortcuts };
+        return JSON.stringify(payload);
+      },
+    });
+  }
+  return shortcutsSaver;
+}
 
 export const useShortcutsStore = create<ShortcutsState>((set, get) => ({
   shortcuts: { ...DEFAULT_SHORTCUTS },
@@ -76,18 +91,7 @@ export const useShortcutsStore = create<ShortcutsState>((set, get) => ({
   },
 
   saveToStorage: () => {
-    if (typeof window === 'undefined') return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        const payload: PersistedShortcuts = {
-          shortcuts: get().shortcuts,
-        };
-        localStorage.setItem(SHORTCUTS_KEY, JSON.stringify(payload));
-      } catch {
-        // ignore quota errors
-      }
-    }, 300);
+    getShortcutsSaver(get).schedule();
   },
 
   loadFromStorage: () => {

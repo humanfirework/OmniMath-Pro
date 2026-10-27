@@ -5,7 +5,7 @@
 
 import { math } from '@/lib/engine/mathInstance';
 import type { NodeTypeDef } from '../pipelineEngine';
-import { toMatrix, parseMatrixGrid, matrixRank } from './helpers';
+import { toMatrix, parseMatrixGrid, matrixRank, toMatrixStrict} from './helpers';
 import { svdRect, estimateConditionNumber, leastSquares } from '@/lib/engine/matrixCore';
 
 export const matrixNodes = {
@@ -41,7 +41,7 @@ export const matrixNodes = {
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'any' }],
     defaultConfig: { op: 'inv' },
     execute: (inputs, config) => {
-      const m = toMatrix(inputs.matrix);
+      const m = toMatrixStrict(inputs.matrix, 'matrix');
       const op = String(config.op ?? 'inv');
       switch (op) {
         case 'inv': return { result: math.inv(m) };
@@ -65,6 +65,26 @@ export const matrixNodes = {
         default: return { result: m };
       }
     },
+    /**
+     * 只翻译脚本语言里**确实存在**的矩阵算子。
+     *
+     * legacy 那份手写映射里有一行 `const fn = op === 'det' ? 'det' : ... : op`
+     * —— 未知 op 会被**原样当成函数名**输出。于是选 rank/cond/svd/eigen 时，
+     * 导出的脚本里出现 `rank(n_a_matrix)` 这种句子：跑不通还算轻的，
+     * 万一作用域里有个同名但语义不同的东西，就是静默算错。
+     * 这里改成明确拒绝：拒绝 = 进"未覆盖清单"（§43），而不是产出一句看起来像代码的话。
+     */
+    toScript: (c) => {
+      if (!c.wired('matrix')) return null;
+      const known: Record<string, string> = {
+        det: 'det',
+        inv: 'inv',
+        transpose: 'transpose',
+        trace: 'trace',
+      };
+      const fn = known[c.str('op', 'det')];
+      return fn ? `${c.out('result')} = ${fn}(${c.in.matrix})` : null;
+    },
   },
 
   'matrix-multiply': {
@@ -80,8 +100,8 @@ export const matrixNodes = {
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'matrix' }],
     defaultConfig: {},
     execute: (inputs) => {
-      const a = toMatrix(inputs.a);
-      const b = toMatrix(inputs.b);
+      const a = toMatrixStrict(inputs.a, 'a');
+      const b = toMatrixStrict(inputs.b, 'b');
       return { result: math.multiply(a, b) };
     },
   },
@@ -96,7 +116,7 @@ export const matrixNodes = {
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'any' }],
     defaultConfig: { method: 'lu' },
     execute: (inputs, config) => {
-      const m = toMatrix(inputs.matrix);
+      const m = toMatrixStrict(inputs.matrix, 'matrix');
       const method = String(config.method ?? 'lu');
       try {
         if (method === 'lu') {
@@ -166,8 +186,8 @@ export const matrixNodes = {
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'any' }],
     defaultConfig: {},
     execute: (inputs) => {
-      const a = toMatrix(inputs.a).toArray ? toMatrix(inputs.a).toArray() : toMatrix(inputs.a);
-      const bm = toMatrix(inputs.b);
+      const a = toMatrixStrict(inputs.a, 'a').toArray();
+      const bm = toMatrixStrict(inputs.b, 'b');
       const b = bm.toArray ? bm.toArray() : bm;
       const r = leastSquares(a, b);
       return { result: r };

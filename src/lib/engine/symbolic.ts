@@ -15,8 +15,41 @@
  *   - expression: the raw Algebrite output (plain math notation)
  */
 
-import { math } from './mathInstance';
+// 用 symbolicMath（mathjs 原生语义，log = 自然对数）：CAS(Algebrite) 的 `log`
+// 就是自然对数，若用共享实例（log 被覆盖为 10 底）来采样，符号路径与数值路径
+// 会对同一表达式给出不同函数 —— 独立性校验会因此误判。见 mathInstance.ts:163-172。
+import { symbolicMath as math } from './mathInstance';
+import type { MathNode } from 'mathjs';
 import { formatNumber } from './latex';
+import {
+  extrapolatedLimit,
+  adaptiveGaussLegendre,
+  roundToSignificantDigits,
+  type LimitApproach,
+} from './numericAnalysis';
+import {
+  verifyAntiderivative,
+  verifyDefiniteIntegral,
+  verifyLimit,
+  evaluateClosedForm,
+  compileUnary,
+  type VerificationReport,
+} from './oracle';
+
+/**
+ * 结果的**可信度三态**（专业软件的核心约定）：
+ *  - EXACT       通过符号计算得出（应尽量附独立验证）
+ *  - NUMERIC     只有数值依据，**必须**同时给出 errorBound 与 significantDigits
+ *  - UNEVALUATED 引擎未能求解，返回未求值形式与原因 —— 不伪装成答案
+ *
+ * `success` 保留为向后兼容的粗粒度标志（UI 现有分支依赖它）；新代码应读 `status`。
+ */
+/**
+ * 三态定义的唯一来源在 `./types`（引擎的叶子类型文件），这里只做转发，
+ * 保证 `symbolic` / `evaluator` / `provenance` / store / UI 引用的是同一份。
+ */
+export type { ComputationStatus } from './types';
+import type { ComputationStatus } from './types';
 
 export interface SymbolicResult {
   /** LaTeX-formatted result, suitable for KaTeX rendering. */
@@ -29,6 +62,36 @@ export interface SymbolicResult {
   success: boolean;
   /** Error message if success === false. */
   error?: string;
+  /** 可信度三态；缺省时由 success 推断（旧调用路径兼容）。 */
+  status?: ComputationStatus;
+  /** status === NUMERIC 时的误差上界估计。 */
+  errorBound?: number;
+  /**
+   * 数值结果本体（`errorBound` / `significantDigits` 说的就是它）。
+   * 提升为正式字段是为了让可信度在**一个地方**判定完整：
+   * `provenanceFromSymbolic` 需要「值 vs 界」才能识别「与 0 不可分辨」，
+   * 否则每个产出点都得各自记得带这个标志。
+   */
+  numerical?: number;
+  /** 可信有效位数（0–12），由 errorBound 推出。 */
+  significantDigits?: number;
+  /** 实际使用的方法说明，用于步骤展示与审计。 */
+  method?: string;
+  /**
+   * 稳定的机器可读消息标识（MATLAB msgID 风格），供调用方分支处理；
+   * 人类文案仍走中文 `error`/`steps`，两者互不替代。
+   */
+  messageCode?: string;
+  /**
+   * 独立性校验报告（学术风格的核心）：结论由**与被测引擎不同源**的途径复核。
+   * `status === 'EXACT'` 蕴含 `verification?.passed === true`。
+   */
+  verification?: VerificationReport;
+  /**
+   * 结论成立所需的条件 / 已知局限（对齐 Wolfram 函数页的 Details 与
+   * Possible Issues 分节）。无条件时省略。
+   */
+  conditions?: string[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -55,6 +118,7 @@ async function loadAlgebrite(): Promise<typeof import('algebrite')['default']> {
 export async function symbolicIntegrate(
   expr: string,
   varName: string,
+  opts: { derivationHints?: boolean } = {},
 ): Promise<SymbolicResult> {
   try {
     const Algebrite = await loadAlgebrite();
@@ -63,22 +127,51 @@ export async function symbolicIntegrate(
     const latex = Algebrite.run(`printlatex(integral(${normalized}, ${varName}))`);
 
     if (algebriteFailed(expression)) {
-      return fail('该积分可能没有初等函数形式的闭式解（Algebrite 未返回结果）。可尝试定积分获取数值结果。');
+      return fail(
+        '未求得初等闭式原函数（引擎未返回可求值结果）。可改用定积分获取数值结果，或以未求值形式 \\int ' +
+          toMathLatex(normalized) + ` \\, d${varName}` + ' 记录。',
+        'OMNI-INTEG-NOCLOSEFORM',
+      );
     }
+
+    // ── 独立性校验：微积分基本定理（数值，途径与 CAS 不同源）──────────────
+    const verification = verifyAntiderivative(expression, normalized, varName);
+    if (!verification.passed) {
+      // 闭式解与导数不自洽 —— 学术软件必须拒绝把它当结论呈现。
+      return {
+        ...fail(
+          `候选原函数未通过独立性校验：${verification.reason ?? '残差超差'}。` +
+            `引擎给出的 ${expression} 不作为结论。`,
+          'OMNI-INTEG-VERIFY-FAILED',
+        ),
+        verification,
+      };
+    }
+
+    const steps = [
+      `\\int ${toMathLatex(normalized)} \\, d${varName}`,
+      `= ${latex || latexExpr(expression)} + C`,
+      `\\text{方法：Algebrite 符号积分}$\\text{；常数项并入 } C$`,
+      `\\text{独立性校验（微积分基本定理）：通过 —— 最大相对残差 } ${verification.maxResidual.toExponential(2)}$` +
+        `\\text{，样本 } ${verification.checkedPoints} \\text{ 个区间}$`,
+    ];
+    if (opts.derivationHints) steps.push(...integrationHints(expr, varName));
 
     return {
       latex: latex || expression,
       expression,
-      steps: [
-        `\\int ${toMathLatex(normalized)} \\, d${varName}`,
-        ...integrationHints(expr, varName),
-        `= ${latex || latexExpr(expression)}`,
-        `\\text{(常量 } C \\text{ 省略)}`,
+      status: 'EXACT',
+      verification,
+      conditions: [
+        '结果在实数域上、被积函数的连续区间内成立；跨奇点的原函数可能需分段表示。',
+        '不定积分含任意常数 C。',
       ],
+      method: 'Algebrite integral() + FTC 数值复核',
+      steps,
       success: true,
     };
   } catch (err) {
-    return fail(`符号积分失败：${(err as Error).message}`);
+    return fail(`符号积分失败：${(err as Error).message}`, 'OMNI-INTEG-ERROR');
   }
 }
 
@@ -100,33 +193,91 @@ export async function symbolicDefiniteIntegral(
 
     // Algebrite 未给出闭式结果 → Simpson 数值回退（Task 4.3）
     if (algebriteFailed(expression)) {
-      return simpsonFallback(expr, varName, a, b, toMathLatex(normalized));
+      return numericIntegralFallback(expr, varName, a, b, toMathLatex(normalized));
     }
 
-    let numerical: number | undefined;
-    try {
-      const numStr = Algebrite.run(`float(defint(${normalized}, ${varName}, ${a}, ${b}))`);
-      const parsed = parseFloat(numStr);
-      if (!Number.isNaN(parsed)) numerical = parsed;
-    } catch {
-      // ignore numerical evaluation failure
+    // 优先由闭式结果自行求值（double 全精度）。不用 Algebrite 的 float()：
+    // 它只给 6 位有效数字，会让正确闭式在 1e-7 容差下被独立校验误判。
+    const exactValue = evaluateClosedForm(expression);
+    let numerical: number | undefined = exactValue ?? undefined;
+    /**
+     * 数值是从哪来的，决定独立性校验能用多严的容差。
+     * CAS 的 `float()` 实测只给 6 位有效数字（`float(defint(exp(-x^2),x,0,1))`
+     * → `0.746824...`，相对误差 1.78e-7），拿 1e-7 去比它，等于**必然**判一个
+     * 正确闭式不一致。所以：来源精度不够时不降低标准，而是不做这条断言。
+     */
+    let numericFromFloat = false;
+    if (numerical === undefined) {
+      try {
+        const numStr = Algebrite.run(`float(defint(${normalized}, ${varName}, ${a}, ${b}))`);
+        const parsed = parseFloat(numStr);
+        if (!Number.isNaN(parsed)) {
+          numerical = parsed;
+          numericFromFloat = true;
+        }
+      } catch {
+        // 两条求值途径都失败：交由下面的校验分支处理
+      }
+    }
+
+    // ── 独立性校验：闭式数值 vs 自适应求积（不同源）────────────────────
+    const verification =
+      numerical !== undefined
+        ? verifyDefiniteIntegral(numerical, normalized, varName, a, b, {
+            tol: numericFromFloat ? 1e-5 : 1e-7,
+          })
+        : undefined;
+
+    if (verification && !verification.passed) {
+      // CAS 的定积分数值与独立求积不符：不采信，退回数值途径并说明。
+      const numericResult = numericIntegralFallback(expr, varName, a, b, toMathLatex(normalized));
+      return {
+        ...numericResult,
+        verification,
+        messageCode: 'OMNI-DEFINT-VERIFY-FAILED',
+        // 闭式是**存在**的，只是没通过复核 —— 不能让步骤文本说成「无初等闭式解」。
+        steps: [
+          `\\text{CAS 闭式 } ${toMathLatex(expression)} \\text{ 未通过独立复核，改以数值结果为准}`,
+          ...numericResult.steps,
+        ],
+        conditions: [
+          `引擎闭式结果（${numerical}）与独立求积不一致（相对偏差 ${verification.maxResidual.toExponential(2)}），已以数值结果为准。`,
+        ],
+      };
+    }
+
+    const steps = [
+      `\\int_{${a}}^{${b}} ${toMathLatex(normalized)} \\, d${varName}`,
+      `= ${latex || toMathLatex(expression)}`,
+      ...(numerical !== undefined ? [`\\approx ${numerical}`] : []),
+    ];
+    if (verification) {
+      steps.push(
+        `\\text{独立性校验：闭式数值 vs 自适应高斯-勒让德求积，相对偏差 } ${verification.maxResidual.toExponential(2)}$` +
+          `\\text{（容差 } ${verification.tolerance.toExponential(0)}\\text{，通过）}$`,
+      );
     }
 
     return {
       latex: latex || expression,
       expression,
       numerical,
-      steps: [
-        `\\int_{${a}}^{${b}} ${toMathLatex(normalized)} \\, d${varName}`,
-        ...integrationHints(expr, varName),
-        `= ${latex || toMathLatex(expression)}`,
-        ...(numerical !== undefined ? [`\\approx ${numerical}`] : []),
-      ],
+      status: verification ? 'EXACT' : 'NUMERIC',
+      verification,
+      method: 'Algebrite defint()' + (verification ? ' + 独立求积复核' : ''),
+      steps,
+      // 数值只有 6 位时必须说清楚：徽章会显示 EXACT（闭式确实是闭式），
+      // 但屏幕上那个小数不是全精度的。
+      conditions: numericFromFloat
+        ? [
+            '闭式含本引擎无法求值的函数，数值取自 CAS 的 6 位 float()，仅供参考；独立性校验容差相应放宽至 1e-5',
+          ]
+        : undefined,
       success: true,
     };
   } catch {
     // 符号路径抛错 → Simpson 数值回退
-    return simpsonFallback(expr, varName, a, b, undefined);
+    return numericIntegralFallback(expr, varName, a, b, undefined);
   }
 }
 
@@ -289,54 +440,67 @@ function integrationHints(expr: string, varName: string): string[] {
 }
 
 /**
- * Simpson 1/3 数值积分回退（Task 4.3）：符号积分失败/无闭式解时，
- * 明确提示并给出数值结果。
+ * 数值定积分回退：符号积分失败 / 无闭式解时使用。
+ *
+ * 旧实现是固定 n=1000 的复合 Simpson，有两个专业性问题：
+ *   1. **端点不校验** —— ∫₀¹ sin(x)/x dx 中 f(0)=0/0=NaN 直接进入求和，
+ *      整个结果静默变 NaN（仓库里 `symbolic.test.ts` 曾把该行为作为"疑似 bug"锁定）。
+ *   2. **精度写死、无误差界** —— n=1000 对某些区间够、对某些远不够，且用户无从知道。
+ *
+ * 现在改用逐次加密的 8 点复合高斯-勒让德：节点全在子区间内部，可去奇点不污染结果；
+ * 精度由数据自适应决定，并且**必须带误差界与可信位数**。
  */
-function simpsonFallback(
+function numericIntegralFallback(
   expr: string,
   varName: string,
   a: number,
   b: number,
   normalizedLatex?: string,
 ): SymbolicResult & { numerical?: number } {
-  try {
-    const node = math.parse(expr);
-    const f = (x: number): number => {
-      try {
-        const val = node.evaluate({ [varName]: x });
-        return typeof val === 'number' ? val : NaN;
-      } catch {
-        return NaN;
-      }
-    };
-    const n = 1000; // must be even
-    const h = (b - a) / n;
-    let sum = f(a) + f(b);
-    for (let i = 1; i < n; i++) {
-      const fx = f(a + i * h);
-      if (!Number.isFinite(fx)) {
-        return {
-          ...fail('数值积分失败：被积函数在积分区间内存在不可求值点'),
-        };
-      }
-      sum += (i % 2 === 0 ? 2 : 4) * fx;
-    }
-    const numerical = ((h / 3) * sum);
-    const display = normalizedLatex ?? latexExpr(expr);
-    return {
-      latex: `\\approx ${parseFloat(numerical.toPrecision(8))}`,
-      expression: String(numerical),
-      numerical,
-      steps: [
-        `\\int_{${a}}^{${b}} ${display} \\, d${varName}`,
-        `\\text{无法得到闭式符号解，改用 Simpson 数值积分（} n = ${n} \\text{）}`,
-        `\\approx ${parseFloat(numerical.toPrecision(8))}`,
-      ],
-      success: true,
-    };
-  } catch (err) {
-    return fail(`符号与数值积分均失败：${(err as Error).message}`);
+  const display = normalizedLatex ?? latexExpr(expr);
+  // 统一走 oracle.compileUnary：它先做函数名规范化（ln/arctan/π 等别名），
+  // 再用自然对数实例求值，避免与 CAS 语义错配。
+  // 数值采样必须与 CAS 使用同一份规范化：`ln(`→`log(`、`e^x`→`exp(x)` 只发生在
+  // normalizeExpression 里（functionAliases 表不含 ln）。直接用用户原始串会让
+  // 干净实例因未知函数 `ln` 整体求值失败，表现为"可求值点不足"这类假失败。
+  const f = compileUnary(normalizeExpression(expr), varName);
+
+  const r = adaptiveGaussLegendre(f, a, b);
+
+  if (r.value === null || !Number.isFinite(r.value)) {
+    return fail(
+      `数值积分失败：${r.reason ?? '被积函数在区间内不可求值'}`,
+      'OMNI-INTEG-NAN',
+    );
   }
+
+  const shown = formatNumber(roundToSignificantDigits(r.value, r.significantDigits));
+  const steps = [
+    `\\int_{${a}}^{${b}} ${display} \\, d${varName}`,
+    `\\text{无初等闭式解，改用}${r.method}\\text{，面板 } ${r.panels}`,
+    `\\approx ${shown}`,
+  ];
+  if (Number.isFinite(r.errorBound)) {
+    steps.push(
+      `\\text{误差界 } \\pm ${r.errorBound.toExponential(2)}\\text{，可信位数 } ${r.significantDigits}`,
+    );
+  }
+  if (!r.converged) {
+    steps.push(`\\text{注意：${r.reason ?? '未在预算内收敛'}}`);
+  }
+
+  return {
+    latex: `\\approx ${shown}`,
+    expression: String(roundToSignificantDigits(r.value, r.significantDigits)),
+    numerical: r.value,
+    status: 'NUMERIC',
+    errorBound: Number.isFinite(r.errorBound) ? r.errorBound : undefined,
+    significantDigits: r.significantDigits,
+    method: r.method,
+    messageCode: r.converged ? undefined : 'OMNI-INTEG-NOTCONVERGED',
+    steps,
+    success: true,
+  };
 }
 
 /**
@@ -416,88 +580,209 @@ function numericLimitFallback(
   varName: string,
   point: number | string,
 ): SymbolicResult & { numerical?: number } {
-  try {
-    const node = math.parse(expr);
-    const f = (x: number): number => {
-      try {
-        const v = node.evaluate({ [varName]: x });
-        return typeof v === 'number' ? v : NaN;
-      } catch {
-        return NaN;
-      }
-    };
+  // 数值采样必须与 CAS 使用同一份规范化：`ln(`→`log(`、`e^x`→`exp(x)` 只发生在
+  // normalizeExpression 里（functionAliases 表不含 ln）。直接用用户原始串会让
+  // 干净实例因未知函数 `ln` 整体求值失败，表现为"可求值点不足"这类假失败。
+  const f = compileUnary(normalizeExpression(expr), varName);
 
-    const isInf =
-      typeof point === 'string' && /inf|∞/i.test(point);
-    const pointLabel = isInf ? '\\infty' : String(point);
+  // 解析逼近点：支持 数字 / 'inf' | '-inf' | '∞' / '0+' | '0-'（单侧极限）
+  const raw = String(point).trim();
+  let target: number;
+  let approach: LimitApproach;
+  const infMatch = /^([-+]?)\s*(?:inf|infinity|∞)$/i.exec(raw);
+  const sideMatch = /^([-+]?\d*\.?\d+)\s*([+-])$/.exec(raw);
+  const pointLabelLatex: string = (() => {
+    if (infMatch) return infMatch[1] === '-' ? '-\\infty' : '\\infty';
+    if (sideMatch) return `${sideMatch[1]}${sideMatch[2]}`;
+    return raw;
+  })();
 
-    let numerical: number | null = null;
-
-    if (isInf) {
-      // ±∞：采样足够大的自变量方向
-      const sign = typeof point === 'string' && point.trim().startsWith('-') ? -1 : 1;
-      const mags = [1e3, 1e5, 1e7, 1e9];
-      const vals = mags.map((m) => f(sign * m)).filter(Number.isFinite);
-      const last = vals.at(-1);
-      const secondLast = vals.at(-2);
-      if (last !== undefined && secondLast !== undefined && Math.abs(last - secondLast) < 1e-4) {
-        numerical = last;
-      } else if (last !== undefined) {
-        numerical = last;
-      }
-    } else if (typeof point === 'number' && Number.isFinite(point)) {
-      // 有限点：左/右逼近，双侧收敛才给出极限
-      const eps = [1e-3, 1e-5, 1e-7, 1e-9];
-      const left = eps.map((e) => f(point - e)).filter(Number.isFinite);
-      const right = eps.map((e) => f(point + e)).filter(Number.isFinite);
-      const lv = left.at(-1);
-      const rv = right.at(-1);
-      if (lv !== undefined && rv !== undefined && Math.abs(lv - rv) < 1e-4) {
-        numerical = (lv + rv) / 2;
-      }
+  if (infMatch) {
+    target = infMatch[1] === '-' ? -Infinity : Infinity;
+    approach = infMatch[1] === '-' ? '-infinity' : 'infinity';
+  } else if (sideMatch) {
+    target = Number(sideMatch[1]);
+    approach = sideMatch[2] === '+' ? 'right' : 'left';
+  } else {
+    target = Number(raw);
+    if (!Number.isFinite(target)) {
+      return fail(`数值极限失败：无法理解的逼近点 "${raw}"`, 'OMNI-LIMIT-BAD-POINT');
     }
+    approach = 'two-sided';
+  }
 
-    if (numerical === null || !Number.isFinite(numerical)) {
-      return fail(`极限不存在或无法数值逼近：\\lim_{${varName} \\to ${pointLabel}}`);
-    }
+  const r = extrapolatedLimit(f, target, approach);
+  const display = toMathLatex(expr);
 
+  /**
+   * 「极限不存在」是一个**答案**，不是失败。必须与"算不出来"分开呈现，
+   * 否则用户看到红色报错会以为是自己语法写错了。
+   *
+   * 这里也是 §19 那条纪律的落点：过去 `lim_{x→0} 1/x` 会输出「0」（左右两侧
+   * 取中点的产物），把一个不存在的极限伪装成存在。现在由
+   * `extrapolatedLimit` 保证 `exists === 'no'` 时不再给出数值。
+   */
+  if (r.exists === 'no') {
+    const diverging = r.trend === 'growing';
+    const sides = r.sides;
+    /**
+     * 发散型的 DNE **不能报左右数值**：Aitken 对几何发散序列给出的是 0，
+     * 写出来会变成「左 0，右 0 ⇒ 不存在」这种自相矛盾的说明。
+     * 这里要说的是幅值本身随逼近增长。
+     */
+    const why = diverging
+      ? '\\text{采样幅值沿逼近方向增长：该点趋于无穷}'
+      : sides && sides.left !== null && sides.right !== null
+      ? `\\text{左 } ${sides.left.toPrecision(4)}\\text{，右 } ${sides.right.toPrecision(4)}`
+      : '\\text{两侧采样不收敛到同一值}';
     return {
-      latex: `\\lim_{${varName} \\to ${pointLabel}} ${toMathLatex(expr)} = ${formatNumber(numerical)}`,
-      expression: String(numerical),
-      numerical,
+      latex: `\\lim_{${varName} \\to ${pointLabelLatex}} ${display} = \\text{DNE}`,
+      expression: 'does not exist',
+      status: 'NUMERIC',
+      significantDigits: 0,
+      errorBound: undefined,
+      method: r.method,
+      messageCode: diverging
+        ? 'OMNI-LIMIT-DNE-DIVERGENCE'
+        : r.oscillatory
+          ? 'OMNI-LIMIT-DNE-OSCILLATION'
+          : 'OMNI-LIMIT-DNE-SIDES',
+      conditions: [r.reason ?? '双侧极限不存在。'],
       steps: [
-        `\\lim_{${varName} \\to ${pointLabel}} ${toMathLatex(expr)}`,
-        `\\text{符号求解不可用，改用数值逼近}`,
-        `\\approx ${formatNumber(numerical)}`,
+        `\\lim_{${varName} \\to ${pointLabelLatex}} ${display}`,
+        `\\text{不存在（DNE）：}${why}`,
+        `\\text{方法：}${r.method}`,
       ],
       success: true,
     };
-  } catch (err) {
-    return fail(`数值极限失败：${(err as Error).message}`);
   }
+
+  if (r.value === null) {
+    return fail(
+      `极限无法判定：${r.reason ?? '函数在逼近路径上不可求值'}`,
+      'OMNI-LIMIT-UNDECIDABLE',
+    );
+  }
+
+  // ── 独立性校验：换一组采样参数（base/ratio/steps 均不同）复算 ──────────
+  // 判据分两档，这是学术软件应有的区分：
+  //  · 复算自身不收敛（如 sin(1/x) 的振荡）或与之矛盾到超出量级 → **否决**；
+  //  · 仅差异落在已披露的不确定度尺度内 → 通过，但作为**精度注记**如实呈现。
+  const verification = verifyLimit(r.value, normalizeExpression(expr), varName, target, approach, {
+    claimedBound: r.errorBound,
+  });
+  /**
+   * 否决门槛：**至少在一个有效数字上一致**（1e-2 相对尺度）。
+   *
+   * 为什么不是更严的数：对数慢收敛的问题（如 lim_{x→0⁺} x·ln x = 0）
+   * 任何有限阶外推都无法可靠定位，两种采样配置差到 1e-2 量级是**真实的不确定度**，
+   * 不是矛盾。把它当矛盾否决会误杀正确答案；把它当无此事则虚报精度。
+   * 正确处置是：放行但在结果里如实给出误差界与位数（`significantDigits` 会很小），
+   * 而"复算自身不收敛"（振荡型，如 sin(1/x)）与"量级都对不上"仍一律否决。
+   */
+  const residualTolerable =
+    verification.maxResidual <= 1e-2 * Math.max(1, Math.abs(r.value));
+  if (!verification.passed && !residualTolerable) {
+    return {
+      ...fail(
+        `极限未通过独立复算：${verification.reason ?? '两次外推不一致'}`,
+        'OMNI-LIMIT-VERIFY-FAILED',
+      ),
+      verification,
+    };
+  }
+
+  const shown = formatNumber(roundToSignificantDigits(r.value, r.significantDigits));
+  const steps = [
+    `\\lim_{${varName} \\to ${pointLabelLatex}} ${display}`,
+    `\\approx ${shown}`,
+    `\\text{方法：}${r.method}`,
+  ];
+  if (Number.isFinite(r.errorBound)) {
+    steps.push(
+      `\\text{误差界 } \\pm ${r.errorBound.toExponential(2)}\\text{；可信位数 } ${r.significantDigits}`,
+    );
+  }
+  steps.push(
+    verification.passed
+      ? `\\text{独立性校验：换参数复算一致，相对偏差 } ${verification.maxResidual.toExponential(2)}\\text{（通过）}`
+      : `\\text{独立性校验：复算偏差 } ${verification.maxResidual.toExponential(2)}$` +
+        `\\text{，落在披露的不确定度内而放行 —— 有效位数按 } ${r.significantDigits} \\text{ 位理解}`,
+  );
+  if (!r.converged) {
+    steps.push(`\\text{注：${r.reason ?? '未达到请求精度'}}`);
+  }
+
+  return {
+    latex: `\\lim_{${varName} \\to ${pointLabelLatex}} ${display} \\approx ${shown}`,
+    expression: String(roundToSignificantDigits(r.value, r.significantDigits)),
+    numerical: r.value,
+    status: 'NUMERIC',
+    errorBound: Number.isFinite(r.errorBound) ? r.errorBound : undefined,
+    significantDigits: r.significantDigits,
+    method: r.method,
+    verification,
+    conditions: [
+      '数值极限：结论由有限步长外推得出，非解析证明；',
+      '在指定逼近方向与实数域内成立。',
+      ...(r.exists === 'one-sided'
+        ? [r.reason ?? '仅单侧可求值：双侧极限按定义不成立，本结果只代表单侧。']
+        : []),
+    ],
+    messageCode:
+      r.exists === 'one-sided'
+        ? 'OMNI-LIMIT-ONE-SIDED'
+        : r.converged
+          ? undefined
+          : 'OMNI-LIMIT-NOTCONVERGED',
+    steps,
+    success: true,
+  };
 }
 
-function fail(message: string): SymbolicResult {
+function fail(message: string, messageCode?: string): SymbolicResult {
   return {
     latex: '',
     expression: '',
     steps: [],
     success: false,
     error: message,
+    status: 'UNEVALUATED',
+    messageCode,
   };
 }
 
 /**
  * 检测 Algebrite 输出是否表示计算失败。
- * Algebrite 失败时可能返回空串、'nil'，或以 "Stop:" 开头的错误文本
- * （如 "Stop: integral: sorry, could not find a solution"），
- * 不能把这些当作有效结果展示。
+ *
+ * Algebrite 的失败形态至少有五种，全部都要挡住 —— 否则错误文案会被当作答案展示：
+ *   1. 空串 / 'nil'
+ *   2. 以 "Stop:" 开头的错误文本。**它可能出现在多行输出的第二行**，
+ *      如 "integral(x +, ?  x)\nStop: syntax error"；旧实现只测首行因此漏检。
+ *   3. "could not find a solution" 之类的求解失败措辞
+ *   4. "Unsupported function xxx" / "Unknown function"。旧实现完全不认，
+ *      于是 ∫atan(x)dx 会把 "Unsupported function atan" 以 success:true 返回给用户。
+ *   5. 未求值回显：结果里仍含本次调用的函数头（见 isUnevaluatedCall）。
  */
-function algebriteFailed(s: string | null | undefined): boolean {
+function algebriteFailed(s: string | null | undefined, callHead?: string): boolean {
   if (!s) return true;
   const t = s.trim();
   if (t === '' || t === 'nil') return true;
-  if (/^stop:/i.test(t)) return true;
+  // 逐行扫描：Algebrite 常把错误放在后续行
+  for (const line of t.split('\n')) {
+    const l = line.trim();
+    if (/^stop:/i.test(l)) return true;
+    if (/^\?\s/.test(l)) return true; // 形如 "?  x" 的未解析残迹
+  }
   if (/could not find a solution/i.test(t)) return true;
+  if (/unsupported function/i.test(t)) return true;
+  if (/unknown (function|symbol)/i.test(t)) return true;
+  if (/syntax error/i.test(t)) return true;
+  if (callHead && isUnevaluatedCall(t, callHead)) return true;
   return false;
+}
+
+/** 结果是否仍是"未求值回显"（输出里还包着原调用的函数头）。 */
+function isUnevaluatedCall(expression: string, callHead: string): boolean {
+  return new RegExp(`\\b${callHead}\\s*\\(`, 'i').test(expression);
 }

@@ -18,7 +18,7 @@
  * `addPlot({ plotType: 'surface3d', ... })`.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import {
@@ -38,6 +38,7 @@ import {
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { sampleSurface, trySampleSurface, type Surface3DData } from '@/lib/plots/plot3d';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
+import { useAnimVersion } from '@/lib/hooks/useAnimVersion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,6 +67,7 @@ import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { inputToLatex } from '@/lib/engine/latex';
 import { toast } from 'sonner';
 import { useT, tf } from '@/lib/i18n';
+import { useSettingsStore } from '@/lib/store/settingsStore';
 
 /* ----------------------- Dynamic load (no SSR) ------------------------ */
 /* three.js / WebGL must not run on the server — load the Canvas only in
@@ -126,7 +128,17 @@ export function Plot3DPanel() {
   const [exprInput, setExprInput] = useState('');
   const [xRange, setXRange] = useState<[number, number]>(DEFAULT_X);
   const [yRange, setYRange] = useState<[number, number]>(DEFAULT_Y);
-  const [resolution, setResolution] = useState(60);
+  /**
+   * 网格分辨率：默认跟随「设置 → 高级 → 3D 曲面网格分辨率」。
+   *
+   * 此前这里硬编码 `useState(60)`，并且采样时始终把本地值传给
+   * `trySampleSurface`，导致那个设置项**完全无效**（改了没有任何反应）。
+   * 现在：未手动调整时用设置值；用户拖动本面板滑块后以本次会话的
+   * override 为准，两者互不覆盖。
+   */
+  const advancedResolution = useSettingsStore((s) => s.advancedPlot3dResolution);
+  const [resolutionOverride, setResolutionOverride] = useState<number | null>(null);
+  const resolution = resolutionOverride ?? advancedResolution;
   const [wireframe, setWireframe] = useState(false);
   const [showAxes, setShowAxes] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
@@ -164,8 +176,29 @@ export function Plot3DPanel() {
   // but produces no geometry" result is surfaced to the user instead of
   // silently collapsing to an empty canvas (root cause of 3D not showing).
   const scopeVersion = useScopeVersion();
+
+  /**
+   * 参数播放动画期间让 3D 曲面也跟着动。
+   *
+   * 此前这里只订阅 `scopeVersion`，而动画面板每帧只 bump `animVersion`，
+   * 于是 2D 在动、3D 静止 —— 同一份参数在两个视图里表现不一致。
+   *
+   * 但一次曲面采样是 N² 次求值（默认 60² = 3600），逐帧重算会把动画拖垮，
+   * 所以这里把重采样节流到约 8fps：动画仍然跟得上，帧预算留得住。
+   */
+  const animVersion = useAnimVersion();
+  const [animTick, setAnimTick] = useState(0);
+  const lastAnimAtRef = useRef(0);
+  useEffect(() => {
+    const now = Date.now();
+    if (now - lastAnimAtRef.current < 120) return;
+    lastAnimAtRef.current = now;
+    setAnimTick((v) => v + 1);
+  }, [animVersion]);
+
   const sampledSurfaces = useMemo(() => {
     void scopeVersion;
+    void animTick;
     const out: Array<{
       plotId: string;
       expression: string;
@@ -185,7 +218,7 @@ export function Plot3DPanel() {
       out.push({ plotId: p.id, expression: p.expression, data, error });
     }
     return out;
-  }, [surface3dPlots, resolution, scopeVersion]);
+  }, [surface3dPlots, resolution, scopeVersion, animTick]);
 
   // Valid meshes handed to Plot3DScene. Sampling failures are excluded so
   // the renderer never sees null geometry.
@@ -252,6 +285,8 @@ export function Plot3DPanel() {
       color: PLOT_COLORS[colorIdx],
       plotType: 'surface3d',
       visible: true,
+      // 手动添加：运行脚本时不会被 clearScriptPlots 清掉。
+      origin: 'manual',
     });
     setExprInput('');
     toast.success(t('plot3dAdded'));
@@ -282,6 +317,7 @@ export function Plot3DPanel() {
         color: PLOT_COLORS[colorIdx],
         plotType: 'surface3d',
         visible: true,
+        origin: 'manual',
       });
       toast.success(t('plot3dExampleAdded'));
     },
@@ -462,9 +498,9 @@ export function Plot3DPanel() {
                 <Slider
                   value={[resolution]}
                   min={20}
-                  max={100}
+                  max={200}
                   step={5}
-                  onValueChange={(v) => setResolution(v[0])}
+                  onValueChange={(v) => setResolutionOverride(v[0])}
                   className="h-1.5"
                   aria-label={t('plot3dGridResolutionAria')}
                 />

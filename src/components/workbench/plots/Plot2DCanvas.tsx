@@ -36,6 +36,7 @@ import {
   findExtrema,
   formatCoord,
   niceNumber,
+  getDefaultSampleCount,
   PLOT_PADDING as PADDING,
   PLOT_FONT_FAMILY,
   PLOT_MONO_FAMILY,
@@ -44,6 +45,7 @@ import {
 } from '@/lib/plots/plot2d';
 import type { IntersectionPoint, TangentResult } from '@/lib/plots/plot2dAnalysis';
 import { AlertTriangle, RotateCcw, Maximize, Play, Pause } from 'lucide-react';
+import { toast } from 'sonner';
 import type { PlotConfig } from '@/lib/store/workbench';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
 import { useAnimVersion } from '@/lib/hooks/useAnimVersion';
@@ -118,6 +120,16 @@ export interface CurveSetData {
   originalPolylines?: Array<{ points: Pt2[]; closed?: boolean; area?: number }>;
   /** 当前选中的候选档位（默认 'balanced'）。 */
   presetId?: string;
+}
+
+/** 悬停命中的关键点（世界坐标 + 屏幕坐标 + 类型标签）。 */
+export interface KeyPointHit {
+  sx: number;
+  sy: number;
+  wx: number;
+  wy: number;
+  kind: '零点' | '极大值' | '极小值';
+  expr: string;
 }
 
 export interface HoveredPoint {
@@ -447,6 +459,9 @@ export function Plot2DCanvas({
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   /** 连续鼠标世界坐标（用于左下角坐标读出，不依赖吸附）。 */
   const [mouseWorld, setMouseWorld] = useState<{ wx: number; wy: number } | null>(null);
+  /** 悬停中的关键点（零点/极值）：高亮环 + 坐标气泡 + 点击复制。 */
+  const [hoveredKeyPoint, setHoveredKeyPoint] = useState<KeyPointHit | null>(null);
+  const hoveredKeyRef = useRef<KeyPointHit | null>(null);
   // rAF-batched hover update to throttle pointer moves to ≤ ~120fps and
   // keep per-frame work < 0.8ms for 3 curves × ~1200 samples each.
   const hoverDirtyRef = useRef(false);
@@ -521,20 +536,85 @@ export function Plot2DCanvas({
    * 恢复延时为自适应（依据上一帧 drawNow 实际耗时，见 lastDrawMsRef）：
    * 上一帧掉帧（>16ms）则延后到 200ms 恢复，很便宜（<8ms）则 80ms 恢复，
    * 正常情况 120ms。这样在重场景下避免恢复即卡顿，在轻场景下尽快变清晰。 */
-  const [lowQuality, setLowQuality] = useState(false);
+  const [scopeLowQuality, setScopeLowQuality] = useState(false);
+  /**
+   * 平移 / 缩放窗口期间也降采样。
+   *
+   * 平移会改变 `xRange`，父组件随即对**所有**曲线重新采样（800–2000 点/条）。
+   * 此前只有 scopeVersion（拖滑块）会触发降采样，平移时每帧都跑全精度，
+   * 这是「拖动画布明显掉帧」的主因。这里与 scope 降采样分开计时，互不覆盖。
+   */
+  const [panLowQuality, setPanLowQuality] = useState(false);
+  const lowQuality = scopeLowQuality || panLowQuality;
   const lowQualityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const panQualityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 上一帧 drawNow 的实际耗时（ms）。用作 lowQuality 恢复延时的自适应
   // 依据：全精度绘制越贵，停拖后越晚恢复，避免在用户可能继续拖动时立刻
   // 触发昂贵重绘造成卡顿；绘制很便宜则快速恢复清晰。首帧为 0，走默认档。
   const lastDrawMsRef = useRef<number>(0);
   // 记录上一次见到的 scopeVersion，用于跳过首次挂载（避免初始渲染就被降采样）。
   const scopeVersionPrevRef = useRef<number>(scopeVersion);
+
+  /** 开始交互（平移 / 滚轮 / 捏合）：立即降采样，并取消「恢复」计时。 */
+  const beginViewQuality = useCallback(() => {
+    if (panQualityTimerRef.current) {
+      clearTimeout(panQualityTimerRef.current);
+      panQualityTimerRef.current = null;
+    }
+    setPanLowQuality(true);
+  }, []);
+
+  /** 结束交互：120ms 后恢复全精度（留一帧缓冲，避免收尾时再触发一次昂贵重绘）。 */
+  const endViewQuality = useCallback(() => {
+    if (panQualityTimerRef.current) clearTimeout(panQualityTimerRef.current);
+    panQualityTimerRef.current = setTimeout(() => {
+      setPanLowQuality(false);
+      panQualityTimerRef.current = null;
+    }, 120);
+  }, []);
+
+  /**
+   * 视图变更的 rAF 合并。
+   *
+   * pointermove 在高刷鼠标 / 触控板上可达 240Hz，每来一次就 setState 会让
+   * 父组件在同一帧内重采样多次。这里每帧最多提交一次；画布自身仍用
+   * `viewRef` 立即更新，所以视觉跟手性不受影响，只是把 React 状态合并。
+   */
+  const pendingViewRef = useRef<{ x: [number, number]; y: [number, number] } | null>(null);
+  const viewRafRef = useRef<number | null>(null);
+  const emitViewChange = useCallback(
+    (x: [number, number], y: [number, number]) => {
+      pendingViewRef.current = { x, y };
+      if (viewRafRef.current != null) return;
+      viewRafRef.current = requestAnimationFrame(() => {
+        viewRafRef.current = null;
+        const v = pendingViewRef.current;
+        if (!v) return;
+        pendingViewRef.current = null;
+        onViewChange?.(v.x, v.y);
+      });
+    },
+    [onViewChange],
+  );
+
+  /** 交互结束前把最后一帧的视图提交掉，避免松手后位置丢失。 */
+  const flushViewChange = useCallback(() => {
+    if (viewRafRef.current != null) {
+      cancelAnimationFrame(viewRafRef.current);
+      viewRafRef.current = null;
+    }
+    const v = pendingViewRef.current;
+    if (!v) return;
+    pendingViewRef.current = null;
+    onViewChange?.(v.x, v.y);
+  }, [onViewChange]);
+
   useEffect(() => {
     // 首次挂载：prev === current，直接跳过。
     if (scopeVersionPrevRef.current === scopeVersion) return;
     scopeVersionPrevRef.current = scopeVersion;
     // scopeVersion 变化（滑块拖动 / 控制台赋值 / 变量删除）：立即降采样。
-    setLowQuality(true);
+    setScopeLowQuality(true);
     if (lowQualityTimerRef.current) clearTimeout(lowQualityTimerRef.current);
     // 自适应恢复延时（原固定 150ms）：
     //   - 上一帧 > 16ms（掉帧）：200ms，留出更多缓冲，避免恢复全精度后
@@ -544,16 +624,24 @@ export function Plot2DCanvas({
     const last = lastDrawMsRef.current;
     const delay = last > 16 ? 200 : last < 8 ? 80 : 120;
     lowQualityTimerRef.current = setTimeout(() => {
-      setLowQuality(false);
+      setScopeLowQuality(false);
       lowQualityTimerRef.current = null;
     }, delay);
   }, [scopeVersion]);
-  // 卸载时清理防抖定时器，避免泄漏 / 卸载后 setState。
+  // 卸载时清理防抖定时器与挂起的 rAF，避免泄漏 / 卸载后 setState。
   useEffect(() => {
     return () => {
       if (lowQualityTimerRef.current) {
         clearTimeout(lowQualityTimerRef.current);
         lowQualityTimerRef.current = null;
+      }
+      if (panQualityTimerRef.current) {
+        clearTimeout(panQualityTimerRef.current);
+        panQualityTimerRef.current = null;
+      }
+      if (viewRafRef.current != null) {
+        cancelAnimationFrame(viewRafRef.current);
+        viewRafRef.current = null;
       }
     };
   }, []);
@@ -566,13 +654,34 @@ export function Plot2DCanvas({
     // 由于动画帧走独立版本号，不会误触发上面的 lowQuality 降采样逻辑。
     void animVersion;
     const plotW = Math.max(1, canvasSize.w - PADDING.left - PADDING.right);
-    const baseCount = Math.min(2000, Math.max(400, Math.floor(plotW * 2)));
+    /**
+     * 采样密度：以用户设置为准（此前这里总是用自己的公式，导致设置项静默失效）。
+     * 设备像素只作为**下限**——低于 1 样点/设备像素会看得出现性锯齿，
+     * 因此取二者较大值；用户主动调高时绝不被悄悄压低。
+     */
+    const deviceBudget = Math.min(2000, Math.ceil(plotW * getCappedDpr(window)));
+    const baseCount = Math.max(getDefaultSampleCount(), deviceBudget);
     // T7.1: 拖动期间降采样到约 1/3 密度（如 800→266）保帧率；
     // lowQuality 变回 false 时本 useMemo 重算，触发全精度重绘。
     const sampleCount = lowQuality
       ? Math.max(135, Math.floor(baseCount / 3))
       : baseCount;
     const __res = plots.map((p, idx) => {
+      const config = { ...p, color: p.color || PLOT_COLORS[idx % PLOT_COLORS.length] };
+      /**
+       * 隐藏的曲线不参与任何下游计算 —— 绘制（visiblePlots）、命中测试、关键点、
+       * 曲线吸附都在 `!p.visible` 处 continue，关掉的那条不贡献任何结果。
+       * 所以不给它采样：10 条里只显示 2 条时，每次 scope 变更 / 动画帧从
+       * 10 次全量采样降到 2 次。
+       */
+      if (p.visible === false) {
+        return {
+          config,
+          samples: [] as PlotSample[],
+          extrema: findExtrema([]),
+          visible: false,
+        };
+      }
       // A resolved curve spec (from the panel's curve editor) takes
       // precedence: polar / parametric curves sample over their own
       // parameter range instead of the view window.
@@ -595,10 +704,10 @@ export function Plot2DCanvas({
       }
       const extrema = findExtrema(samples);
       return {
-        config: { ...p, color: p.color || PLOT_COLORS[idx % PLOT_COLORS.length] },
+        config,
         samples,
         extrema,
-        visible: p.visible !== false,
+        visible: true,
       };
     });
     return __res;
@@ -919,6 +1028,22 @@ export function Plot2DCanvas({
       const ctx = curveCtx;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      /**
+       * 裁剪到绘图区。
+       *
+       * 此前没有 clip：大振幅曲线（tan、1/(x-1)²、被裁掉的离群曲线）会一直
+       * 画到坐标轴外面，盖住刻度标签、压住图例 —— 看起来像"图层错乱"。
+       * 网格/刻度在 L1、曲线在 L2，L2 叠在上面，所以必须在 L2 收口。
+       */
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(
+        PADDING.left,
+        PADDING.top,
+        Math.max(1, w - PADDING.left - PADDING.right),
+        Math.max(1, h - PADDING.top - PADDING.bottom),
+      );
+      ctx.clip();
       for (const plot of visiblePlots) {
         const samples = plot.samples;
         if (samples.length < 2) continue;
@@ -1007,6 +1132,9 @@ export function Plot2DCanvas({
           ctx.restore();
         }
       }
+
+      // 结束 L2 的裁剪区（与上面的 ctx.save()/clip() 配对）
+      ctx.restore();
 
       sig.l2Sig = l2Sig;
       sig.l2Computed = computed;
@@ -1182,6 +1310,32 @@ export function Plot2DCanvas({
           ctx.fillText(`min(${e.x.toFixed(3)}, ${e.y.toFixed(3)})`, sx, sy + 8);
         }
       }
+
+      // 悬停关键点：高亮圆环 + 精确坐标气泡（点击画布即可复制坐标）。
+      if (hoveredKeyPoint) {
+        const [hsx, hsy] = dataToScreen(hoveredKeyPoint.wx, hoveredKeyPoint.wy);
+        if (Number.isFinite(hsx) && Number.isFinite(hsy)) {
+          ctx.beginPath();
+          ctx.arc(hsx, hsy, 8, 0, Math.PI * 2);
+          ctx.strokeStyle = dark ? '#38bdf8' : '#0369a1';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          const text = `${hoveredKeyPoint.kind} (${hoveredKeyPoint.wx.toFixed(4)}, ${hoveredKeyPoint.wy.toFixed(4)})`;
+          ctx.font = `bold 12px ${PLOT_FONT_FAMILY}`;
+          const tw = ctx.measureText(text).width;
+          const bx = Math.min(Math.max(hsx - tw / 2 - 6, PADDING.left), w - PADDING.right - tw - 12);
+          const by = hsy - 36 < PADDING.top ? hsy + 14 : hsy - 36;
+          ctx.fillStyle = dark ? 'rgba(20,24,28,0.92)' : 'rgba(255,255,255,0.95)';
+          ctx.fillRect(bx, by, tw + 12, 20);
+          ctx.strokeStyle = dark ? '#38bdf8' : '#0369a1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, by, tw + 12, 20);
+          ctx.fillStyle = dark ? '#e0e0e0' : '#1f2937';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, bx + 6, by + 10);
+        }
+      }
     }
     sig.l3Sig = l3Sig;
     sig.l3Computed = computed;
@@ -1289,7 +1443,7 @@ export function Plot2DCanvas({
       // 记录本帧耗时，供 lowQuality 自适应恢复延时参考（见 lastDrawMsRef）。
       lastDrawMsRef.current = performance.now() - t0;
     }
-  }, [computed, theme, dataToScreen, screenToData, showGrid, showAxes, showMarkers, showLegend, overlays, axisFontSize, curveSets, playhead, flattenedCurveSets]);
+  }, [computed, theme, dataToScreen, screenToData, showGrid, showAxes, showMarkers, showLegend, overlays, axisFontSize, curveSets, playhead, flattenedCurveSets, hoveredKeyPoint]);
 
   // Keep the ref in sync so the rAF callback always uses the latest drawNow.
   // We must do this inside an effect (not during render) per React 19 rules.
@@ -1580,14 +1734,16 @@ export function Plot2DCanvas({
           ? vy
           : clampRangeWidth([wy + (vy[0] - wy) * factor, wy + (vy[1] - wy) * factor]);
         viewRef.current = { x: nx, y: ny };
-        onViewChange?.(nx, ny);
+        beginViewQuality();
+        emitViewChange(nx, ny);
+        endViewQuality();
         scheduleRedraw();
       } catch (err) {
         console.error('[Plot2DCanvas] wheel error:', err);
         setDrawError(err instanceof Error ? err.message : '缩放失败');
       }
     },
-    [screenToData, onViewChange, scheduleRedraw],
+    [screenToData, emitViewChange, beginViewQuality, endViewQuality, scheduleRedraw],
   );
 
   // D5 fix: native wheel listener with passive:false so preventDefault works.
@@ -1615,11 +1771,12 @@ export function Plot2DCanvas({
           origY: [...viewRef.current.y] as [number, number],
           moved: false,
         };
+        beginViewQuality();
       } catch (err) {
         console.error('[Plot2DCanvas] pointer down error:', err);
       }
     },
-    [],
+    [beginViewQuality],
   );
 
   const handlePointerMove = useCallback(
@@ -1647,7 +1804,7 @@ export function Plot2DCanvas({
           hoverPendingRef.current = null;
           setHoveredPoints([]);
           setMousePos(null);
-          onViewChange?.(nx, ny);
+          emitViewChange(nx, ny);
           scheduleRedraw();
           return;
         }
@@ -1655,6 +1812,36 @@ export function Plot2DCanvas({
         // Hover + snap.
         const [wx, wy] = screenToData(sx, sy);
         setMouseWorld({ wx, wy });
+
+        // 关键点命中测试（零点/极值点，半径 14px，优先级高于曲线吸附）。
+        let keyHit: KeyPointHit | null = null;
+        let keyBest = 14;
+        if (showMarkers) {
+          for (const p of computed) {
+            if (!p.visible) continue;
+            const ex = p.extrema;
+            if (!ex) continue;
+            const cand: Array<[number, number, KeyPointHit['kind']]> = [];
+            for (const z of ex.zeros) cand.push([z.x, z.y, '零点']);
+            for (const m of ex.maxima) cand.push([m.x, m.y, '极大值']);
+            for (const m of ex.minima) cand.push([m.x, m.y, '极小值']);
+            for (const [kx, ky, kind] of cand) {
+              if (!Number.isFinite(kx) || !Number.isFinite(ky)) continue;
+              const [ssx, ssy] = dataToScreen(kx, ky);
+              const d = Math.hypot(ssx - sx, ssy - sy);
+              if (d < keyBest) {
+                keyBest = d;
+                keyHit = { sx: ssx, sy: ssy, wx: kx, wy: ky, kind, expr: p.config.expression };
+              }
+            }
+          }
+        }
+        hoveredKeyRef.current = keyHit;
+        setHoveredKeyPoint(keyHit);
+        if (canvasRef.current) {
+          canvasRef.current.style.cursor = keyHit ? 'pointer' : 'crosshair';
+        }
+
         // Find nearest visible sample point (snapping).
         let best: PlotSample | undefined;
         let bestColor: string | undefined;
@@ -1746,20 +1933,38 @@ export function Plot2DCanvas({
         setDrawError(err instanceof Error ? err.message : '绘制交互失败');
       }
     },
-    [screenToData, dataToScreen, computed, onViewChange, scheduleRedraw, overlays, scheduleHoverUpdate],
+    [screenToData, dataToScreen, computed, emitViewChange, scheduleRedraw, overlays, scheduleHoverUpdate, showMarkers],
   );
 
   const handlePointerUp = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (dragRef.current) {
+      const moved = dragRef.current.moved;
       canvasRef.current?.releasePointerCapture(e.pointerId);
       dragRef.current = null;
       if (canvasRef.current) canvasRef.current.style.cursor = 'crosshair';
+      // 干净地点击了关键点（非拖动）→ 复制精确坐标。
+      if (!moved && hoveredKeyRef.current) {
+        const k = hoveredKeyRef.current;
+        navigator.clipboard
+          ?.writeText(`${k.wx}, ${k.wy}`)
+          .then(() =>
+            toast.success(`已复制${k.kind}坐标 (${k.wx.toFixed(4)}, ${k.wy.toFixed(4)})`, {
+              description: k.expr,
+            }),
+          )
+          .catch(() => toast.error('复制失败'));
+      }
     }
-  }, []);
+    // 松手即提交最后一帧视图，避免 rAF 合并吞掉终点位置。
+    flushViewChange();
+    endViewQuality();
+  }, [flushViewChange, endViewQuality]);
 
   const handlePointerLeave = useCallback(() => {
     hoverRef.current = null;
     hoverPendingRef.current = null;
+    hoveredKeyRef.current = null;
+    setHoveredKeyPoint(null);
     setHoveredPoints([]);
     setMousePos(null);
     setMouseWorld(null);
@@ -1822,7 +2027,9 @@ export function Plot2DCanvas({
           const ny = clampRangeWidth([wy + (vy[0] - wy) * factor, wy + (vy[1] - wy) * factor]);
           viewRef.current = { x: nx, y: ny };
           pinchRef.current = { d, cx, cy };
-          onViewChange?.(nx, ny);
+          beginViewQuality();
+          emitViewChange(nx, ny);
+          endViewQuality();
           scheduleRedraw();
         }
       } catch (err) {
@@ -1830,15 +2037,17 @@ export function Plot2DCanvas({
         setDrawError(err instanceof Error ? err.message : '触控缩放失败');
       }
     },
-    [screenToData, onViewChange, scheduleRedraw],
+    [screenToData, emitViewChange, beginViewQuality, endViewQuality, scheduleRedraw],
   );
 
   const handleTouchEnd = useCallback((e: React.TouchEvent<HTMLCanvasElement>) => {
     if (e.touches.length < 2) {
       pinchRef.current = null;
       touchStateRef.current = null;
+      flushViewChange();
+      endViewQuality();
     }
-  }, []);
+  }, [flushViewChange, endViewQuality]);
 
   /* ----------------------- Cleanup rAF ------------------------------ */
   useEffect(() => {

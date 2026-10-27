@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sigma, X, ArrowRight, Check, Copy, AlertCircle } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
-import { evaluateExpression } from '@/lib/engine';
+import { evaluateExpressionAsync } from '@/lib/engine';
 import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -92,9 +92,9 @@ export function GlobalCalcBar() {
     }
   }, [open]);
 
-  const run = useCallback(() => {
+  const run = useCallback(async () => {
     if (!value.trim()) return;
-    const r = evaluateExpression(value, inputMode);
+    const r = await evaluateExpressionAsync(value, inputMode);
     if (r.success) {
       setResult(r.result);
       setError(null);
@@ -107,6 +107,9 @@ export function GlobalCalcBar() {
         type: r.type,
         isMatrix: r.isMatrix,
         matrix: r.matrix,
+        // 快速计算条是最常用来「随手验一下」的入口，恰恰最需要知道
+        // 这个数是精确的还是只有 2 位可信 —— 引擎已经判过，别再丢在边界上。
+        provenance: r.provenance,
       });
       const newEntry: QuickCalc = {
         id: `q-${Date.now()}`,

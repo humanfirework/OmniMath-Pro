@@ -3,6 +3,7 @@
 // 持久化到 localStorage，键名 omnimath-layout-v1
 
 import { create } from 'zustand';
+import { createSaver, type Saver } from './persistence';
 
 export type PreviewPosition = 'right' | 'bottom';
 export type PreviewSize = 'compact' | 'large';
@@ -29,7 +30,25 @@ interface PersistedLayout {
   previewSize: PreviewSize;
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** 懒建写入器（`create()` 内的 `get` 在模块求值时尚不可用）。 */
+let layoutSaver: Saver | null = null;
+function getLayoutSaver(get: () => LayoutState): Saver {
+  if (!layoutSaver) {
+    layoutSaver = createSaver({
+      key: LAYOUT_KEY,
+      debounceMs: 300,
+      serialize: () => {
+        const s = get();
+        const payload: PersistedLayout = {
+          previewPosition: s.previewPosition,
+          previewSize: s.previewSize,
+        };
+        return JSON.stringify(payload);
+      },
+    });
+  }
+  return layoutSaver;
+}
 
 export const useLayoutStore = create<LayoutState>((set, get) => ({
   previewPosition: 'right',
@@ -49,20 +68,7 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
   },
 
   saveToStorage: () => {
-    if (typeof window === 'undefined') return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        const s = get();
-        const payload: PersistedLayout = {
-          previewPosition: s.previewPosition,
-          previewSize: s.previewSize,
-        };
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(payload));
-      } catch {
-        // ignore quota errors
-      }
-    }, 300);
+    getLayoutSaver(get).schedule();
   },
   loadFromStorage: () => {
     if (typeof window === 'undefined') return;

@@ -76,7 +76,9 @@ export function PlotExpandDialog({ open, onClose, curveSpecs }: PlotExpandDialog
   const scopeVersion = useScopeVersion();
   const defaultView = useMemo<ViewBox>(() => {
     void scopeVersion;
-    if (plots.length === 0) return { x: DEFAULT_X, y: DEFAULT_Y };
+    // 关闭的对话框不该采样：deriveDefaultY 会为每一条曲线采 300 个点，
+    // 而结果只在对话框真正打开时才被读到。
+    if (!open || plots.length === 0) return { x: DEFAULT_X, y: DEFAULT_Y };
     const hasPolar = plots.some(
       (p) => (curveSpecs?.[p.id]?.mode ?? p.plotType) === 'polar',
     );
@@ -89,8 +91,7 @@ export function PlotExpandDialog({ open, onClose, curveSpecs }: PlotExpandDialog
       x: (latest?.xRange ?? DEFAULT_X) as [number, number],
       y: deriveDefaultY(plots, curveSpecs),
     };
-     
-  }, [plots, scopeVersion, curveSpecs]);
+  }, [open, plots, scopeVersion, curveSpecs]);
 
   const effectiveX = userView?.x ?? defaultView.x;
   const effectiveY = userView?.y ?? defaultView.y;

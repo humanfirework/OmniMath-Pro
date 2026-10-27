@@ -50,16 +50,18 @@ import {
 } from '@/components/ui/tooltip';
 import { useWorkbenchStore, STORAGE_KEY } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
+import { flushAllPersisted } from '@/lib/store/persistence';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import {
-  evaluateExpressionAsync,
   getScope,
   resetScope,
   inputToLatex,
   type InputMode,
 } from '@/lib/engine';
+import { compileDocument } from '@/lib/model/compile';
+import { runCompiled } from '@/lib/model/run';
 import { DEFAULT_CARTESIAN_RANGE } from '@/lib/engine/types';
-import { t, useLocale } from '@/lib/i18n';
+import { t, tf, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { CalculationResult, PlotConfig } from '@/lib/store/workbench';
@@ -133,6 +135,7 @@ export function EditorPanel() {
   const clearHistory = useWorkbenchStore((s) => s.clearHistory);
   const clearVariables = useWorkbenchStore((s) => s.clearVariables);
   const clearPlots = useWorkbenchStore((s) => s.clearPlots);
+  const clearScriptPlots = useWorkbenchStore((s) => s.clearScriptPlots);
   const setActivePreviewTab = useWorkbenchStore((s) => s.setActivePreviewTab);
   const setActiveSidePanel = useWorkbenchStore((s) => s.setActiveSidePanel);
   const variables = useWorkbenchStore((s) => s.variables);
@@ -250,6 +253,28 @@ export function EditorPanel() {
     };
   }, []);
 
+  // 关窗 / 切后台时，编辑器缓冲区里那不到 500ms 的键入必须先进文件节点，
+  // 再让各 store 落盘。顺序反过来的话，落下去的就是上一版内容，而 React 的
+  // unmount 清理在 pagehide 时并不执行，这一屏字只能靠这里的同步通道救回来。
+  useEffect(() => {
+    const flushEditsAndPersist = () => {
+      const { activeFileId: id, editorContent: content } = latestEditRef.current;
+      if (id && useFileSystemStore.getState().nodes[id]?.type === 'file') {
+        useFileSystemStore.getState().updateFileContent(id, content);
+      }
+      flushAllPersisted();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushEditsAndPersist();
+    };
+    window.addEventListener('pagehide', flushEditsAndPersist);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushEditsAndPersist);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
   // M3 — 接收 set_editor_content 指令：mode=replace 覆写 / mode=append 追加。
   useEffect(() => {
     const handler = (e: Event) => {
@@ -338,7 +363,30 @@ export function EditorPanel() {
     clearTimeout(runScriptTimerRef.current);
     runScriptTimerRef.current = setTimeout(async () => {
       try {
-        const lines = editorContent.split('\n');
+        // ── 编译 → 执行 ─────────────────────────────────────────────
+        // 行号、注释、分节、逐行诊断统一由模型层处理（src/lib/model），
+        // 这里只负责把 RunOutput 映射成 UI 状态。这样「哪一行失败、
+        // 为什么失败」不再依赖这段循环里的临时判断。
+        const compiled = compileDocument(editorContent, {
+          docId: activeFileId ?? 'scratch',
+          mode: inputMode,
+        });
+        const { outcomes, diagnostics } = await runCompiled(compiled, { mode: inputMode });
+
+        // 分节符（---）会重置作用域；变量面板必须同步清空，
+        // 否则会继续显示已经不在 scope 里的变量。
+        if (compiled.lines.some((l) => l.classification.intent === 'section')) {
+          clearVariables();
+        }
+
+        /**
+         * 重跑必须**替换**上一批脚本图形，而不是层层叠加。
+         * 此前这里只有 addPlot，全流程没有 clearPlots，于是按两次 Enter
+         * 就有两条曲线、三次六条 —— 这是「越画越乱」的结构性来源。
+         * 手动添加的图形（origin === 'manual'）不受影响。
+         */
+        clearScriptPlots();
+
         let lastResult: CalculationResult | null = null;
         let plotAdded = false;
         let surface3dAdded = false;
@@ -349,26 +397,14 @@ export function EditorPanel() {
         const PLOT_COLORS = ['#2dd4bf', '#fbbf24', '#fb7185', '#34d399', '#a78bfa', '#fb923c'];
         let plotColorIdx = 0;
 
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i].trim();
-
-          // ── 计算块分隔符：--- 重置 scope，允许在同一文件中写多个独立计算块 ──
-          if (line === '---' || line === '%%%') {
-            resetScope();
-            // Also clear the panel so it doesn't show variables that no
-            // longer exist in the engine scope.
-            clearVariables();
-            continue;
-          }
-
-          if (!line || line.startsWith('#') || line.startsWith('//')) continue;
-
-          // Use async evaluator to support symbolic operations (algebrite).
-          const result = await evaluateExpressionAsync(line, inputMode);
+        for (const outcome of outcomes) {
+          const result = outcome.result;
+          const line = outcome.line.raw.trim();
           const latex = result.latex || (result.success ? '' : '');
           const calcResult = {
-            id: `r-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            id: `r-${Date.now()}-${outcome.line.index}-${Math.random().toString(36).slice(2, 6)}`,
             input: line,
+            line: outcome.line.span.startLine,
             output: result.result,
             latex,
             timestamp: Date.now(),
@@ -379,6 +415,9 @@ export function EditorPanel() {
             plotExpression: result.plotExpression,
             plotType: result.plotType,
             plotRange: result.plotRange,
+            // 可信度必须穿过这条边界，否则引擎判定的「数值 / 已复核 / 不足 1 位可信」
+            // 全部丢在 store 之外，界面上 0 位可信与 12 位可信同形。
+            provenance: result.provenance,
           };
           addResult(calcResult);
           lastResult = calcResult;
@@ -405,6 +444,8 @@ export function EditorPanel() {
               color,
               plotType: result.plotType,
               visible: true,
+              // 脚本产物：下次运行会被整批替换，不与手动添加的图形混在一起。
+              origin: 'script',
             };
             addPlot(newPlot);
             // 收集 2D 绘图供独立面板使用（3D 曲面暂不入独立面板）。
@@ -461,7 +502,23 @@ export function EditorPanel() {
           toast.success('结果已送入独立浮窗', { description: '可拖拽/缩放，右上角关闭全部；如需结构化查看，请前往「流水线 / 蓝图」', duration: 3200 });
         }
 
-        toast.success(`运行完成 · ${resultCount} 个结果`, { duration: 1200 });
+        /**
+         * 运行结果必须说出口：成功了几条、失败在哪一行。
+         * 之前无论成败都只报「运行完成 · N 个结果」，一次全失败的运行
+         * 看起来和成功一模一样。
+         */
+        if (diagnostics.length > 0) {
+          const first = diagnostics[0];
+          toast.warning(tf('diagSummary', { n: diagnostics.length }), {
+            description: tf(first.messageKey, {
+              ...first.params,
+              line: first.span.startLine,
+            }),
+            duration: 5000,
+          });
+        } else {
+          toast.success(`运行完成 · ${resultCount} 个结果`, { duration: 1200 });
+        }
       } catch (err) {
         toast.error('运行出错', { description: (err as Error).message });
       } finally {
@@ -472,13 +529,31 @@ export function EditorPanel() {
     editorContent,
     inputMode,
     isRunning,
+    activeFileId,
     addResult,
     setCurrentResult,
     setVariable,
     clearVariables,
     addPlot,
+    clearScriptPlots,
     setActivePreviewTab,
   ]);
+
+  // 首屏即有内容：全新会话由 fileSystemStore 种下示例脚本并置一次性标志，
+  // 这里跑一次，让第一屏就有图和带可信度陈述的结果 —— 而不是「没有打开的文件」
+  // 加三句教用户怎么找文件的说明。
+  // 只限全新会话：老用户每次启动都被自动跑一遍脚本是骚扰（写历史、建变量、弹图），
+  // 所以 `autoRunOnce` 刻意不落盘。
+  // 注意标志在定时器真正触发时才消费：若在依赖抖动（runScript 身份变化）时先消费，
+  // 清定时器 → 重排 → 第二次拿到 false，自动运行就**静默消失**了。
+  useEffect(() => {
+    if (!fsLoaded || !activeFileId || !editorContent) return;
+    if (!useFileSystemStore.getState().autoRunOnce) return;
+    const id = setTimeout(() => {
+      if (useFileSystemStore.getState().consumeAutoRun()) runScript('preview');
+    }, 0);
+    return () => clearTimeout(id);
+  }, [fsLoaded, activeFileId, editorContent, runScript]);
 
   // Clean up timers on unmount.
   useEffect(() => {
@@ -756,11 +831,8 @@ export function EditorPanel() {
             className="mt-1 flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-[12px] font-medium text-primary-foreground bg-gradient-to-r from-primary to-primary/80 hover:brightness-110 transition-all"
           >
             <PanelTop className="size-3.5" />
-            打开文件浏览器
+            {tPending('editorTabsEmptyOpenAction')}
           </button>
-          <p className="text-[10.5px] text-muted-foreground/60">
-            也可以在左侧活动栏点击「文件」图标浏览并打开脚本
-          </p>
         </div>
       ) : (
         <>

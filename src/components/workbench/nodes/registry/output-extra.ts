@@ -48,6 +48,10 @@ export const outputExtraNodes = {
     inputs: [{ id: 'curves', labelKey: 'npPortCurves', type: 'curves' }],
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'any' }],
     defaultConfig: { width: 200, height: 200 },
+    configSchema: [
+      { key: 'width', label: '宽 (px)', type: 'number', min: 16, max: 8192, step: 10, default: 200 },
+      { key: 'height', label: '高 (px)', type: 'number', min: 16, max: 8192, step: 10, default: 200 },
+    ],
     execute: (inputs, config) => {
       const curves = toCurves(inputs.curves);
       const width = Number(config.width ?? 200);

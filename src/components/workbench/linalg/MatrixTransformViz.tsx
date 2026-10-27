@@ -193,17 +193,15 @@ export function MatrixTransformViz() {
           </TabsTrigger>
         </TabsList>
 
-        {/* 注意：内部各 tab 使用 forceMount + CSS 隐藏（而非卸载），
-            尤其保证 3D 变换的 <Canvas> 在切换时保持挂载，
-            避免 R3F 在卸载/重挂初始化间隙偶发
-            "Cannot read properties of null (reading 'addEventListener')" 崩溃。 */}
+        {/* 注意：只有 3D 那一块保留 forceMount + CSS 隐藏 —— 它是唯一的 R3F <Canvas>，
+            卸载/重挂的间隙会偶发 "Cannot read properties of null (reading 'addEventListener')"。
+            其余四个 tab 没有 Canvas，已改为不活跃即卸载（见各自注释）：
+            常驻时改一次矩阵要连带重绘 4 棵隐藏子树。 */}
+        {/* 不活跃即真正卸载。以前五个 tab 全 forceMount 常驻：改一次矩阵要重绘 4 棵隐藏子树，
+            而它们都没有 R3F Canvas，不存在下面 3d 那块注释里的卸载崩溃路径。 */}
         <TabsContent
           value="2d"
-          forceMount
-          className={cn(
-            'min-h-0 overflow-auto',
-            activeTab === '2d' ? 'flex-1' : 'hidden',
-          )}
+          className="min-h-0 flex-1 overflow-auto"
         >
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -233,13 +231,11 @@ export function MatrixTransformViz() {
           </motion.div>
         </TabsContent>
 
+        {/* 不活跃即真正卸载。以前五个 tab 全 forceMount 常驻：改一次矩阵要重绘 4 棵隐藏子树，
+            而它们都没有 R3F Canvas，不存在下面 3d 那块注释里的卸载崩溃路径。 */}
         <TabsContent
           value="eigen"
-          forceMount
-          className={cn(
-            'min-h-0 overflow-auto',
-            activeTab === 'eigen' ? 'flex-1' : 'hidden',
-          )}
+          className="min-h-0 flex-1 overflow-auto"
         >
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -251,13 +247,11 @@ export function MatrixTransformViz() {
           </motion.div>
         </TabsContent>
 
+        {/* 不活跃即真正卸载。以前五个 tab 全 forceMount 常驻：改一次矩阵要重绘 4 棵隐藏子树，
+            而它们都没有 R3F Canvas，不存在下面 3d 那块注释里的卸载崩溃路径。 */}
         <TabsContent
           value="quadratic"
-          forceMount
-          className={cn(
-            'min-h-0 overflow-auto',
-            activeTab === 'quadratic' ? 'flex-1' : 'hidden',
-          )}
+          className="min-h-0 flex-1 overflow-auto"
         >
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -269,13 +263,11 @@ export function MatrixTransformViz() {
           </motion.div>
         </TabsContent>
 
+        {/* 不活跃即真正卸载。以前五个 tab 全 forceMount 常驻：改一次矩阵要重绘 4 棵隐藏子树，
+            而它们都没有 R3F Canvas，不存在下面 3d 那块注释里的卸载崩溃路径。 */}
         <TabsContent
           value="affine"
-          forceMount
-          className={cn(
-            'min-h-0 overflow-auto',
-            activeTab === 'affine' ? 'flex-1' : 'hidden',
-          )}
+          className="min-h-0 flex-1 overflow-auto"
         >
           <motion.div
             initial={{ opacity: 0, y: 8 }}

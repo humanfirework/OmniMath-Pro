@@ -77,7 +77,6 @@ type ActivityItemId =
   | 'control'
   | 'pipeline'
   | 'whiteboard'
-  | 'education'
   | 'linalg'
   | 'toggleEditor'
   | 'togglePreview'
@@ -100,7 +99,6 @@ const ACTIVITY_REGISTRY: Record<ActivityItemId, RegistryEntry> = {
   control: { icon: CircleGauge, labelKey: 'abControl' },
   pipeline: { icon: Workflow, labelKey: 'abPipeline' },
   whiteboard: { icon: PencilRuler, labelKey: 'abWhiteboard' },
-  education: { icon: GraduationCap, labelKey: 'abEducation' },
   linalg: { icon: Grid3x3, labelKey: 'abLinalg' },
   toggleEditor: { icon: LayoutTemplate, labelKey: 'abToggleEditor' },
   togglePreview: { icon: PanelRight, labelKey: 'abTogglePreview' },
@@ -113,8 +111,8 @@ const ACTIVITY_REGISTRY: Record<ActivityItemId, RegistryEntry> = {
 const GROUP_1_IDS: ActivityItemId[] = ['files', 'history', 'variables'];
 /** Group 2: theory / core math */
 const GROUP_2_IDS: ActivityItemId[] = ['stats', 'solver', 'linalg', 'control', 'formulas'];
-/** Group 3: creative / extensions */
-const GROUP_3_IDS: ActivityItemId[] = ['whiteboard', 'education', 'pipeline'];
+/** Group 3: creative / extensions（pipeline 蓝图已从主导航撤下：代码保留，等待重做为「计算画布」后恢复） */
+const GROUP_3_IDS: ActivityItemId[] = ['whiteboard'];
 /** Bottom utilities */
 const BOTTOM_UTIL_IDS: ActivityItemId[] = ['toggleEditor', 'togglePreview', 'toggleSidebar', 'layoutMenu', 'settings'];
 
@@ -324,7 +322,7 @@ export function ActivityBar() {
     }
 
     // ── View-mode switches ──
-    if (['solver', 'control', 'pipeline', 'whiteboard', 'linalg', 'stats', 'education'].includes(id)) {
+    if (['solver', 'control', 'pipeline', 'whiteboard', 'linalg', 'stats'].includes(id)) {
       const isActive = viewMode === id;
       return wrapper(
         <Tooltip delayDuration={200}>

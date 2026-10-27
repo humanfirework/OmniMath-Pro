@@ -15,8 +15,23 @@
     "core:window:allow-start-dragging",
     "core:webview:default",
     "dialog:default",
-    "fs:allow-write-file",
-    "fs:allow-write-text-file",
-    "fs:allow-write"
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [
+        { "path": "$DOWNLOAD/**" },
+        { "path": "$DOCUMENT/**" },
+        { "path": "$DESKTOP/**" },
+        { "path": "$PICTURE/**" }
+      ]
+    },
+    {
+      "identifier": "fs:allow-write-file",
+      "allow": [
+        { "path": "$DOWNLOAD/**" },
+        { "path": "$DOCUMENT/**" },
+        { "path": "$DESKTOP/**" },
+        { "path": "$PICTURE/**" }
+      ]
+    }
   ]
 }

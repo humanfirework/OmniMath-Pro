@@ -63,8 +63,6 @@ import {
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useLayoutStore, LAYOUT_KEY } from '@/lib/store/layoutStore';
 import { useSettingsStore, SETTINGS_KEY } from '@/lib/store/settingsStore';
-import { useEducationStore } from '@/lib/store/educationStore';
-import { STAGES, STAGE_LABEL, type QuestionStage } from '@/lib/education/content';
 import {
   useShortcutsStore,
   SHORTCUTS_KEY,
@@ -141,13 +139,16 @@ export function SettingsPanel() {
   const [category, setCategory] = useState<Category>('appearance');
   // Reset confirmation dialog — replaces window.confirm (unavailable in Tauri 2).
   const [resetConfirm, setResetConfirm] = useState(false);
-  // 学习数据：学段与一键清空
-  const eduStage = useEducationStore((s) => s.stage);
-  const eduOnboarded = useEducationStore((s) => s.onboarded);
-  const eduSetStage = useEducationStore((s) => s.setStage);
-  const eduCompleteOnboarding = useEducationStore((s) => s.completeOnboarding);
-  const eduResetAll = useEducationStore((s) => s.resetAll);
-  const [eduClearConfirm, setEduClearConfirm] = useState(false);
+  // 课堂学习进度：一键重置（仅清「已看课程」标记）
+  const [learnClearConfirm, setLearnClearConfirm] = useState(false);
+  const resetLearnProgress = () => {
+    try {
+      localStorage.removeItem('omnimath-learn-visited-v1');
+    } catch {
+      /* ignore */
+    }
+    setLearnClearConfirm(false);
+  };
   // Update check state
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<{ available: boolean; latest?: string; notes?: string } | null>(null);
@@ -531,51 +532,23 @@ export function SettingsPanel() {
                 transition={{ duration: 0.15 }}
                 className="space-y-5"
               >
-                <SettingRow label="学段">
-                  <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-background/40 p-1">
-                    {STAGES.map((st) => {
-                      const active = st === eduStage;
-                      return (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() =>
-                            eduOnboarded ? eduSetStage(st) : eduCompleteOnboarding(st)
-                          }
-                          className={cn(
-                            'rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition-colors',
-                            active
-                              ? 'bg-primary/15 text-primary'
-                              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
-                          )}
-                        >
-                          {STAGE_LABEL[st]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-1 w-full text-[10px] text-muted-foreground">
-                    决定「每日一题」的出题范围与 AI 助教讲解深度。
-                  </p>
-                </SettingRow>
-
                 <div className="rounded-2xl border border-border/60 bg-background/40 p-4">
                   <div className="flex items-center gap-2 text-[12.5px] font-semibold text-foreground/90">
                     <AlertTriangle className="size-4 text-rose-500" />
-                    一键清空学习数据
+                    重置课堂进度
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                    将删除本地全部打卡、进度、成就、错题与自定义题库，且不可撤销。
-                    学习数据仅保存在本机，清空后无法恢复。
+                    清除可视化课堂的「已浏览课程」标记，课程本身不受影响。
+                    数据仅保存在本机。
                   </p>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setEduClearConfirm(true)}
+                    onClick={() => setLearnClearConfirm(true)}
                     className="mt-3 h-8 gap-1.5 text-[11.5px] text-rose-600 hover:text-rose-500 hover:border-rose-500/40"
                   >
                     <Trash2 className="size-3.5" />
-                    清空学习数据
+                    重置课堂进度
                   </Button>
                 </div>
               </motion.div>
@@ -784,33 +757,32 @@ export function SettingsPanel() {
         </DialogContent>
       </Dialog>
 
-      {/* 清空学习数据 · 二次确认（应用内对话框，兼容桌面 WebView） */}
-      <Dialog open={eduClearConfirm} onOpenChange={setEduClearConfirm}>
+      {/* 重置课堂进度 · 二次确认（应用内对话框，兼容桌面 WebView） */}
+      <Dialog open={learnClearConfirm} onOpenChange={setLearnClearConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-[13px]">
               <AlertTriangle className="size-4 text-rose-500" />
-              清空全部学习数据？
+              重置课堂进度？
             </DialogTitle>
           </DialogHeader>
           <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-            将删除本地全部打卡、进度、成就、错题与自定义题库，且不可撤销。确定要清空吗？
+            将清除可视化课堂的全部「已浏览」标记，课程本身与其它数据不受影响。
           </p>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setEduClearConfirm(false)}>
+            <Button variant="outline" size="sm" onClick={() => setLearnClearConfirm(false)}>
               {t('commonCancel')}
             </Button>
             <Button
               variant="destructive"
               size="sm"
               onClick={() => {
-                eduResetAll();
-                setEduClearConfirm(false);
-                toast.success('学习数据已清空');
+                resetLearnProgress();
+                toast.success('课堂进度已重置');
               }}
             >
               <Trash2 className="size-3.5" />
-              确认清空
+              确认重置
             </Button>
           </DialogFooter>
         </DialogContent>

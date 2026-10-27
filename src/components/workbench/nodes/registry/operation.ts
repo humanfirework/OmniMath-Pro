@@ -4,7 +4,7 @@
  */
 
 import type { NodeTypeDef } from '../pipelineEngine';
-import { toNumber } from './helpers';
+import {toNumber, toNumberStrict} from './helpers';
 
 export const operationNodes = {
   arithmetic: {
@@ -20,8 +20,8 @@ export const operationNodes = {
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'number' }],
     defaultConfig: { op: '+' },
     execute: (inputs, config) => {
-      const a = toNumber(inputs.a);
-      const b = toNumber(inputs.b);
+      const a = toNumberStrict(inputs.a, 'a');
+      const b = toNumberStrict(inputs.b, 'b');
       const op = String(config.op ?? '+');
       let r: number;
       switch (op) {

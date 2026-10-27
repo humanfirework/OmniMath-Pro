@@ -20,8 +20,9 @@
  */
 
 import dynamic from 'next/dynamic';
-import { Fragment, memo, useCallback, useRef } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ProvenanceBadge } from '../ProvenanceBadge';
 import {
   FileText,
   BarChart3,
@@ -117,7 +118,7 @@ const TABS: TabDef[] = [
   { id: 'plot2d', labelKey: 'previewPlot', icon: BarChart3, always: true, group: 'viz' },
   { id: 'plot3d', labelKey: 'preview3D', icon: Box, always: true, group: 'viz' },
   // ── 工具组 ─────────────────────────────────────
-  { id: 'pipeline', labelKey: 'tabPipeline', icon: Workflow, group: 'tools' },
+  // （pipeline 蓝图标签已随蓝图撤下主导航一并移除；代码保留待重做）
   { id: 'ai', labelKey: 'tabAI', icon: Sparkles, group: 'tools' },
 ];
 
@@ -125,6 +126,10 @@ export function PreviewPanel() {
   useLocale();
   const activeTab = useWorkbenchStore((s) => s.activePreviewTab);
   const setActiveTab = useWorkbenchStore((s) => s.setActivePreviewTab);
+  // 旧会话可能持久化了 'pipeline' 预览标签（蓝图已撤下主导航），迁移到绘图标签。
+  useEffect(() => {
+    if (activeTab === 'pipeline') setActiveTab('plot2d');
+  }, [activeTab, setActiveTab]);
   const currentResult = useWorkbenchStore((s) => s.currentResult);
   const results = useWorkbenchStore((s) => s.results);
   const setEditorContent = useWorkbenchStore((s) => s.setEditorContent);
@@ -323,7 +328,6 @@ export function PreviewPanel() {
               {activeTab === 'log' && (
                 <LogView results={results} onPick={setEditorContent} />
               )}
-              {activeTab === 'pipeline' && <PipelinePlaceholder />}
               {activeTab === 'ai' && <AIPanel />}
             </motion.div>
           )}
@@ -456,11 +460,12 @@ const FormulaView = memo(function FormulaView({
                         {result.output}
                       </code>
                     )}
-                    {/* Type badge + export */}
+                    {/* Type badge + 可信度 + export */}
                     <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border/60 bg-muted/40 font-mono uppercase tracking-wide">
                         {result.type}
                       </span>
+                      <ProvenanceBadge provenance={result.provenance} />
                       {result.isMatrix && result.matrix && (
                         <span className="font-mono">
                           {result.matrix.length}×{result.matrix[0]?.length ?? 0}
@@ -551,7 +556,11 @@ const LogView = memo(function LogView({
             className="rounded-md border border-border/60 bg-card/60 hover:border-primary/40 hover:bg-accent/30 p-2.5 cursor-pointer interactive-card"
           >
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-1">
-              <span className="font-mono">[{i + 1}]</span>
+              {/* 源码行号（L7）比「第几条结果」有用得多：失败时直接知道去哪一行改。
+                  旧会话没有 line 字段时退回序号，避免显示 undefined。 */}
+              <span className="font-mono">
+                {typeof r.line === 'number' ? `L${r.line}` : `[${i + 1}]`}
+              </span>
               <span className="text-[10px] uppercase tracking-wider">{r.type}</span>
               <span className="ml-auto font-mono text-[10px]">
                 {new Date(r.timestamp).toLocaleTimeString()}
@@ -579,28 +588,4 @@ const LogView = memo(function LogView({
 });
 
 /* ─── Pipeline placeholder ─────────────────────────────────────── */
-function PipelinePlaceholder() {
-  const setViewMode = useWorkbenchStore((s) => s.setViewMode);
-  return (
-    <div className="h-full flex flex-col items-center justify-center text-center px-8 py-12">
-      <div className="grid place-items-center size-14 rounded-2xl bg-primary/8 border border-primary/20 mb-3">
-        <Workflow className="size-6 text-primary/70" />
-      </div>
-      <p className="text-[13px] font-medium text-foreground/80 mb-1">
-        {t('pipelineTitle')}
-      </p>
-      <p className="text-[11.5px] text-muted-foreground max-w-xs mb-4">
-        {t('pipelineEmptyHint')}
-      </p>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 text-[11.5px] gap-1.5"
-        onClick={() => setViewMode('pipeline')}
-      >
-        <Workflow className="size-3.5" />
-        {t('pipelineEnterView')}
-      </Button>
-    </div>
-  );
-}
+// （已移除：蓝图撤下主导航后，预览面板不再提供蓝图入口占位。）

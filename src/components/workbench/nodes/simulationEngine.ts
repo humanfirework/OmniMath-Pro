@@ -419,16 +419,146 @@ function rkf45Step(
 }
 
 /**
+ * 若添加 `from → to` 后会形成回路，返回回路上的节点 id（含 from 与 to）；否则 null。
+ *
+ * 与 `NodePipeline` 里的 `wouldCreateCycle` 同样的遍历，但要的是**路径本身** ——
+ * 因为放行与否取决于"环上都是些什么节点"，布尔值不够用。
+ */
+export function findCyclePath(
+  edges: PipelineEdge[],
+  from: string,
+  to: string,
+): string[] | null {
+  if (from === to) return [from];
+  const adj = new Map<string, string[]>();
+  for (const e of edges) {
+    const list = adj.get(e.from);
+    if (list) list.push(e.to);
+    else adj.set(e.from, [e.to]);
+  }
+  // 从 to 出发找回到 from 的路径（新边是 from→to，故 to 可达 from 即成环）。
+  const parent = new Map<string, string>();
+  const seen = new Set<string>([to]);
+  const queue: string[] = [to];
+  while (queue.length) {
+    const cur = queue.shift() as string;
+    for (const next of adj.get(cur) ?? []) {
+      if (next === from) {
+        // 回路上：from → to → … → next(=from)。回溯 parent 拼出 to..from 链。
+        const path: string[] = [from];
+        let node = cur;
+        while (true) {
+          path.push(node);
+          const p = parent.get(node);
+          if (!p || node === to) break;
+          node = p;
+        }
+        return Array.from(new Set(path));
+      }
+      if (seen.has(next)) continue;
+      seen.add(next);
+      parent.set(next, cur);
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+/**
+ * 判断"因添加 from→to 而形成的回路"能否交给仿真求解器处理。
+ *
+ * 判据严格对齐引擎真实能力：`runSimulation` 用不动点迭代解代数环
+ * （`maxAlgebraicIter`，默认 200，见 `simulationEngine.test.ts` 的代数环用例），
+ * 因此**整条环路由仿真块组成**时可放行；只要混进一个非仿真节点就必须拒绝 ——
+ * 那些节点在仿真路径里被忽略，会让环上出现永久无值的输入。
+ * 无回路时返回 true（不构成额外约束）。
+ */
+export function canCloseLoopWithSimEngine(
+  nodes: PipelineNode[],
+  edges: PipelineEdge[],
+  from: string,
+  to: string,
+): boolean {
+  const path = findCyclePath(edges, from, to);
+  if (!path) return true;
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  return path.every((id) => {
+    const n = byId.get(id);
+    return !!n && isSimulationNode(n);
+  });
+}
+
+/**
+ * 找出「在仿真路径中被忽略、但确实与仿真块相连」的节点 id。
+ *
+ * 背景：runSimulation 只评估仿真块（见其注释「other nodes are ignored」）。
+ * 在此之前，用户把一个表达式/曲线节点连到 sim-gain 上时，该节点会被**静默**丢弃，
+ * 图看起来连好了、跑起来却没有任何提示 —— 这是「蓝图没用」感的直接来源之一。
+ * 真正的解法是让两类节点合并执行（尚未实现），但**在此之前必须先让用户知道**。
+ */
+export function findIgnoredConnectedNodes(
+  nodes: PipelineNode[],
+  edges: PipelineEdge[],
+): string[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const ignored: string[] = [];
+  for (const n of nodes) {
+    if (isSimulationNode(n)) continue;
+    const touchesSim = edges.some((e) => {
+      if (e.from === n.id) return isSimulationNode(byId.get(e.to) ?? ({} as PipelineNode));
+      if (e.to === n.id) return isSimulationNode(byId.get(e.from) ?? ({} as PipelineNode));
+      return false;
+    });
+    if (touchesSim) ignored.push(n.id);
+  }
+  return ignored;
+}
+
+/**
  * Run a simulation over the given (sub)graph of simulation nodes.
- * Only nodes with simulation handlers are evaluated; other nodes are ignored.
+ *
+ * @param externalValues 非仿真块的**已算出标量值**（节点 id → 数值）。
+ *   提供时，这些块会被转成隐藏的 `sim-constant` 源块参与仿真：
+ *   于是「表达式块喂仿真块」不再被静默丢弃，而是**按时不变常量注入** ——
+ *   这在语义上就是实情（非仿真块没有时间轴，不会随每步重算）。
+ *   好处是不必改动调度器 / 代数环 / RK4 任何一处：注入发生在建图之前。
  */
 export function runSimulation(
   nodes: PipelineNode[],
   edges: PipelineEdge[],
   config: Partial<SimConfig> = {},
+  externalValues?: Map<string, number>,
 ): SimSeries {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const simNodes = nodes.filter(isSimulationNode);
+  let workNodes = nodes;
+  let workEdges = edges;
+
+  if (externalValues && externalValues.size > 0) {
+    const synth: PipelineNode[] = [];
+    const synthIds = new Map<string, string>();
+    const simIds = new Set(nodes.filter(isSimulationNode).map((n) => n.id));
+    workEdges = edges.map((e) => {
+      if (simIds.has(e.from)) return e;           // 仿真块之间的边原样保留
+      const v = externalValues.get(e.from);
+      if (v === undefined || !Number.isFinite(v)) return e;
+      if (!simIds.has(e.to)) return e;            // 目标不是仿真块，无需注入
+      let sid = synthIds.get(e.from);
+      if (!sid) {
+        sid = `__ext_${e.from}`;
+        synthIds.set(e.from, sid);
+        synth.push({
+          id: sid,
+          type: 'sim-constant',
+          position: { x: 0, y: 0 },
+          config: { value: v },
+        });
+      }
+      return { ...e, from: sid, fromPort: 'out' };
+    });
+    if (synth.length > 0) workNodes = [...nodes, ...synth];
+  }
+
+  const byId = new Map(workNodes.map((n) => [n.id, n]));
+  const simNodes = workNodes.filter(isSimulationNode);
   if (simNodes.length === 0) return { series: {}, t: [], events: [] };
 
   const t0 = NUMBER(config.t0, 0);
@@ -439,10 +569,11 @@ export function runSimulation(
   const baseDt = NUMBER(config.dt, 0) || (tEnd - t0) / 300;
   const method = config.method === 'rk4' || config.method === 'rkf45' ? config.method : 'euler';
 
-  // Edge maps (only among sim nodes).
+  // Edge maps (only among sim nodes). 注意用 workEdges：外部常量注入后的
+  // 重写边在这里才生效（原参数 edges 仍指向用户图）。
   const inMap = new Map<string, PipelineEdge[]>();
   for (const sim of simNodes) inMap.set(sim.id, []);
-  for (const e of edges) {
+  for (const e of workEdges) {
     if (byId.has(e.from) && byId.has(e.to) && isSimulationNode(byId.get(e.from)!) && isSimulationNode(byId.get(e.to)!)) {
       inMap.get(e.to)!.push(e);
     }

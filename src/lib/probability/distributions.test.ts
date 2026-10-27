@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { makeDist, makeDistNamed, resolveDist } from '@/lib/probability/distributions';
+import { makeDist, makeDistNamed, resolveDist, DIST_PARAMS, type DistKind } from '@/lib/probability/distributions';
 import { mulberry32, toSeed } from '@/lib/probability/rng';
 
 describe('rng (mulberry32)', () => {
@@ -109,5 +109,39 @@ describe('resolveDist — 中文别名', () => {
   it('未知名称回退到 normal', () => {
     const d = makeDistNamed('not-a-real-dist', {});
     expect(d.kind).toBe('normal');
+  });
+});
+describe('DIST_PARAMS 必须与 makeDist 的实际读取一致', () => {
+  it('逐 case 比对源码里的 params.X（表写错或漏项就红）', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(process.cwd(), 'src/lib/probability/distributions.ts'), 'utf8');
+    const body = src.slice(src.indexOf('export function makeDist('));
+    const end = body.indexOf('\nexport ', 1);
+    const fn = end > 0 ? body.slice(0, end) : body;
+
+    const found = new Map<string, Set<string>>();
+    const caseRe = /case '([a-z]+)': \{([\s\S]*?)\n    \}/g;
+    for (const m of fn.matchAll(caseRe)) {
+      const params = new Set(
+        [...m[2].matchAll(/params\.([A-Za-z0-9_]+)/g)].map((x) => x[1]),
+      );
+      if (params.size > 0) found.set(m[1], params);
+    }
+    // 解析不到任何 case 说明源码结构变了，这个测试就失去意义 —— 必须先红
+    expect(found.size, '没能从 makeDist 源码里解析出 case 分支').toBeGreaterThan(5);
+
+    for (const [kind, params] of found) {
+      const declared = DIST_PARAMS[kind as DistKind];
+      expect(declared, `DIST_PARAMS 缺 ${kind}`).toBeTruthy();
+      expect([...declared].sort()).toEqual([...params].sort());
+    }
+    // 反向：表里不能有源码没读过的参数（那会让面板摆一个假字段）
+    for (const kind of Object.keys(DIST_PARAMS) as DistKind[]) {
+      if (!found.has(kind)) continue;
+      for (const p of DIST_PARAMS[kind]) {
+        expect(found.get(kind)!.has(p), `${kind} 不读 ${p}`).toBe(true);
+      }
+    }
   });
 });

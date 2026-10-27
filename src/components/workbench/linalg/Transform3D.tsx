@@ -133,40 +133,55 @@ interface Transform3DProps {
 
 // 变换后的立方体边线
 function TransformedCube({ matrix }: { matrix: number[] }) {
-  const corners: [number, number, number][] = [
-    [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
-    [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
-  ].map((v) => applyMat3(matrix, v as [number, number, number]));
+  // 几何按 matrix 记忆：以前每次渲染都重算顶点并新建 bufferGeometry/BufferAttribute，
+  // 播放动画时等于每帧重建一遍（配合下面 progress 的帧节流才不卡）。
+  const { position, edges } = useMemo(() => {
+    const corners: [number, number, number][] = ([
+      [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+      [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
+    ] as Array<[number, number, number]>).map((v) => applyMat3(matrix, v));
 
-  const edges: Array<[[number, number, number], [number, number, number]]> = [
-    [0, 1], [1, 2], [2, 3], [3, 0],
-    [4, 5], [5, 6], [6, 7], [7, 4],
-    [0, 4], [1, 5], [2, 6], [3, 7],
-  ].map(([i, j]) => [corners[i], corners[j]]);
+    const idx: Array<[number, number, number]> = [
+      [0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7],
+      [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5],
+      [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7],
+    ];
+    const arr = new Float32Array(idx.length * 9);
+    let o = 0;
+    for (const tri of idx) {
+      for (const vi of tri) {
+        arr[o++] = corners[vi][0];
+        arr[o++] = corners[vi][1];
+        arr[o++] = corners[vi][2];
+      }
+    }
+
+    const edgeIdx: Array<[number, number]> = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
+    return {
+      position: arr,
+      edges: edgeIdx.map(([i, j]) => [corners[i], corners[j]] as [
+        [number, number, number], [number, number, number],
+      ]),
+    };
+  }, [matrix]);
+
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    return g;
+  }, [position]);
+  // 组件此前**从不释放 GPU 资源**（linalg/ 目录里 dispose 出现 0 次），
+  // 换一次矩阵就漏一份 buffer，越用越卡。
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   return (
     <group>
       {/* 填充面 */}
-      <mesh>
-        <bufferGeometry>
-          <bufferAttribute
-            attach="attributes-position"
-            args={[new Float32Array([
-              ...corners[0], ...corners[1], ...corners[2],
-              ...corners[0], ...corners[2], ...corners[3],
-              ...corners[4], ...corners[5], ...corners[6],
-              ...corners[4], ...corners[6], ...corners[7],
-              ...corners[0], ...corners[1], ...corners[5],
-              ...corners[0], ...corners[5], ...corners[4],
-              ...corners[1], ...corners[2], ...corners[6],
-              ...corners[1], ...corners[6], ...corners[5],
-              ...corners[2], ...corners[3], ...corners[7],
-              ...corners[2], ...corners[7], ...corners[6],
-              ...corners[3], ...corners[0], ...corners[4],
-              ...corners[3], ...corners[4], ...corners[7],
-            ]), 3]}
-          />
-        </bufferGeometry>
+      <mesh geometry={geometry}>
         <meshBasicMaterial color="#2dd4bf" transparent opacity={0.12} side={THREE.DoubleSide} />
       </mesh>
       {/* 边线 */}
@@ -180,24 +195,39 @@ function TransformedCube({ matrix }: { matrix: number[] }) {
 // 变换后的单位球面（用参数曲面近似椭球）
 function TransformedSphere({ matrix }: { matrix: number[] }) {
   const segments = 24;
-  const positions: number[] = [];
-  for (let i = 0; i < segments; i++) {
-    for (let j = 0; j < segments; j++) {
-      const theta1 = (i / segments) * Math.PI * 2;
-      const theta2 = ((i + 1) / segments) * Math.PI * 2;
-      const phi1 = (j / segments) * Math.PI;
-      const phi2 = ((j + 1) / segments) * Math.PI;
-      const p1 = applyMat3(matrix, [Math.sin(phi1) * Math.cos(theta1), Math.sin(phi1) * Math.sin(theta1), Math.cos(phi1)]);
-      const p2 = applyMat3(matrix, [Math.sin(phi1) * Math.cos(theta2), Math.sin(phi1) * Math.sin(theta2), Math.cos(phi1)]);
-      const p3 = applyMat3(matrix, [Math.sin(phi2) * Math.cos(theta2), Math.sin(phi2) * Math.sin(theta2), Math.cos(phi2)]);
-      positions.push(...p1, ...p2, ...p3);
+  // 24×24 ≈ 576 面、3456 顶点。以前在 render 里现算并新建 GPU buffer，
+  // 播放动画时每帧重算一遍、旧 buffer 从不释放 —— 现在按 matrix 记忆 + 显式 dispose。
+  const position = useMemo(() => {
+    const out = new Float32Array(segments * segments * 9);
+    let o = 0;
+    const put = (pt: number[]) => {
+      out[o++] = pt[0];
+      out[o++] = pt[1];
+      out[o++] = pt[2];
+    };
+    for (let i = 0; i < segments; i++) {
+      for (let j = 0; j < segments; j++) {
+        const theta1 = (i / segments) * Math.PI * 2;
+        const theta2 = ((i + 1) / segments) * Math.PI * 2;
+        const phi1 = (j / segments) * Math.PI;
+        const phi2 = ((j + 1) / segments) * Math.PI;
+        put(applyMat3(matrix, [Math.sin(phi1) * Math.cos(theta1), Math.sin(phi1) * Math.sin(theta1), Math.cos(phi1)]));
+        put(applyMat3(matrix, [Math.sin(phi1) * Math.cos(theta2), Math.sin(phi1) * Math.sin(theta2), Math.cos(phi1)]));
+        put(applyMat3(matrix, [Math.sin(phi2) * Math.cos(theta2), Math.sin(phi2) * Math.cos(theta2), Math.cos(phi2)]));
+      }
     }
-  }
+    return out;
+  }, [matrix]);
+
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    return g;
+  }, [position]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
   return (
-    <mesh>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[new Float32Array(positions), 3]} />
-      </bufferGeometry>
+    <mesh geometry={geometry}>
       <meshBasicMaterial color="#fbbf24" wireframe transparent opacity={0.4} />
     </mesh>
   );
@@ -340,7 +370,14 @@ function SizedCanvasMount({ matrix, showOriginal, fallback, onLost }: {
   return (
     <div ref={ref} className="h-full w-full">
       {ready && size ? (
-        <Canvas camera={{ position: [3, 3, 3], fov: 50 }}>
+        <Canvas
+          camera={{ position: [3, 3, 3], fov: 50 }}
+          // 该视图会被 Workbench 以 CSS 隐藏而非卸载（全屏视图常驻）。
+          // R3F 默认 frameloop="always"，于是离开线性代数页后 WebGL 仍在
+          // 60fps 渲染，是全局卡顿的首要来源。demand：仅在场景变化时重绘。
+          frameloop="demand"
+          dpr={[1, 2]}
+        >
           <ContextLossWatcher onLost={onLost} />
           <SceneContent matrix={matrix} showOriginal={showOriginal} />
         </Canvas>
@@ -372,6 +409,7 @@ function ContextLossWatcher({ onLost }: { onLost: () => void }) {
 
 export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
   const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
   const [playing, setPlaying] = useState(false);
   const [showMath, setShowMath] = useState(false);
   const [showOriginal, setShowOriginal] = useState(true);
@@ -386,7 +424,12 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      setProgress(eased);
+      // 节流到 ~25fps：60fps 的 React 重渲染对这条动画没有可感收益，
+      // 但几何/派生值的重算成本是每帧一次的。最后一段仍会走到 1，不留半帧状态。
+      if (eased - progressRef.current > 0.04 || t === 1) {
+        progressRef.current = eased;
+        setProgress(eased);
+      }
       if (t < 1) raf = requestAnimationFrame(tick);
       else setPlaying(false);
     };

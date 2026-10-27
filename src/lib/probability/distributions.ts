@@ -258,6 +258,164 @@ function lnComb(n: number, k: number): number {
 }
 
 /** 由 kind + params 构造分布对象。 */
+/**
+ * **实测精度表**（数字来自 `distributions-accuracy.test.ts` 的契约，见 docs §41/§42）。
+ *
+ * 为什么放在生产侧：界面要能说"这个数约值几位"，而那句话必须引用**量过的东西**，
+ * 不是引用我记在脑子里的"双精度大概 15 位"。
+ *
+ * 三条自律：
+ *  1. 只登记**量过**的族与参数范围。`applies` 是硬闸门 —— 没测过的参数形态
+ *     （例如 gamma 的非整数 α、t 的 df≠1）一律不承诺，界面继续显示"未定误差界"。
+ *     把 α=2 上量到的界套到 α=1.5 上，就是§22 一路在消灭的"假装有精度"。
+ *  2. `pdfRel` 是**相对**界（密度量纲随参数变），`cdfAbs` 是**绝对**界（cdf 恒在 [0,1]）。
+ *  3. 表里的值必须**不比实测紧**。这条由契约测试反过来检查（claim 松于实测才放行），
+ *     所以这里写小一个数量级都会红 —— 承诺只能偏保守，不能偏乐观。
+ */
+export interface DistAccuracy {
+  /** 密度的相对误差界（实测值 × 余量）。 */
+  pdfRel?: number;
+  /** 分布函数的绝对误差界。 */
+  cdfAbs?: number;
+  /** 覆盖的参数范围说明，会进结果的 conditions。 */
+  measuredOn: string;
+  /** 只有在这个参数形态上量过，才允许引用本行。 */
+  applies: (params: Record<string, number>) => boolean;
+}
+
+const isInt = (v: number): boolean => Number.isInteger(v);
+const num = (v: unknown, fallback = NaN): number => {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+export const MEASURED_ACCURACY: Partial<Record<DistKind, DistAccuracy>> = {
+  normal: {
+    pdfRel: 1e-15,
+    cdfAbs: 1e-7,
+    measuredOn: 'z∈[-4,4（含 μ=3,σ=2 的位置-尺度探针）；erf 有理近似的实测水位 6.93e-8',
+    // cdf 的绝对界在标准化变量上，位置-尺度变换不改变它；pdf 的界随 1/σ 放大，
+    // 所以只在 σ≥1 时引用 —— σ 很小时密度的绝对误差会超过这个数。
+    applies: (pr) => num(pr.sigma, 1) >= 1,
+  },
+  lognormal: {
+    pdfRel: 1e-15,
+    cdfAbs: 1e-7,
+    measuredOn: 'x∈[0.05,12]，μ=0.3,σ=1.2；cdf 的界继承 normal（同一 erf 路线）',
+    applies: (pr) => num(pr.sigma, 1) >= 1,
+  },
+  uniform: {
+    pdfRel: 1e-15,
+    cdfAbs: 1e-15,
+    measuredOn: 'a=-2,b=5；与初等一次式逐位一致（实测 0）',
+    applies: (pr) => num(pr.b, 1) - num(pr.a, 0) > 0,
+  },
+  exponential: {
+    pdfRel: 1e-15,
+    cdfAbs: 1e-15,
+    measuredOn: 'rate=0.7, x∈[0.05,8]；与 1-e^{-λx} 逐位一致（实测 0）',
+    applies: (pr) => num(pr.rate, 0) > 0,
+  },
+  weibull: {
+    pdfRel: 1e-15,
+    cdfAbs: 1e-9,
+    measuredOn: 'scale=2,shape=1.7，参照为自适应求积（含参照自身界），实测 3.42e-10',
+    applies: (pr) => num(pr.scale, 0) > 0 && num(pr.shape, 0) > 0,
+  },
+  gamma: {
+    pdfRel: 1e-13,
+    cdfAbs: 1e-12,
+    measuredOn: 'α∈{1,2,4}（欧拉–泊松有限和参照，与 gammp 完全独立），实测 ≤5.53e-14',
+    // 非整数 α 没量过 —— gammp 的级数/连分式随 α 变，不替它外推。
+    applies: (pr) => isInt(num(pr.alpha, NaN)) && num(pr.beta, 0) > 0,
+  },
+  chisquare: {
+    pdfRel: 1e-13,
+    cdfAbs: 1e-12,
+    measuredOn: 'df∈{2,4,6}（df=2 用指数闭式、df=6 用有限和、df=4 用初等式），实测 ≤5.53e-14',
+    applies: (pr) => {
+      const df = num(pr.df, NaN);
+      return isInt(df) && df > 0 && isInt(df / 2);
+    },
+  },
+  beta: {
+    pdfRel: 1e-13,
+    cdfAbs: 1e-13,
+    measuredOn: '(α,β)∈{(1,1),(2,1),(1,2),(2,3)}，参照是多项式闭式，实测 ≤4.22e-15',
+    applies: (pr) => isInt(num(pr.alpha, NaN)) && isInt(num(pr.beta, NaN)),
+  },
+  studentt: {
+    pdfRel: 1e-14,
+    cdfAbs: 1e-13,
+    measuredOn: '仅 df=1（与标准 Cauchy 的 atan 闭式逐点对比，实测 ≤6.77e-15）',
+    // df=5 只有"积自己的 pdf"这种交叉校验（1.22e-8），那不算独立参照 —— 不承诺。
+    applies: (pr) => num(pr.df, NaN) === 1,
+  },
+  fdist: {
+    pdfRel: 1e-14,
+    cdfAbs: 1e-13,
+    measuredOn: '仅 (d1,d2)=(1,1)（参照 (2/π)atan√x，实测 ≤1.58e-14）',
+    applies: (pr) => num(pr.d1, NaN) === 1 && num(pr.d2, NaN) === 1,
+  },
+  binomial: {
+    pdfRel: 1e-14,
+    cdfAbs: 1e-14,
+    measuredOn: 'n=5,p=0.3 全点，参照是字面量组合数（不走 lnComb），实测 ≤2.11e-15',
+    applies: (pr) => isInt(num(pr.n, NaN)) && num(pr.n, 0) > 0,
+  },
+  poisson: {
+    pdfRel: 1e-14,
+    cdfAbs: 1e-14,
+    measuredOn: 'λ=2, k∈[0,6]，参照是字面量阶乘，实测 ≤3.33e-16',
+    applies: (pr) => num(pr.lambda, 0) > 0,
+  },
+  geometric: {
+    pdfRel: 1e-14,
+    cdfAbs: 1e-14,
+    measuredOn: 'p=0.3, k∈[1,6] 逐项累加参照，实测 ≤5.55e-17',
+    applies: (pr) => num(pr.p, 0) > 0 && num(pr.p, 1) < 1,
+  },
+  negbinomial: {
+    pdfRel: 1e-14,
+    cdfAbs: 1e-14,
+    measuredOn: 'r=2,p=0.4，参照是 (k+1)p²(1-p)^k 初等式，实测 ≤4.44e-16',
+    applies: (pr) => isInt(num(pr.r, NaN)) && num(pr.r, 0) > 0,
+  },
+};
+
+/** 离散族的分位点是阶跃定义下的整数，`cdf(x)=p` 那种反解在这里不适用。 */
+export const DISCRETE_KINDS: ReadonlySet<DistKind> = new Set<DistKind>([
+  'binomial', 'poisson', 'geometric', 'negbinomial',
+]);
+
+/** 本行精度是否适用于这组参数（没登记 / 没量过的形态返回 false）。 */
+export function accuracyFor(
+  kind: DistKind,
+  params: Record<string, number>,
+): DistAccuracy | undefined {
+  const row = MEASURED_ACCURACY[kind];
+  if (!row) return undefined;
+  try {
+    return row.applies(params) ? row : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 幂因子 base^e 的对数形式，专门处理 `e === 0` 时 `0 * Math.log(0) = NaN` 的坑。
+ *
+ * 端点上是**可去**的：指数为 0 意味着该因子恒等于 1，根本不该进对数。
+ * 之前 beta 的 pdf 在 x=1（β=1）与 x=0（α=1）、gamma 的 pdf 在 x=0（α=1）、
+ * 卡方在 df=2 且 x=0 时都返回 NaN —— 而它们各自的真值都是有限的
+ * （Beta(2,1) 在 1 处是 2，Exp(rate) 在 0 处是 rate）。
+ * 画一条 [0,1] 上的 beta 密度必然采到端点，于是曲线断在一个 NaN 上。
+ * 由 `distributions-accuracy.test.ts` 的端点探针锁住。
+ */
+function logPow(e: number, base: number): number {
+  return e === 0 ? 0 : e * Math.log(base);
+}
+
 export function makeDist(kind: DistKind, params: Record<string, number>): Dist {
   switch (kind) {
     case 'normal': {
@@ -300,7 +458,7 @@ export function makeDist(kind: DistKind, params: Record<string, number>): Dist {
         kind, params: { alpha, beta },
         pdf: (x) => {
           if (x < 0) return 0;
-          const log = (alpha - 1) * Math.log(x) - beta * x + alpha * Math.log(beta) - logGamma(alpha);
+          const log = logPow(alpha - 1, x) - beta * x + alpha * Math.log(beta) - logGamma(alpha);
           return Math.exp(log);
         },
         cdf: (x) => (x <= 0 ? 0 : gammp(alpha, beta * x)),
@@ -316,7 +474,7 @@ export function makeDist(kind: DistKind, params: Record<string, number>): Dist {
         pdf: (x) => {
           if (x < 0 || x > 1) return 0;
           const logb = logGamma(alpha + beta) - logGamma(alpha) - logGamma(beta);
-          return Math.exp(logb + (alpha - 1) * Math.log(x) + (beta - 1) * Math.log(1 - x));
+          return Math.exp(logb + logPow(alpha - 1, x) + logPow(beta - 1, 1 - x));
         },
         cdf: (x) => incompleteBeta(x, alpha, beta),
         inv: (p) => invFromCdf((x) => incompleteBeta(x, alpha, beta), p, 0, 1),
@@ -333,7 +491,7 @@ export function makeDist(kind: DistKind, params: Record<string, number>): Dist {
         kind, params: { df },
         pdf: (x) => {
           if (x < 0) return 0;
-          const log = (df / 2 - 1) * Math.log(x) - x / 2 - (df / 2) * Math.log(2) - logGamma(df / 2);
+          const log = logPow(df / 2 - 1, x) - x / 2 - (df / 2) * Math.log(2) - logGamma(df / 2);
           return Math.exp(log);
         },
         cdf: (x) => (x <= 0 ? 0 : gammp(df / 2, x / 2)),
@@ -537,6 +695,50 @@ export const DIST_ALIASES: Record<string, DistKind> = {
   negbinomial: 'negbinomial', 负二项: 'negbinomial',
 };
 
+/**
+ * 给 UI 下拉用的分布选项 —— **从别名表反推**，不另维护清单（清单会漂移）。
+ *
+ * 只列别名表里存在的键：节点是通过名字走 `resolveDist` 构造分布的，
+ * 列一个解析不到的名字等于造一个「选了静默回落到 normal」的假选项
+ * （§33.4「控件骗人」那一类，这里是它的第三种形态）。
+ * value 取与 kind 同名的那个别名，label 优先用中文别名。
+ */
+export const DIST_OPTIONS: { value: string; label: string }[] = (() => {
+  const byKind = new Map<DistKind, string[]>();
+  for (const [alias, kind] of Object.entries(DIST_ALIASES)) {
+    byKind.set(kind, [...(byKind.get(kind) ?? []), alias]);
+  }
+  return [...byKind.entries()].map(([kind, aliases]) => {
+    const value = aliases.includes(kind) ? kind : (aliases[0] ?? kind);
+    const zh = aliases.find((a) => a !== value && /[\u4e00-\u9fff]/.test(a));
+    return { value, label: zh ? `${zh} (${kind})` : value };
+  });
+})();
+
+/**
+ * 每种分布**实际读取**的参数名 —— 与 `makeDist` 各 case 里的 `params.X` 一一对应。
+ * 这张表由 `distributions.test.ts` 拿 `makeDist` 源码逐 case 校验，写错或漏一项就会红，
+ * 所以它是事实而不是注释。用途：面板只暴露当前分布真正会读的字段（`showIf`），
+ * 免得摆一排「改了没反应」的假旋钮（§33.4 那一类）。
+ */
+export const DIST_PARAMS: Record<DistKind, string[]> = {
+  normal: ['mu', 'sigma'],
+  uniform: ['a', 'b'],
+  exponential: ['rate'],
+  gamma: ['alpha', 'beta'],
+  beta: ['alpha', 'beta'],
+  chisquare: ['df'],
+  studentt: ['df'],
+  fdist: ['d1', 'd2'],
+  lognormal: ['mu', 'sigma'],
+  weibull: ['scale', 'shape'],
+  binomial: ['n', 'p'],
+  poisson: ['lambda'],
+  geometric: ['p'],
+  negbinomial: ['r', 'p'],
+};
+
+/** 便捷：按名称解析分布（支持中文别名）。 */
 export function resolveDist(name: string): DistKind | null {
   return DIST_ALIASES[String(name ?? '').toLowerCase()] ?? DIST_ALIASES[String(name ?? '')] ?? null;
 }

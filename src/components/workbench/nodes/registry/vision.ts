@@ -776,8 +776,17 @@ export const visionNodes = {
       { key: 'width', label: '线宽 Width', type: 'number', min: 0.5, max: 6, step: 0.5, default: 2 },
     ],
     execute: (inputs, config) => {
-      // 透传曲线集；实际 addCurveSet 副作用在 NodePipeline.runPipeline 中处理
-      // （类似 plot-output 的 pushPlotsToWorkbench 逻辑）。
+      // 这里只产出曲线数据，**不做任何副作用**。
+      // 以前这句注释写的是「实际 addCurveSet 副作用在 NodePipeline.runPipeline 中处理
+      // （类似 plot-output 的 pushPlotsToWorkbench 逻辑）」—— 两个名字都不存在了：
+      // 那次桥接（pushPlotsToWorkbench / pushCurvesToWorkbench）在 V0.1.3(4cf8eda)
+      // 被整段删除，换成了 `pushRunResults`，把曲线送进蓝图内的浮动结果窗口
+      // （`runresults/RunResultView.tsx`）。所以：
+      //  - 本节点的输出**不会**再进 2D 面板（`useWorkbenchStore.addCurveSet`
+      //    在生产代码里已无调用者，只有测试与旧存档回灌）；
+      //  - `candidates` / `originalPolylines` 目前**被 pushRunResults 丢掉**，
+      //    `plots/CurveSetCorrection.tsx`（人工修正候选曲线）因此在整个项目里无人引用。
+      // 留注释在这里而不是删掉这两个字段：它们是那条待接通的路径的唯一线索。
       const input = normalizeCurveInput(inputs.curves);
       const curves = input.existingCurves ?? [];
       const color = String(config.color ?? '#a78bfa');

@@ -4,6 +4,7 @@
 // 持久化到 localStorage，键名 omnimath-settings-v1
 
 import { create } from 'zustand';
+import { createSaver, type Saver } from './persistence';
 
 interface SettingsState {
   /** 设置面板是否打开 */
@@ -89,7 +90,7 @@ export const SETTINGS_KEY = 'omnimath-settings-v1';
  *  「文件」置于首页第一个位置；其余按使用频率排列。 */
 export const DEFAULT_ACTIVITY_BAR_ORDER: string[] = [
   'files', 'history', 'variables', 'stats', 'solver', 'linalg',
-  'control', 'formulas', 'whiteboard', 'education', 'pipeline',
+  'control', 'formulas', 'whiteboard',
   'toggleEditor', 'togglePreview', 'toggleSidebar', 'layoutMenu', 'settings',
 ];
 
@@ -137,7 +138,41 @@ const ADVANCED_DEFAULTS = {
 const clampInt = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, Math.round(n)));
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** 落盘内容（单一真源）。 */
+function persistPayload(s: SettingsState): PersistedSettings {
+  return {
+    defaultExportDpi: s.defaultExportDpi,
+    defaultFormulaFontSize: s.defaultFormulaFontSize,
+    useMathFont: s.useMathFont,
+    fontPreset: s.fontPreset,
+    activityBarOrder: s.activityBarOrder,
+    editorFontSize: s.editorFontSize,
+    plotAxisFontSize: s.plotAxisFontSize,
+    advancedPlotSamples: s.advancedPlotSamples,
+    advancedPlot3dResolution: s.advancedPlot3dResolution,
+    advancedResultPrecision: s.advancedResultPrecision,
+    advancedHistoryLimit: s.advancedHistoryLimit,
+    advancedAngleUnit: s.advancedAngleUnit,
+    advancedShowSteps: s.advancedShowSteps,
+    advancedAnimations: s.advancedAnimations,
+    advancedExportPrefix: s.advancedExportPrefix,
+    slidersCollapsed: s.slidersCollapsed,
+    symbolPaletteOpen: s.symbolPaletteOpen,
+    symbolCategoryOrder: s.symbolCategoryOrder,
+  };
+}
+
+let settingsSaver: Saver | null = null;
+function getSettingsSaver(get: () => SettingsState): Saver {
+  if (!settingsSaver) {
+    settingsSaver = createSaver({
+      key: SETTINGS_KEY,
+      debounceMs: 300,
+      serialize: () => JSON.stringify(persistPayload(get())),
+    });
+  }
+  return settingsSaver;
+}
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   open: false,
@@ -235,36 +270,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   saveToStorage: () => {
-    if (typeof window === 'undefined') return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        const s = get();
-        const payload: PersistedSettings = {
-          defaultExportDpi: s.defaultExportDpi,
-          defaultFormulaFontSize: s.defaultFormulaFontSize,
-          useMathFont: s.useMathFont,
-          fontPreset: s.fontPreset,
-          activityBarOrder: s.activityBarOrder,
-          editorFontSize: s.editorFontSize,
-          plotAxisFontSize: s.plotAxisFontSize,
-          advancedPlotSamples: s.advancedPlotSamples,
-          advancedPlot3dResolution: s.advancedPlot3dResolution,
-          advancedResultPrecision: s.advancedResultPrecision,
-          advancedHistoryLimit: s.advancedHistoryLimit,
-          advancedAngleUnit: s.advancedAngleUnit,
-          advancedShowSteps: s.advancedShowSteps,
-          advancedAnimations: s.advancedAnimations,
-          advancedExportPrefix: s.advancedExportPrefix,
-          slidersCollapsed: s.slidersCollapsed,
-          symbolPaletteOpen: s.symbolPaletteOpen,
-          symbolCategoryOrder: s.symbolCategoryOrder,
-        };
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload));
-      } catch {
-        // ignore quota errors
-      }
-    }, 300);
+    getSettingsSaver(get).schedule();
   },
   loadFromStorage: () => {
     if (typeof window === 'undefined') return;

@@ -18,13 +18,14 @@
  *     default takes over again — no useEffect cascade needed.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { Plot2DCanvas, type Plot2DCanvasProps } from './Plot2DCanvas';
 
 import { PlotToolbar } from './PlotToolbar';
 import { PlotExpandDialog } from './PlotExpandDialog';
 import { ExportDialog } from './ExportDialog';
+import { ImageToFunctionDialog } from './ImageToFunctionDialog';
 import { RegionZoom } from './RegionZoom';
 import { ViewControls } from '@/components/workbench/controls/ViewControls';
 import {
@@ -40,13 +41,17 @@ import { inputToLatex } from '@/lib/engine';
 import { extractFreeParameters } from '@/lib/engine/variableScanner';
 import {
   sampleCurve,
+  sampleCurveWithReport,
   DEFAULT_POLAR_THETA_RANGE,
   DEFAULT_PARAMETRIC_T_RANGE,
   type Curve2DSpec,
+  type SampleReportData,
 } from '@/lib/plots/plot2d';
 import { coordinatedYRange, smartYRange, type CoordinatedRangeResult } from '@/lib/plots/smartRange';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
 import { useSettingsStore } from '@/lib/store/settingsStore';
+import { useT, tf } from '@/lib/i18n';
+import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 /* ----------------------- Defaults ---------------------------- */
@@ -93,28 +98,37 @@ function defaultSpecForPlot(p: {
   return spec;
 }
 
+/** 一条画不出来的曲线：表达式 + 结构化原因。 */
+interface CurveReportItem {
+  plotId: string;
+  expression: string;
+  report: SampleReportData;
+}
+
 /**
- * 极坐标曲线的自适应方形视口范围 [-r, r]。
+ * 极坐标曲线的自适应方形视口范围 [-r, r] **与采样报告**。
  *
  * 采样极坐标曲线（θ 全范围，含变量表达式端点），取所有采样点半径 |r| 的
  * P98 上限（排除异常尖峰值），并加 10% 内边距，得到能完整容纳曲线又不
- * 过度放大的方形范围。相比旧固定的 [-4,4]，可自动适配大半径花朵；对变量
- * 驱动的 θ 范围（如 theta / t）变化也会实时反映。
- *
- * 采样退化（空曲线 / 全 NaN）时回退到 [-4,4]。
+ * 过度放大的方形范围。采样退化（空曲线 / 全 NaN）时回退到 [-4,4]，
+ * 同时把失败原因带回，供面板显示。
  */
-function polarViewRange(spec: Curve2DSpec): [number, number] {
-  const samples = sampleCurve(spec, [-10, 10], 400);
+function polarViewInfo(spec: Curve2DSpec): { range: [number, number]; report: SampleReportData } {
+  const { points, report } = sampleCurveWithReport(spec, [-10, 10], 400);
   const radii: number[] = [];
-  for (const s of samples) {
+  for (const s of points) {
     if (Number.isFinite(s.x) && Number.isFinite(s.y)) {
       radii.push(Math.hypot(s.x, s.y));
     }
   }
-  if (radii.length === 0) return [-4, 4];
+  if (radii.length === 0) return { range: [-4, 4], report };
   radii.sort((a, b) => a - b);
   const r = radii[Math.min(radii.length - 1, Math.floor(radii.length * 0.98))] * 1.1;
-  return [-r, r];
+  return { range: [-r, r], report };
+}
+
+function polarViewRange(spec: Curve2DSpec): [number, number] {
+  return polarViewInfo(spec).range;
 }
 
 /**
@@ -128,25 +142,43 @@ function polarViewRange(spec: Curve2DSpec): [number, number] {
  * Returns the coordinated result including `outliers` (curve labels that
  * were clipped).
  */
+interface SmartYResult extends CoordinatedRangeResult {
+  reports: CurveReportItem[];
+}
+
 function deriveSmartY(
   plots: ReturnType<typeof useWorkbenchStore.getState>['plots'],
   xRange: [number, number],
   curveSpecs: Record<string, Curve2DSpec>,
-): CoordinatedRangeResult {
-  if (plots.length === 0) {
-    return { range: DEFAULT_Y, outliers: [] };
+): SmartYResult {
+  /**
+   * 只按**可见**曲线自适应 Y。两个理由：
+   *   1. 行为：用户隐藏一条大振幅曲线后，坐标轴应当立刻收紧到剩下的曲线；
+   *      原先隐藏曲线继续参与取值，表现为「我关掉了它，画面还是被它撑开」。
+   *   2. 成本：隐藏曲线每帧仍被采样一遍（300 点/条），而它的结果只用来
+   *      撑住一个没人看的范围。
+   *
+   * 同一次采样顺带产出「画不出来的原因」——不额外多算一遍曲线。
+   */
+  const visiblePlots = plots.filter((p) => p.visible !== false);
+  if (visiblePlots.length === 0) {
+    return { range: DEFAULT_Y, outliers: [], reports: [] };
   }
-  const sampled = plots.map((p) => {
+  const sampled = visiblePlots.map((p) => {
     const spec = curveSpecs[p.id] ?? defaultSpecForPlot(p);
-    const samples = sampleCurve(spec, xRange, 300);
-    return { samples, label: p.expression };
+    const { points, report } = sampleCurveWithReport(spec, xRange, 300);
+    return { samples: points, label: p.expression, plotId: p.id, report };
   });
-  return coordinatedYRange(sampled, {
+  const result = coordinatedYRange(sampled, {
     lowerQuantile: 0.05,
     upperQuantile: 0.95,
     includeZero: true,
     padding: 0.1,
   });
+  const reports = sampled
+    .filter((s) => s.report.failure)
+    .map((s) => ({ plotId: s.plotId, expression: s.label, report: s.report }));
+  return { ...result, reports };
 }
 
 /* =================================================================== */
@@ -261,10 +293,10 @@ export function Plot2DPanel() {
   // Sampled over `sampleX` (the current visible X range), so zooming X
   // re-derives Y and adapts to whatever is on screen instead of using the
   // stale curve-config xRange.
-  const smartY = useMemo<CoordinatedRangeResult>(() => {
+  const smartY = useMemo<SmartYResult>(() => {
     void scopeVersion;
     if (plots.length === 0) {
-      return { range: DEFAULT_Y, outliers: [] };
+      return { range: DEFAULT_Y, outliers: [], reports: [] };
     }
     const hasPolar = plots.some((p) => curveSpecs[p.id]?.mode === 'polar');
     if (hasPolar) {
@@ -272,14 +304,18 @@ export function Plot2DPanel() {
       // 相比固定 [-4,4]，能自动容纳大半径花朵（如曼陀罗 A+B 叠加可达 ~5），
       // 且对 θ 范围（如变量 theta / t）变化实时重算，不再截断曲线。
       let r = 4;
+      const reports: CurveReportItem[] = [];
       for (const p of plots) {
         const spec = curveSpecs[p.id];
         if (spec?.mode === 'polar') {
-          const [lo, hi] = polarViewRange(spec);
-          r = Math.max(r, hi);
+          const info = polarViewInfo(spec);
+          r = Math.max(r, info.range[1]);
+          if (info.report.failure) {
+            reports.push({ plotId: p.id, expression: p.expression, report: info.report });
+          }
         }
       }
-      return { range: [-r, r], outliers: [] };
+      return { range: [-r, r], outliers: [], reports };
     }
     return deriveSmartY(plots, sampleX, curveSpecs);
   }, [plots, scopeVersion, curveSpecs, sampleX]);
@@ -401,13 +437,26 @@ export function Plot2DPanel() {
   /* ----------------------- Export dialog ---------------------------- */
   const [exportOpen, setExportOpen] = useState(false);
 
+  /* ----------------------- Image-to-function dialog ----------------- */
+  const [imgFuncOpen, setImgFuncOpen] = useState(false);
+
+  // 首次引导的「图像转函数」示例卡通过轻量自定义事件直达本对话框
+  //（Plot2DPanel 挂载于预览标签内，引导层无法直接持有它的状态）。
+  useEffect(() => {
+    const open = () => setImgFuncOpen(true);
+    window.addEventListener('omnimath:image-to-function', open);
+    return () => window.removeEventListener('omnimath:image-to-function', open);
+  }, []);
+
   /* ----------------------- Export handlers -------------------------- */
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
 
   // CSV 导出用的曲线数据：对每条可见曲线按当前 X 视窗采样。
+  // 只在导出对话框真的打开时算 —— 它每条曲线要 800 个点，而结果只有点「导出
+  // CSV」时才用得到；放在作用域里会让每次参数变更都白采一遍。
   const exportSeries = useMemo(() => {
     void scopeVersion;
-    if (plots.length === 0) return [];
+    if (!exportOpen || plots.length === 0) return [];
     return plots
       .filter((p) => p.visible)
       .map((p) => {
@@ -419,7 +468,7 @@ export function Plot2DPanel() {
           y: samples.map((s) => s.y),
         };
       });
-  }, [plots, curveSpecs, effectiveX, scopeVersion]);
+  }, [exportOpen, plots, curveSpecs, effectiveX, scopeVersion]);
 
   const handleExportPNG = useCallback(() => {
     // 打开导出对话框（统一走 Tauri 原生保存对话框 + DPI 选项）
@@ -499,6 +548,7 @@ export function Plot2DPanel() {
         onRemovePlot={removePlot}
         onExportPNG={handleExportPNG}
         onCopyLatex={handleCopyLatex}
+        onImageToFunction={() => setImgFuncOpen(true)}
         onExpand={() => setExpandOpen(true)}
         showLegend={showLegend}
         onToggleLegend={() => setShowLegend((v) => !v)}
@@ -526,6 +576,7 @@ export function Plot2DPanel() {
         showMarkers={showMarkers}
         onShowMarkersChange={setShowMarkers}
       />
+      {smartY.reports.length > 0 && <CurveReportBar reports={smartY.reports} />}
       <div ref={canvasWrapperRef} className="plot-canvas-wrapper relative min-h-[240px] flex-1">
         {compareMode === 'facet' && plots.length > 1 ? (
           <FacetGrid
@@ -558,6 +609,8 @@ export function Plot2DPanel() {
       </div>
       <PlotExpandDialog open={expandOpen} onClose={() => setExpandOpen(false)} curveSpecs={curveSpecs} />
 
+      <ImageToFunctionDialog open={imgFuncOpen} onOpenChange={setImgFuncOpen} />
+
       <ExportDialog
         open={exportOpen}
         onOpenChange={setExportOpen}
@@ -567,6 +620,74 @@ export function Plot2DPanel() {
         description="选择格式与分辨率后导出 PNG / SVG / CSV"
         seriesData={exportSeries}
       />
+    </div>
+  );
+}
+
+/* ----------------------- Unplottable curves -------------------- */
+
+type TFunc = ReturnType<typeof useT>;
+
+/** 把结构化失败原因翻译成一句人话。 */
+function describeReport(report: SampleReportData, t: TFunc): string {
+  const failure = report.failure;
+  if (!failure) return '';
+  switch (failure.code) {
+    case 'invalidRange':
+      return t('plot2dErrInvalidRange');
+    case 'compileFailed':
+      return tf('plot2dErrCompileFailed', { detail: failure.detail ?? '' });
+    case 'noRealValues':
+      return t('plot2dErrNoRealValues');
+    case 'tooFewFinite':
+      return tf('plot2dErrTooFewFinite', { detail: failure.detail ?? '' });
+    default:
+      return '';
+  }
+}
+
+/**
+ * 「这条曲线画不出来」的说明条。
+ *
+ * 之前这种曲线会被 `Plot2DCanvas` 里的 `continue` 静默跳过，用户只看到
+ * 一张空白画布 —— 现在把表达式和具体原因（解析失败 / 无实数值 / 范围非法）
+ * 显示在画布上方，并给出下一步提示。
+ */
+function CurveReportBar({ reports }: { reports: CurveReportItem[] }) {
+  const t = useT();
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? reports : reports.slice(0, 2);
+
+  return (
+    <div className="shrink-0 border-b border-rose-500/40 bg-rose-500/10 px-3 py-1.5">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center gap-1.5 text-left text-[11px] font-medium text-rose-500"
+        aria-expanded={expanded}
+      >
+        <AlertTriangle className="h-3 w-3 shrink-0" />
+        <span>{tf('plot2dCurvesFailed', { n: reports.length })}</span>
+        <span className="ml-auto text-[10px] font-normal text-muted-foreground">
+          {expanded ? '−' : '+'}
+        </span>
+      </button>
+      <div className="mt-1 flex flex-col gap-1">
+        {shown.map((r) => (
+          <div key={r.plotId} className="min-w-0">
+            <div className="truncate font-mono text-[10px] text-rose-600 dark:text-rose-400">
+              {r.expression}
+            </div>
+            <div className="break-words text-[10px] text-foreground/70">
+              {describeReport(r.report, t)}
+            </div>
+          </div>
+        ))}
+        {!expanded && reports.length > 2 && (
+          <div className="text-[10px] text-muted-foreground">+{reports.length - 2}</div>
+        )}
+      </div>
+      <p className="mt-1 text-[10px] text-muted-foreground">{t('plot2dCannotPlotHint')}</p>
     </div>
   );
 }

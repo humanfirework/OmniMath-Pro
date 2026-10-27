@@ -21,6 +21,7 @@ import {
   X,
   Download,
   Copy,
+  ImagePlus,
   Radar,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -47,6 +48,8 @@ export interface PlotToolbarProps {
   onRemovePlot: (id: string) => void;
   onExportPNG: () => void;
   onCopyLatex: () => void;
+  /** 打开「图片转函数」对话框（视觉反求一等入口）。 */
+  onImageToFunction?: () => void;
   onExpand?: () => void;
   /** Task 8.E: 当前是否显示画布内图例，用于 Eye/EyeOff 按钮高亮与图标。 */
   showLegend?: boolean;
@@ -73,6 +76,7 @@ export function PlotToolbar({
   onRemovePlot,
   onExportPNG,
   onCopyLatex,
+  onImageToFunction,
   onExpand,
   showLegend = true,
   onToggleLegend,
@@ -253,6 +257,22 @@ export function PlotToolbar({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">放大查看（弹出大图面板）</TooltipContent>
+              </Tooltip>
+            )}
+            {onImageToFunction && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+                    onClick={onImageToFunction}
+                  >
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    <span className="hidden text-xs sm:inline">函数拟合</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">从图片或数据反求函数表达式（拟合实验室）</TooltipContent>
               </Tooltip>
             )}
             <Tooltip>

@@ -140,23 +140,29 @@ let poseLandmarker: any = null;
 let poseLandmarkerPromise: Promise<unknown> | null = null;
 
 /** 模型 URL（MediaPipe 官方 pose_landmarker_full，float16）。 */
-const POSE_MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+/**
+ * 姿态模型与 wasm 一律走**本地路径**（随应用打包）。
+ *
+ * 生成方式：`node scripts/fetch-vision-assets.mjs`（产物落在 `public/` 下）。
+ * 缺失时本模块会抛错并指名这个脚本 —— **不会退回 CDN**：wasm 同样是可执行代码，
+ * 从远端拉它等于把「谁能在这台机器上执行代码」交给 CDN / DNS / 上游包，
+ * 而本应用带文件写权限。
+ */
+const POSE_MODEL_URL = '/mediapipe-models/pose_landmarker_full.task';
 
-/** tasks-vision wasm 路径（jsdelivr CDN）。 */
-const TASKS_VISION_WASM_URL =
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+/** tasks-vision wasm 目录（本地）。 */
+const TASKS_VISION_WASM_URL = '/mediapipe-wasm';
 
 /**
  * 加载并初始化 PoseLandmarker（按需，缓存单例）。
  *
- * 加载策略：
- *   1. `dynamic import('@mediapipe/tasks-vision')`：尝试解析本地包；
- *      若未安装则失败。
- *   2. 失败时回退到 `import(/* webpackIgnore *\/ 'https://cdn...')`
- *      从 CDN 加载 ESM bundle。
+ * **只允许从本地包加载。** 此前这里有一条「本地 import 失败 → 改从
+ * `https://cdn.jsdelivr.net/...` import ESM」的兜底：那是一个**桌面应用从远端
+ * 拉取可执行代码**的路径 —— 本应用带文件写权限（见 src-tauri/capabilities），
+ * CDN、DNS 或上游包任一被污染，执行的就是别人的代码。离线时它也必然失败，
+ * 属于「安全上危险、体验上又不能用的兜底」，两者皆亏。
  *
- * 加载失败抛错，调用方负责降级。
+ * wasm 与模型仍在远端（见 §24 的体积决策），但**代码**不再来自远端。
  */
 export async function getPoseLandmarker(): Promise<unknown> {
   if (poseLandmarker) return poseLandmarker;
@@ -164,23 +170,14 @@ export async function getPoseLandmarker(): Promise<unknown> {
 
   poseLandmarkerPromise = (async () => {
     let vision: any;
-    // 尝试 1：本地包（@mediapipe/tasks-vision）
     try {
-      vision = await import(/* webpackIgnore: true */ '@mediapipe/tasks-vision');
-    } catch {
-      // 尝试 2：CDN ESM
-      try {
-        // CDN URL import — no type declarations; resolves at runtime.
-        // 用变量绕过 TS 的静态模块解析（字面量 URL 会触发 TS2307）。
-        const cdnUrl = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-        vision = await import(/* webpackIgnore: true */ cdnUrl);
-      } catch (e) {
-        poseLandmarkerPromise = null;
-        throw new Error(
-          `Failed to load @mediapipe/tasks-vision: ${(e as Error).message}. ` +
-            'Install the package or check network access to the CDN.',
-        );
-      }
+      vision = await import('@mediapipe/tasks-vision');
+    } catch (e) {
+      poseLandmarkerPromise = null;
+      throw new Error(
+        `无法加载 @mediapipe/tasks-vision：${(e as Error).message}。` +
+          '该包必须是随应用打包的依赖；本应用不会从 CDN 拉取可执行代码。',
+      );
     }
 
     const { FilesetResolver, PoseLandmarker } = vision;
@@ -189,7 +186,16 @@ export async function getPoseLandmarker(): Promise<unknown> {
       throw new Error('@mediapipe/tasks-vision missing FilesetResolver/PoseLandmarker exports');
     }
 
-    const fileset = await FilesetResolver.forVisionTasks(TASKS_VISION_WASM_URL);
+    let fileset: unknown;
+    try {
+      fileset = await FilesetResolver.forVisionTasks(TASKS_VISION_WASM_URL);
+    } catch (e) {
+      poseLandmarkerPromise = null;
+      throw new Error(
+        `加载本地 MediaPipe wasm 失败：${(e as Error).message}。` +
+          '请先执行 `node scripts/fetch-vision-assets.mjs` 把 wasm 取到 public/ 下。',
+      );
+    }
     poseLandmarker = await PoseLandmarker.createFromOptions(fileset, {
       baseOptions: {
         modelAssetPath: POSE_MODEL_URL,

@@ -265,3 +265,86 @@ export function residualNorm(A: unknown, x: number[], b: unknown): number {
     : [Number(bArrRaw) || 0];
   return vecNorm(matVec(Am, x).map((v, i) => v - (bv[i] ?? 0)));
 }
+
+/* ------------------------------------------------------------------ *
+ * 基础矩阵构造 / 变换 —— 单一真源
+ *
+ * 这些原先在 LinearAlgebraPanel.tsx 与 LinearAlgebraWorkbench.tsx 里各存
+ * 一份逐字副本（zeros / transpose / cloneMatrix / cleanMatrix / randomMatrix），
+ * 与本文件头部声明的职责「统一实现，供蓝图层、线性代数面板、求解器共用」相悖。
+ * 现集中于此，两份 UI 副本改为 import。
+ * ------------------------------------------------------------------ */
+
+/** rows×cols 全零矩阵。 */
+export function zeros(rows: number, cols: number): Matrix {
+  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
+}
+
+/** n 阶单位矩阵。 */
+export function identityMatrix(n: number): Matrix {
+  return Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+  );
+}
+
+/** 转置（空矩阵原样返回空）。 */
+export function transpose(m: Matrix): Matrix {
+  if (m.length === 0) return [];
+  const rows = m.length;
+  const cols = m[0].length;
+  const out: Matrix = Array.from({ length: cols }, () => Array(rows).fill(0));
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) out[j][i] = m[i][j];
+  }
+  return out;
+}
+
+/** 深拷贝一层（行数组各自独立）。 */
+export function cloneMatrix(m: Matrix): Matrix {
+  return m.map((row) => [...row]);
+}
+
+/**
+ * 抹掉浮点噪声：整数附近的值归整，其余保留 10 位有效数字。
+ * 目的不是提高精度，而是避免把 1.0000000000000002 这类表示误差呈现给用户。
+ */
+export function cleanMatrix(m: Matrix): Matrix {
+  return m.map((row) =>
+    row.map((v) => {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return v;
+      const rounded = Math.round(v);
+      if (Math.abs(v - rounded) < 1e-10) return rounded;
+      return parseFloat(v.toPrecision(10));
+    }),
+  );
+}
+
+/**
+ * 随机整数矩阵（[-9, 9]）。
+ *
+ * `rng` 可注入：默认 `Math.random` 保持交互按钮的原有行为，
+ * 但测试与"可复现工作流"可传入确定性发生器（对齐 §6.2 提出的
+ * 随机数可复现性缺口）。
+ */
+export function randomMatrix(
+  rows: number,
+  cols: number,
+  rng: () => number = Math.random,
+): Matrix {
+  return Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => Math.floor(rng() * 19) - 9),
+  );
+}
+
+/** 对称性判定（按 tol）。 */
+export function isSymmetric(m: Matrix, tol = 1e-9): boolean {
+  if (m.length === 0) return true;
+  const n = m[0].length;
+  if (m.length !== n) return false;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (Math.abs(m[i][j] - m[j][i]) > tol) return false;
+    }
+  }
+  return true;
+}

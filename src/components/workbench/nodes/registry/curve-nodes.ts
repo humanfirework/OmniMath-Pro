@@ -68,6 +68,9 @@ export const curveNodes = {
     ],
     outputs: [{ id: 'curve', labelKey: 'npPortCurve', type: 'curve' }],
     defaultConfig: { samples: 100 },
+    configSchema: [
+      { key: 'samples', label: '采样点数', type: 'number', min: 2, max: 20000, step: 10, default: 100 },
+    ],
     execute: (inputs, config) => {
       const xExpr = String(inputs.xExpr ?? 't');
       const yExpr = String(inputs.yExpr ?? 't');
@@ -104,6 +107,9 @@ export const curveNodes = {
     inputs: [{ id: 'curve', labelKey: 'npPortCurve', type: 'curve' }],
     outputs: [{ id: 'curve', labelKey: 'npPortCurve', type: 'curve' }],
     defaultConfig: { samples: 100 },
+    configSchema: [
+      { key: 'samples', label: '采样点数', type: 'number', min: 2, max: 20000, step: 10, default: 100 },
+    ],
     execute: (inputs, config) => {
       const curve = toCurve(inputs.curve);
       const pts = curve.points;
@@ -149,6 +155,17 @@ export const curveNodes = {
     inputs: [{ id: 'curve', labelKey: 'npPortCurve', type: 'curve' }],
     outputs: [{ id: 'curve', labelKey: 'npPortCurve', type: 'curve' }],
     defaultConfig: { dx: 0, dy: 0, scale: 1, rotation: 0 },
+    /**
+     * `rotation` 走的是**弧度**（execute 里直接进 cos/sin）。
+     * label 必须写明单位：默认值 0 让人以为可以填 90，填进去得到的是 90 弧度 ——
+     * 数值没坏、结果全错，是科研软件里最难发现的一类错。
+     */
+    configSchema: [
+      { key: 'dx', label: '平移 dx', type: 'number', min: -1e6, max: 1e6, step: 0.1, default: 0 },
+      { key: 'dy', label: '平移 dy', type: 'number', min: -1e6, max: 1e6, step: 0.1, default: 0 },
+      { key: 'scale', label: '缩放（1 为不变）', type: 'number', min: -1e3, max: 1e3, step: 0.1, default: 1 },
+      { key: 'rotation', label: '旋转（弧度，π≈3.1416）', type: 'number', min: -100, max: 100, step: 0.05, default: 0 },
+    ],
     execute: (inputs, config) => {
       const curve = toCurve(inputs.curve);
       const dx = Number(config.dx ?? 0);
@@ -186,6 +203,10 @@ export const curveNodes = {
       const b = toCurve(inputs.b);
       return { curves: [a, b] };
     },
+    toScript: (c) =>
+      c.wired('a') && c.wired('b')
+        ? `${c.out('curves')} = [${c.in.a}, ${c.in.b}]`
+        : null,
   },
 
   'curve-length': {

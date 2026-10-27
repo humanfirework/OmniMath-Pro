@@ -6,7 +6,7 @@
  * 避免在非仿真计算路径下报错。
  */
 
-import type { NodeTypeDef } from '../pipelineEngine';
+import type { NodeConfigField, NodeTypeDef } from '../pipelineEngine';
 import { transferAnalysis } from '@/lib/control/transferFunction';
 
 function placeholderExecute(): Record<string, unknown> {
@@ -255,3 +255,79 @@ export const simulationNodes = {
     }),
   },
 } satisfies Record<string, NodeTypeDef>;
+
+/* ------------------------------------------------------------------ *
+ * 仿真块参数面板（configSchema）
+ *
+ * 这 12 个块的 config 此前**只能靠 defaultConfig 里的默认值**：注册表没写
+ * configSchema，配置面板因此不显示任何可调项 —— 用户搭好闭环却改不了增益、
+ * 时间常数、幅值。`NodePipeline` 已有 schema 自动渲染器（SchemaConfig），
+ * 所以补 schema 即得 UI，无需为每个节点手写 case。
+ *
+ * 数值字段一律给出 min/max/step：number 类型渲染为滑块，缺省区间是 0..1，
+ * 不显式给范围会把 amplitude / timeConstant 这类参数压成"只能在 0~1 之间动"。
+ * ------------------------------------------------------------------ */
+const SIM_CONFIG_SCHEMAS: Record<string, NodeConfigField[]> = {
+  'sim-constant': [
+    { key: 'value', label: '常数值 Value', type: 'number', min: -1000, max: 1000, step: 0.1, default: 1 },
+  ],
+  'sim-sine': [
+    { key: 'amplitude', label: '幅值 Amplitude', type: 'number', min: 0, max: 100, step: 0.1, default: 1 },
+    { key: 'frequency', label: '频率 Frequency (Hz)', type: 'number', min: 0.001, max: 100, step: 0.001, default: 0.2 },
+    { key: 'phase', label: '相位 Phase (rad)', type: 'number', min: -6.283, max: 6.283, step: 0.01, default: 0 },
+    { key: 'bias', label: '偏置 Bias', type: 'number', min: -100, max: 100, step: 0.1, default: 0 },
+  ],
+  'sim-step': [
+    { key: 'stepTime', label: '跳变时刻 t₀ (s)', type: 'number', min: 0, max: 1000, step: 0.1, default: 1 },
+    { key: 'initialValue', label: '跳变前初值 Initial', type: 'number', min: -1000, max: 1000, step: 0.1, default: 0 },
+    { key: 'finalValue', label: '跳变后终值 Final', type: 'number', min: -1000, max: 1000, step: 0.1, default: 1 },
+  ],
+  'sim-ramp': [
+    { key: 'slope', label: '斜率 Slope', type: 'number', min: -100, max: 100, step: 0.1, default: 1 },
+    { key: 'offset', label: '偏移 Offset', type: 'number', min: -1000, max: 1000, step: 0.1, default: 0 },
+    { key: 'startTime', label: '起始时刻 (s)', type: 'number', min: 0, max: 1000, step: 0.1, default: 0 },
+  ],
+  'sim-pulse': [
+    { key: 'amplitude', label: '幅值 Amplitude', type: 'number', min: -1000, max: 1000, step: 0.1, default: 1 },
+    { key: 'period', label: '周期 Period (s)', type: 'number', min: 0.001, max: 1000, step: 0.01, default: 2 },
+    { key: 'pulseWidth', label: '脉冲宽度 (s)', type: 'number', min: 0, max: 1000, step: 0.01, default: 1 },
+    { key: 'phaseDelay', label: '起始延迟 (s)', type: 'number', min: 0, max: 1000, step: 0.01, default: 0 },
+  ],
+  'sim-noise': [
+    { key: 'min', label: '下界 Min', type: 'number', min: -1000, max: 1000, step: 0.1, default: -1 },
+    { key: 'max', label: '上界 Max', type: 'number', min: -1000, max: 1000, step: 0.1, default: 1 },
+  ],
+  'sim-sum': [
+    { key: 'signs', label: '符号串 Signs（如 "+-+"）', type: 'text', default: '++', placeholder: '每个输入一个符号 +/-' },
+  ],
+  'sim-gain': [
+    { key: 'gain', label: '增益 K', type: 'number', min: -1000, max: 1000, step: 0.01, default: 1 },
+  ],
+  'sim-saturation': [
+    { key: 'lowerLimit', label: '下限 Lower', type: 'number', min: -1000, max: 1000, step: 0.1, default: -1 },
+    { key: 'upperLimit', label: '上限 Upper', type: 'number', min: -1000, max: 1000, step: 0.1, default: 1 },
+  ],
+  'sim-first-order': [
+    { key: 'timeConstant', label: '时间常数 τ (s)', type: 'number', min: 0.0001, max: 1000, step: 0.0001, default: 1 },
+    { key: 'initialOutput', label: '初始输出 y₀', type: 'number', min: -1000, max: 1000, step: 0.1, default: 0 },
+  ],
+  'sim-integrator': [
+    { key: 'initialCondition', label: '初始条件 y₀', type: 'number', min: -1000, max: 1000, step: 0.1, default: 0 },
+  ],
+  'sim-derivative': [
+    { key: 'initialCondition', label: '初始状态 d₀', type: 'number', min: -1000, max: 1000, step: 0.1, default: 0 },
+  ],
+  'sim-delay': [
+    { key: 'initialOutput', label: '初始输出 y₀', type: 'number', min: -1000, max: 1000, step: 0.1, default: 0 },
+  ],
+};
+
+/**
+ * 挂到各节点定义上。`simulationNodes` 用了 `satisfies`（保留字面量键类型），
+ * 故此处需一次受控的窄化 cast；键名拼错不会静默生效 —— 下面的断言测试会覆盖。
+ */
+const simDefsMutable = simulationNodes as unknown as Record<string, { configSchema?: NodeConfigField[] }>;
+for (const [type, fields] of Object.entries(SIM_CONFIG_SCHEMAS)) {
+  const def = simDefsMutable[type];
+  if (def) def.configSchema = fields;
+}

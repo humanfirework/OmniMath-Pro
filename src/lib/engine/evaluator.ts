@@ -41,6 +41,69 @@ import {
   resultToLatex,
   formatNumber,
 } from './latex';
+/**
+ * 极限只允许有一套算法。同步入口（状态栏快速计算、全局计算条）原先自带一份
+ * `[1e-3,1e-5,1e-7,1e-9]` 四点平均的实现，与异步入口（编辑器）用的外推法**结论不同**：
+ * `limit(x*ln(x), x, 0)` 在编辑器里得到 ≈0（单侧、带误差界），在快速计算条里却
+ * 得到「不存在」。同一输入在两个面板给不同答案，是专业软件最伤信任的一类 bug。
+ */
+import {
+  adaptiveGaussLegendre,
+  extrapolatedLimit,
+  roundToSignificantDigits,
+} from './numericAnalysis';
+import { numericDerivative } from './oracle';
+import { provenanceFromSymbolic } from './provenance';
+import type { SymbolicResult } from './symbolic';
+
+/**
+ * 求导结果必须与**用户实际求值语义**下的数值导数复核。
+ *
+ * 动机是实测抓到的一条静默错误答案：共享实例把 `log` 覆盖成 10 底
+ * （`log(100) = 2`），而 mathjs 的符号求导按自然对数计算。于是
+ *   `diff(log(x)/x, x)` → `(1 − ln(x)) / x²`
+ * 与该表达式在**本软件自身求值语义**下的导数相差整整 `ln(10) = 2.302585093`
+ * （在 x=2 与 x=1.7 两个点上实测比值都精确等于 ln10）。以前它毫无提示地返回。
+ *
+ * 这里不判定「log 该是几底」—— 那是产品语义决策，会改动用户已有脚本的含义。
+ * 这里只保证一件事：**不会把未经复核的符号结果当成既定事实输出**。
+ * 复核口径用共享实例（即用户在控制台/绘图里看到的语义），而不是 CAS 实例，
+ * 因为要防的正是两者之间的漂移。
+ */
+function checkDerivativeAgainstNumeric(
+  expr: string,
+  derivativeExpr: string,
+  varName: string,
+): { ok: boolean; mismatch?: string; checked: number } {
+  const scope0 = getScope();
+  const evalOne = (src: string, x0: number): number | null => {
+    try {
+      const v = math.evaluate(src, { ...scope0, [varName]: x0 });
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    } catch {
+      return null;
+    }
+  };
+  let checked = 0;
+  for (const x0 of [0.7, 1.3, 2.1]) {
+    const f = (x: number) => evalOne(expr, x) ?? NaN;
+    const d = numericDerivative(f, x0);
+    if (d.value === null) continue;
+    const sym = evalOne(derivativeExpr, x0);
+    if (sym === null) continue;
+    checked++;
+    const tolAtPoint = 1e-4 * Math.max(1e-6, Math.abs(d.value)) + d.errorBound;
+    if (Math.abs(sym - d.value) > tolAtPoint) {
+      return {
+        ok: false,
+        checked,
+        mismatch:
+          `x = ${x0}：符号结果 ${sym.toPrecision(6)}，数值导数 ${d.value.toPrecision(6)}`,
+      };
+    }
+  }
+  return { ok: true, checked };
+}
 
 /* ================================================================== *
  * mathjs instance + user scope — shared across the whole app
@@ -621,11 +684,31 @@ function handleDerivative(normalized: string, mode: InputMode): EvalResult {
       varName,
       inputToLatex(expr, mode),
     );
+
+    const check = checkDerivativeAgainstNumeric(expr, resultString, varName);
+    if (!check.ok) {
+      // **不静默返回**：仍然给出符号结果（它往往在 CAS 语义下是对的），
+      // 但明确告知与本机求值语义下的数值导数不符，并给出实测对照。
+      return ok({
+        result: `⚠ 求导结果未通过数值复核：d/d${varName} [${expr}] = ${resultString}`,
+        latex: resultLatex,
+        type: 'symbolic',
+        hint: `符号结果与本软件的数值求值语义不一致（${check.mismatch}）。若表达式含 log：本软件把 log 当作以 10 为底，而符号求导按自然对数，二者相差 ln(10) 倍；请改用 ln 或 log10 明确底数。`,
+        steps: [
+          ...steps,
+          `\\text{⚠ 数值复核未通过：}${check.mismatch}`,
+          '\\text{原因候选：函数名在不同实例里的语义不同（如 log 的底数约定）}',
+        ],
+      });
+    }
+
     return ok({
       result: `d/d${varName} [${expr}] = ${resultString}`,
       latex: resultLatex,
       type: 'symbolic',
-      steps,
+      steps: check.checked > 0
+        ? [...steps, `\\text{数值复核：在 } ${check.checked} \\text{ 个点上与本软件求值语义一致}`]
+        : steps,
     });
   } catch (err) {
     return fail(`derivative() failed: ${(err as Error).message}`);
@@ -669,29 +752,70 @@ function handleIntegrate(normalized: string, mode: InputMode): EvalResult {
         return NaN;
       }
     };
-    const n = 1000; // must be even
-    const h = (b - a) / n;
-    let sum = f(a) + f(b);
-    for (let i = 1; i < n; i++) {
-      const x = a + i * h;
-      const fx = f(x);
-      sum += (i % 2 === 0 ? 2 : 4) * fx;
-    }
-    const result = (h / 3) * sum;
+    /**
+     * 定积分只允许有一套算法。这里原先自带一份**固定 n=1000 的 Simpson**：
+     * 无误差界、无自适应、无跨法则校验，却在默认的 4 参数写法上生效
+     * （`integrate(exp(-x^2), x, 0, 1)` 就走这条），而带 'symbolic' 标记的
+     * 5 参数写法反而走 §8 那套自适应 GL + 复核。同一动词两条路径质量不同，
+     * 且较差的那条是用户默认会用的 —— 与 §22.1 的 limit 是同一个形状。
+     */
+    const q = adaptiveGaussLegendre(f, a, b);
     const latex = `\\int_{${formatNumber(a)}}^{${formatNumber(b)}} ${inputToLatex(
       expr,
       mode
-    )} \\, d${varName} = ${formatNumber(result)}`;
-    const steps = [
-      `\\int_{${formatNumber(a)}}^{${formatNumber(b)}} ${inputToLatex(expr, mode)} \\, d${varName}`,
-      `\\text{Simpson's rule, } n = ${n}`,
-      `\\approx ${formatNumber(result)}`,
-    ];
+    )} \\, d${varName}${q.value === null ? ' \\text{ 未算出}' : ` \\approx ${formatNumber(q.value)}`}`;
+
+    // 求积拒绝给值（规则自校验不过 / 发散 / 不可求值）：如实报「未算出」，
+    // 不硬凑一个数 —— 这正是徽章存在的意义。
+    if (q.value === null) {
+      return ok({
+        result: `∫ from ${a} to ${b} of ${expr} d${varName} 未能求值：${q.reason ?? '未知原因'}`,
+        latex,
+        type: 'symbolic',
+        provenance: {
+          status: 'UNEVALUATED',
+          significantDigits: 0,
+          method: q.method,
+          messageCode: 'OMNI-DEFINT-UNEVALUATED',
+          conditions: [q.reason ?? '自适应求积未能给出数值'],
+        },
+        steps: [
+          `\\int_{${formatNumber(a)}}^{${formatNumber(b)}} ${inputToLatex(expr, mode)} \\, d${varName}`,
+          `\\text{未算出：}${q.reason ?? '求积失败'}`,
+        ],
+      });
+    }
+
+    const boundNote = Number.isFinite(q.errorBound)
+      ? `±${q.errorBound.toExponential(2)}，可信 ${q.significantDigits} 位`
+      : '误差界不可得';
     return ok({
-      result: `∫ from ${a} to ${b} of ${expr} d${varName} ≈ ${formatNumber(result)}`,
+      result: `∫ from ${a} to ${b} of ${expr} d${varName} ≈ ${formatNumber(q.value)}（${boundNote}）`,
       latex,
       type: 'symbolic',
-      steps,
+      provenance: {
+        status: 'NUMERIC',
+        errorBound: Number.isFinite(q.errorBound) ? q.errorBound : undefined,
+        significantDigits: q.significantDigits,
+        indistinguishableFromZero: q.indistinguishableFromZero,
+        method: q.method,
+        messageCode: q.converged
+          ? undefined
+          : q.reason
+            ? 'OMNI-DEFINT-NOTCONVERGED'
+            : undefined,
+        conditions: q.converged
+          ? undefined
+          : [q.reason ?? '自适应求积未在预算内收敛，数值仅供参考'],
+      },
+      steps: [
+        `\\int_{${formatNumber(a)}}^{${formatNumber(b)}} ${inputToLatex(expr, mode)} \\, d${varName}`,
+        `\\text{方法：自适应 Gauss–Legendre（节点/权重由母程序导出并自检）}`,
+        `\\text{子区间 } ${q.panels} \\text{ 个，其中 } ${q.badPanels} \\text{ 个需细分}`,
+        `\\text{误差界 } ${boundNote}`,
+        `\\approx ${formatNumber(q.value)}`,
+        ...(!q.converged ? [`\\text{注：}${q.reason ?? '未达请求精度'}`] : []),
+      ],
     });
   } catch (err) {
     return fail(`integrate() failed: ${(err as Error).message}`);
@@ -722,57 +846,72 @@ function handleLimit(normalized: string, mode: InputMode): EvalResult {
         return NaN;
       }
     };
-    const epsilons = [1e-3, 1e-5, 1e-7, 1e-9];
-    const leftVals = epsilons.map((e) => f(point - e));
-    const rightVals = epsilons.map((e) => f(point + e));
-    const leftAvg = leftVals.filter(Number.isFinite).at(-1);
-    const rightAvg = rightVals.filter(Number.isFinite).at(-1);
+    /**
+     * 与编辑器入口共用同一套外推极限（几何步长 + Aitken + 最优截断 + 左右一致性
+     * + 幅值趋势判发散）。不再在这里做任何形式的「取最细样本平均」。
+     */
+    const r = extrapolatedLimit(f, point);
+    const limLatex = `\\lim_{${varName} \\to ${formatNumber(point)}} ${inputToLatex(expr, mode)}`;
 
-    let result: number | null;
-    let description: string;
-    if (leftAvg === undefined || rightAvg === undefined) {
-      // Try direct evaluation (e.g. removable discontinuity).
-      const direct = f(point);
-      if (Number.isFinite(direct)) {
-        result = direct;
-        description = `Limit as ${varName} → ${formatNumber(point)} = ${formatNumber(result)} (direct)`;
-      } else {
-        return ok({
-          result: `Limit does not exist (unbounded or undefined).`,
-          latex: `\\text{DNE}`,
-          type: 'symbolic',
-        });
-      }
-    } else if (Math.abs(leftAvg - rightAvg) < 1e-4) {
-      result = (leftAvg + rightAvg) / 2;
-      description = `Limit as ${varName} → ${formatNumber(point)} = ${formatNumber(result)}`;
-    } else {
+    if (r.value === null) {
+      const dne = r.exists === 'no';
       return ok({
-        result: `Limit does not exist (left ≈ ${formatNumber(leftAvg)}, right ≈ ${formatNumber(rightAvg)}).`,
-        latex: `\\lim_{${varName} \\to ${formatNumber(point)}} ${inputToLatex(
-          expr,
-          mode
-        )} \\text{ DNE}`,
+        result: dne
+          ? `Limit does not exist. ${r.reason ?? ''}`.trim()
+          : `Limit undetermined: ${r.reason ?? 'not enough evaluable sample points'}`,
+        latex: `${limLatex} \\text{ ${dne ? 'DNE' : 'undetermined'} }`,
         type: 'symbolic',
+        provenance: {
+          status: 'NUMERIC',
+          significantDigits: 0,
+          method: r.method,
+          messageCode: dne ? 'OMNI-LIMIT-DNE-SIDES' : 'OMNI-LIMIT-UNDECIDABLE',
+          conditions: [r.reason ?? '无法判定'],
+        },
         steps: [
-          `\\lim_{${varName} \\to ${formatNumber(point)}^-} = ${formatNumber(leftAvg)}`,
-          `\\lim_{${varName} \\to ${formatNumber(point)}^+} = ${formatNumber(rightAvg)}`,
-          `\\text{Left } \\neq \\text{ right, so DNE}`,
+          limLatex,
+          `\\text{结论：}${dne ? '\\text{不存在（DNE）}' : '\\text{无法判定}'}`,
+          `\\text{依据：}${r.reason ?? '采样点不足'}`,
+          `\\text{方法：}${r.method}`,
         ],
       });
     }
 
-    const latex = `\\lim_{${varName} \\to ${formatNumber(point)}} ${inputToLatex(
-      expr,
-      mode
-    )} = ${formatNumber(result!)}`;
+    const shown = roundToSignificantDigits(r.value, r.significantDigits);
+    const boundNote = Number.isFinite(r.errorBound)
+      ? `±${r.errorBound.toExponential(2)}，可信 ${r.significantDigits} 位`
+      : '误差界不可得';
     return ok({
-      result: description,
-      latex,
+      result: `${formatNumber(shown)}（数值外推 ${boundNote}${
+        r.exists === 'one-sided' ? '；仅单侧可求值' : ''
+      }）`,
+      latex: `${limLatex} \\approx ${formatNumber(shown)}`,
       type: 'symbolic',
+      provenance: {
+        status: 'NUMERIC',
+        errorBound: Number.isFinite(r.errorBound) ? r.errorBound : undefined,
+        significantDigits: r.significantDigits,
+        indistinguishableFromZero: r.indistinguishableFromZero,
+        method: r.method,
+        messageCode:
+          r.exists === 'one-sided'
+            ? 'OMNI-LIMIT-ONE-SIDED'
+            : r.converged
+              ? undefined
+              : 'OMNI-LIMIT-NOTCONVERGED',
+        conditions: r.exists === 'one-sided' ? [r.reason ?? '仅单侧可求值'] : undefined,
+      },
       steps: [
-        `\\lim_{${varName} \\to ${formatNumber(point)}} ${inputToLatex(expr, mode)}`,
-        `\\approx ${formatNumber(result!)}`,
+        limLatex,
+        `\\approx ${formatNumber(shown)}`,
+        `\\text{方法：}${r.method}`,
+        `\\text{误差界 } ${boundNote}`,
+        ...(r.exists === 'one-sided'
+          ? [`\\text{注意：}${r.reason ?? '仅单侧可求值，双侧极限按定义不成立'}`]
+          : []),
+        ...(!r.converged && r.exists !== 'one-sided'
+          ? [`\\text{注：}${r.reason ?? '未达到请求精度'}`]
+          : []),
       ],
     });
   } catch (err) {
@@ -978,6 +1117,15 @@ function ok(partial: Omit<EvalResult, 'success'>): EvalResult {
   return { success: true, ...partial };
 }
 
+/**
+ * 符号结果 → EvalResult 时**必须把可信度一起搬过来**。
+ * 放在一处，是为了让所有委托点用同一份映射逻辑；散在各处写就会有的带、有的不带
+ * （界面上表现为有的结果有徽章、有的没有，而那并不是引擎的差异）。
+ */
+function okFromSymbolic(partial: Omit<EvalResult, 'success'>, sym: SymbolicResult): EvalResult {
+  return ok({ ...partial, provenance: provenanceFromSymbolic(sym) });
+}
+
 function fail(error: string, hint?: string): EvalResult {
   return {
     success: false,
@@ -1158,17 +1306,19 @@ export async function evaluateExpressionAsync(
       const { symbolicIntegrate } = await import('./symbolic');
       const sym = await symbolicIntegrate(expr, varName);
       if (sym.success) {
-        return ok({
+        return okFromSymbolic({
           result: `∫ ${expr} d${varName} = ${sym.expression}`,
           latex: sym.latex,
           type: 'symbolic',
           steps: sym.steps,
-        });
+        }, sym);
       }
       return fail(sym.error || '符号积分失败');
     }
-    // 2-arg form with explicit 'symbolic' flag: integrate(expr, var, a, b, 'symbolic')
-    if (args && args.length === 5 && /['"]symbolic['"]/.test(args[4])) {
+    // Explicit 'symbolic' flag: integrate(expr, var, a, b, 'symbolic' | 'sym')
+    // 注释里承诺的是 `'sym'`，代码原先只认 `'symbolic'` —— 用户照文档写就会
+    // 静默落到数值路径（结果看起来完全正常，只是没有闭式）。两种都认。
+    if (args && args.length === 5 && /['"](?:symbolic|sym)['"]/.test(args[4])) {
       const expr = args[0];
       const varName = args[1].trim();
       const a = math.evaluate(args[2], getScope());
@@ -1179,12 +1329,12 @@ export async function evaluateExpressionAsync(
       const { symbolicDefiniteIntegral } = await import('./symbolic');
       const sym = await symbolicDefiniteIntegral(expr, varName, a, b);
       if (sym.success) {
-        return ok({
+        return okFromSymbolic({
           result: `∫ from ${a} to ${b} of ${expr} d${varName} = ${sym.expression}${sym.numerical !== undefined ? ` ≈ ${sym.numerical}` : ''}`,
           latex: sym.latex,
           type: 'symbolic',
           steps: sym.steps,
-        });
+        }, sym);
       }
       return fail(sym.error || '符号定积分失败');
     }
@@ -1212,12 +1362,12 @@ export async function evaluateExpressionAsync(
           })();
       const sym = await symbolicLimit(expr, varName, point);
       if (sym.success) {
-        return ok({
+        return okFromSymbolic({
           result: `lim ${varName}→${point} of ${expr} = ${sym.expression}${sym.numerical !== undefined ? ` (≈ ${sym.numerical})` : ''}`,
           latex: sym.latex,
           type: 'symbolic',
           steps: sym.steps,
-        });
+        }, sym);
       }
       // Fall back to the numeric path.
     }

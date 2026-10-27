@@ -109,6 +109,24 @@ export function lenientPreprocess(input: string, mode: InputMode = 'simple'): st
     s = s.replace(re, sentinel);
   }
 
+  /* 0.5 Protect string literals.
+        The implicit-multiply passes below know nothing about quoting, so
+        `integrate(x^2, x, 0, 1, 'symbolic')` came out as
+        `'s*y*m*b*o*l*i*c'` — which silently made the symbolic
+        definite-integral branch unreachable from the UI (a whole
+        verified code path that no input could select).
+
+        哨兵刻意**不含字母与数字**：早先用 `\u0002L0\u0002` 时，步骤 4 的
+        标识符隐式乘法会把 `L0` 拆成 `L*0`，于是还原匹配不上、字面量彻底丢失。
+        这里用 `\u0002` 的**连续长度**编码下标（1 个 → 第 0 条，2 个 → 第 1 条…），
+        控制字符既不是标识符也不是运算符，任何一步都不会改写它。 */
+  const literals: string[] = [];
+  s = s.replace(/'[^']*'|"[^"]*"/g, (m) => {
+    literals.push(m);
+    // `\u0002` 开头 + 每条一个 `\u0003`：即使两个字面量在源里紧挨着
+    // （`'a''b'`），也仍按 `\u0002` 边界可分。
+    return '\u0002' + '\u0003'.repeat(literals.length - 1);
+  });
   /* 1. Number (incl. scientific notation) followed by letter or `(`.
         `2x → 2*x`, `2sin(x) → 2*sin(x)`, `2(...) → 2*(...)`.
         The `(?:[eE][+-]?\d+)?` group greedily absorbs scientific
@@ -151,6 +169,10 @@ export function lenientPreprocess(input: string, mode: InputMode = 'simple'): st
   for (const [, sentinel, original] of VERB_GUARDS) {
     s = s.split(sentinel).join(original);
   }
+
+  /* 5.5 Restore the protected string literals (undo step 0.5).
+        形如 `\u0002\u0003*`，其中 `\u0003` 的个数就是下标。 */
+  s = s.replace(/\u0002\u0003*/g, (run) => literals[run.length - 1] ?? '');
 
   return s;
 }

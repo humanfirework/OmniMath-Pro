@@ -3,6 +3,7 @@ import {
   PALETTE_GROUPS,
   DEFAULT_EXPANDED_CATEGORIES,
   groupByCategory,
+  paletteNodeTypeSet,
 } from './paletteGroups';
 
 describe('paletteGroups — 右键菜单分类（vision/simulation/curve 清晰分组可见）', () => {
@@ -69,5 +70,41 @@ describe('paletteGroups — 右键菜单分类（vision/simulation/curve 清晰�
     for (const g of PALETTE_GROUPS) {
       expect(g.types.length).toBeGreaterThan(0);
     }
+  });
+
+  // ── 派生式面板的回归锁：注册即可达，且不得重复 ──────────────────────
+  // 旧实现手写 types 白名单，实际漂移成：matrix 整组缺失、statistics 只列 4/7、
+  // mapping 与 logic 各被书写两次。以下三条把这类漂移变成测试失败。
+  it('注册表里的每一个节点类型都能出现在面板中（注册即可达）', async () => {
+    const { NODE_TYPES } = await import('./registry');
+    const palette = paletteNodeTypeSet();
+    const missing = Object.keys(NODE_TYPES).filter((t) => !palette.has(t as never));
+    expect(missing).toEqual([]);
+  });
+
+  it('分类不重复，节点类型也不重复', () => {
+    const cats = PALETTE_GROUPS.map((g) => g.category);
+    expect(new Set(cats).size).toBe(cats.length);
+    const seen = new Set<string>();
+    for (const g of PALETTE_GROUPS) {
+      for (const t of g.types) {
+        expect(seen.has(t), `节点 ${t} 在面板中重复出现`).toBe(false);
+        seen.add(t);
+      }
+    }
+  });
+
+  it('matrix 与 statistics 的全部注册节点都可达（旧版曾整组漏掉 matrix）', async () => {
+    const { NODE_TYPES } = (await import('./registry')) as {
+      NODE_TYPES: Record<string, { category: string }>;
+    };
+    const map = groupByCategory();
+    const matrix = map.get('matrix') ?? [];
+    const stats = map.get('statistics') ?? [];
+    const registeredMatrix = Object.keys(NODE_TYPES).filter((t) => NODE_TYPES[t].category === 'matrix');
+    const registeredStats = Object.keys(NODE_TYPES).filter((t) => NODE_TYPES[t].category === 'statistics');
+    expect(matrix.length).toBe(registeredMatrix.length);
+    expect(stats.length).toBe(registeredStats.length);
+    expect(matrix.length).toBeGreaterThanOrEqual(5);
   });
 });

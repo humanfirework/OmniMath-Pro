@@ -5,7 +5,7 @@
  */
 
 import type { NodeTypeDef } from '../pipelineEngine';
-import { toNumber } from './helpers';
+import {toNumber, toNumberStrict} from './helpers';
 
 export const logicNodes = {
   switch: {
@@ -22,7 +22,7 @@ export const logicNodes = {
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'any' }],
     defaultConfig: {},
     execute: (inputs) => {
-      const cond = toNumber(inputs.condition);
+      const cond = toNumberStrict(inputs.condition, 'condition');
       // condition ≠ 0 → a，否则 b。
       return { result: cond !== 0 ? inputs.a : inputs.b };
     },
@@ -37,8 +37,11 @@ export const logicNodes = {
     inputs: [{ id: 'x', labelKey: 'npPortX', type: 'number' }],
     outputs: [{ id: 'result', labelKey: 'npPortResult', type: 'number' }],
     defaultConfig: { threshold: 0.5 },
+    configSchema: [
+      { key: 'threshold', label: '阈值（≥ 阈值为真）', type: 'number', min: -1e6, max: 1e6, step: 0.05, default: 0.5 },
+    ],
     execute: (inputs, config) => {
-      const x = toNumber(inputs.x);
+      const x = toNumberStrict(inputs.x, 'x');
       const threshold = Number(config.threshold ?? 0.5);
       return { result: x >= threshold ? 1 : 0 };
     },

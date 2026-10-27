@@ -58,7 +58,9 @@ function createRenderNode(
     displayMode: opts.displayMode,
     throwOnError: false,
     strict: false,
-    trust: true,
+    // trust:false —— latex 可能来自用户输入或 AI 输出；trust:true 会放行
+    // \\href{javascript:...} 等危险标记，渲染进 innerHTML 即脚本注入。
+    trust: false,
     macros: {
       '\\R': '\\mathbb{R}',
       '\\N': '\\mathbb{N}',

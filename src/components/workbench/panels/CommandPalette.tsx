@@ -32,7 +32,6 @@ import {
   BookOpen,
   Grid3x3,
   FunctionSquare,
-  Workflow,
   FileText,
   BarChart3,
   Box,
@@ -207,15 +206,6 @@ export function CommandPalette() {
           >
             <Code2 className="size-4" />
             <span>Workbench</span>
-          </CommandItem>
-          <CommandItem
-            onSelect={() => {
-              setViewMode('pipeline');
-              close();
-            }}
-          >
-            <Workflow className="size-4" />
-            <span>Pipeline</span>
           </CommandItem>
         </CommandGroup>
 

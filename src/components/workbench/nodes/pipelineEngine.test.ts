@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   executePipeline,
+  markStaleNodes,
+  defaultNodeProvenance,
   exportPipelineToScript,
   canConnect,
   parseMatrixGrid,
@@ -23,6 +25,7 @@ import {
   type NodeType,
 } from './pipelineEngine';
 import { math } from '@/lib/engine/mathInstance';
+import { describeProvenance } from '@/lib/engine/provenance';
 
 // Helper: execute 签名已扩展为支持异步（Task 2 type change only）。
 // 由于这些测试覆盖的都是同步节点，这里把结果断言为同步类型。
@@ -59,8 +62,7 @@ function makeEdge(from: string, fromPort: string, to: string, toPort: string): P
   return { id: `${from}-${fromPort}-${to}-${toPort}`, from, fromPort, to, toPort };
 }
 
-describe('pipelineEngine', () => {
-  describe('布局辅助函数', () => {
+describe('pipelineEngine', () => {  describe('布局辅助函数', () => {
     it('portCenterY 按行高线性增长', () => {
       expect(portCenterY(0)).toBe(NODE_HEADER_H + PORTS_PAD_TOP + PORT_ROW_H / 2);
       expect(portCenterY(2)).toBe(NODE_HEADER_H + PORTS_PAD_TOP + PORT_ROW_H / 2 + 2 * PORT_ROW_H);
@@ -349,9 +351,58 @@ describe('pipelineEngine', () => {
       expect(r2.roots).toHaveLength(2);
     });
 
-    it('solve-equation 无实根时返回提示', () => {
-      const r = NODE_TYPES_SYNC['solve-equation'].execute({ expr: 'x^2 + 1' }, { variable: 'x' }, ctx);
-      expect(r.result).toBe('no real roots');
+    /**
+     * 旧断言是 `expect(r.result).toBe('no real roots')` —— 那正是被修掉的谎：
+     * 方法只在 [-20,20] 上以 200 段采样找变号，它没有资格说「无实根」。
+     * 现在必须带着搜索域与「这不等于不存在」一起说。
+     */
+    it('solve-equation 无实根时说清「在这个窗口里没找到」', () => {
+      const r = NODE_TYPES_SYNC['solve-equation'].execute({ expr: 'x^2 + 1' }, { variable: 'x' }, ctx) as {
+        result: string;
+        roots: number[];
+      };
+      expect(r.roots).toEqual([]);
+      expect(r.result).toContain('未找到实根');
+      expect(r.result).toContain('[-20, 20]');
+      expect(r.result).toContain('不等于无实根');
+      // 没有根时不给数值陈述 —— 「没找到」不是一种精度
+      expect(NODE_TYPES['solve-equation'].provenanceOf!(r, {})).toBeUndefined();
+    });
+
+    it('solve-equation：极点不再被当成根（1/x = 0 无解，旧实现给出 x≈0）', () => {
+      const r = NODE_TYPES['solve-equation'].execute(
+        { expr: '1/x' },
+        { variable: 'x' },
+        { variables: {} },
+      ) as { roots: number[]; discontinuities: number[] };
+      expect(r.roots).toEqual([]);
+      // 0 处变号是发散，不是零点：它必须被单独报告，而不是静默消失
+      expect(r.discontinuities.length).toBe(1);
+      expect(Math.abs(r.discontinuities[0]!)).toBeLessThan(0.2);
+    });
+
+    it('solve-equation：窗口和密度是配置，且真界来自二分半宽', () => {
+      // x=50 在默认窗口外 —— 找不找得到取决于用户能不能改窗口
+      const outside = NODE_TYPES['solve-equation'].execute(
+        { expr: 'x - 50' },
+        { variable: 'x', lo: -20, hi: 20 },
+        { variables: {} },
+      ) as { roots: number[] };
+      expect(outside.roots).toEqual([]);
+
+      const widened = NODE_TYPES['solve-equation'].execute(
+        { expr: 'x - 50' },
+        { variable: 'x', lo: -100, hi: 100, samples: 400 },
+        { variables: {} },
+      ) as { roots: number[] };
+      expect(widened.roots).toHaveLength(1);
+      expect(widened.roots[0]).toBeCloseTo(50, 10);
+
+      const p = NODE_TYPES['solve-equation'].provenanceOf!(widened, {});
+      expect(p?.status).toBe('NUMERIC');
+      expect(p?.errorBound).toBeTypeOf('number');
+      expect(p?.significantDigits).toBeGreaterThan(9);
+      expect(p?.conditions?.join(' ')).toContain('变号');
     });
 
     it('evaluate 在给定点求值', () => {
@@ -605,7 +656,7 @@ describe('pipelineEngine', () => {
       const script = exportPipelineToScript(nodes, edges);
       expect(script.split('\n')).toEqual([
         '# OmniMath Pro — Pipeline Export',
-        '#',
+        '# 翻译了 4 行，覆盖 4/4 个节点',
         'n_n1_value = 2',
         'n_n2_value = 3',
         'n_sum_result = n_n1_value + n_n2_value',
@@ -620,7 +671,9 @@ describe('pipelineEngine', () => {
     });
 
     it('空图只导出头部注释', () => {
-      expect(exportPipelineToScript([], [])).toBe('# OmniMath Pro — Pipeline Export\n#');
+      expect(exportPipelineToScript([], [])).toBe(
+        '# OmniMath Pro — Pipeline Export\n# 翻译了 0 行，覆盖 0/0 个节点',
+      );
     });
   });
 
@@ -697,5 +750,314 @@ describe('pipelineEngine', () => {
       expect(chain).toEqual(['n1']);
       expect(roots).toEqual([]);
     });
+  });
+});
+
+/* ================================================================== *
+ * 节点空态分类（§25）：蓝图「什么都不显示」是它被当成玩具的直接原因。
+ * 三条静默留空分支现在必须各自给出可区分、可行动的状态。
+ * ================================================================== */
+describe('executePipeline — 节点状态分类', () => {
+  it('一个线都没接：unwired，并列出全部必需输入口', async () => {
+    const nodes = [makeNode('h', 'hypotenuse')];
+    const out = await executePipeline(nodes, [], ctx);
+    const h = out.find((n) => n.id === 'h')!;
+    expect(h.state).toBe('unwired');
+    expect(h.stateInfo?.missingPorts).toEqual(['a', 'b']);
+    // 关键：不再是「什么都不显示」——error 仍为空（这确实不是错误），但状态必须有。
+    expect(h.error).toBeUndefined();
+  });
+
+  it('接了 a 没接 b：waiting-input，只点名缺的那个口', async () => {
+    const nodes = [makeNode('n1', 'number-input', { value: 3 }), makeNode('h', 'hypotenuse')];
+    const edges = [makeEdge('n1', 'value', 'h', 'a')];
+    const out = await executePipeline(nodes, edges, ctx);
+    const h = out.find((n) => n.id === 'h')!;
+    expect(h.state).toBe('waiting-input');
+    expect(h.stateInfo?.missingPorts).toEqual(['b']);
+    expect(h.stateInfo?.blockedBy).toBeUndefined();
+  });
+
+  it('线接上了但上游没出值：blocked-upstream，并指出是哪个上游', async () => {
+    const nodes = [
+      makeNode('src', 'hypotenuse'),                       // 自己也空着
+      makeNode('n2', 'number-input', { value: 4 }),
+      makeNode('h', 'hypotenuse'),
+    ];
+    const edges = [
+      makeEdge('src', 'result', 'h', 'a'),
+      makeEdge('n2', 'value', 'h', 'b'),
+    ];
+    const out = await executePipeline(nodes, edges, ctx);
+    const h = out.find((n) => n.id === 'h')!;
+    expect(h.state).toBe('blocked-upstream');
+    expect(h.stateInfo?.missingPorts).toEqual(['a']);
+    expect(h.stateInfo?.blockedBy).toEqual(['src']);
+    // 被牵连的上游自己也要说明它在等接线，而不是同样一片空白。
+    expect(out.find((n) => n.id === 'src')!.state).toBe('unwired');
+  });
+
+  it('接满两个数：ok 且真的算出 5', async () => {
+    const nodes = [makeNode('n1', 'number-input', { value: 3 }), makeNode('n2', 'number-input', { value: 4 }), makeNode('h', 'hypotenuse')];
+    const edges = [makeEdge('n1', 'value', 'h', 'a'), makeEdge('n2', 'value', 'h', 'b')];
+    const out = await executePipeline(nodes, edges, ctx);
+    const h = out.find((n) => n.id === 'h')!;
+    expect(h.state).toBe('ok');
+    expect(h.result).toBe(5);
+  });
+
+  it('Mute 的节点状态是 muted（透传，不算成功也不算失败）', async () => {
+    const nodes = [
+      makeNode('n1', 'number-input', { value: 3 }),
+      { ...makeNode('h', 'hypotenuse'), muted: true },
+    ];
+    const edges = [makeEdge('n1', 'value', 'h', 'a')];
+    const out = await executePipeline(nodes, edges, ctx);
+    expect(out.find((n) => n.id === 'h')!.state).toBe('muted');
+  });
+
+  it('不变量：跑过一轮之后，任何节点都必须带状态，且空态必须给出口名', async () => {
+    const nodes = [
+      makeNode('n1', 'number-input', { value: 2 }),
+      makeNode('h', 'hypotenuse'),
+      makeNode('m', 'curve-merge'),
+    ];
+    const edges = [makeEdge('n1', 'value', 'h', 'a')];
+    const out = await executePipeline(nodes, edges, ctx);
+    for (const n of out) {
+      expect(n.state, `${n.id} 没有状态`).toBeTruthy();
+      if (n.state === 'unwired' || n.state === 'waiting-input' || n.state === 'blocked-upstream') {
+        expect(n.stateInfo?.missingPorts?.length, `${n.id} 空态却没说是哪个口`).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+/* ================================================================== *
+ * 过期结果（stale）：改完图之后，旧数字不许装作当前答案。
+ * ================================================================== */
+describe('markStaleNodes', () => {
+  /** 一条 n1 → h(hypotenuse) 与一个无关的 number-input，跑一轮取初始状态。 */
+  async function runOnce(nodes: PipelineNode[], edges: PipelineEdge[]) {
+    return await executePipeline(nodes, edges, ctx);
+  }
+
+  const build = () => [
+    makeNode('n1', 'number-input', { value: 3 }),
+    makeNode('n2', 'number-input', { value: 4 }),
+    makeNode('h', 'hypotenuse'),
+    makeNode('unrelated', 'number-input', { value: 7 }),
+  ];
+  const wires = () => [
+    makeEdge('n1', 'value', 'h', 'a'),
+    makeEdge('n2', 'value', 'h', 'b'),
+  ];
+
+  it('跑完不动任何东西：没有节点被标过期', async () => {
+    const ran = await runOnce(build(), wires());
+    expect(ran.every((n) => n.state === 'ok')).toBe(true);
+    const after = markStaleNodes(ran, wires());
+    expect(after.filter((n) => n.state === 'stale').map((n) => n.id)).toEqual([]);
+  });
+
+  it('改上游参数：上游与下游都过期（值会变），无关节点保持新鲜', async () => {
+    const nodes = build();
+    const ran = await runOnce(nodes, wires());
+    const edited = ran.map((n) => (n.id === 'n1' ? { ...n, config: { ...n.config, value: 99 } } : n));
+    const after = markStaleNodes(edited, wires());
+    expect(after.find((n) => n.id === 'n1')!.state).toBe('stale');
+    // 下游自己什么都没改，但它的输入值会变 —— 必须传递性过期。
+    expect(after.find((n) => n.id === 'h')!.state).toBe('stale');
+    expect(after.find((n) => n.id === 'unrelated')!.state).toBe('ok');
+    // 结果值仍然留着（供对照），只是状态变了。
+    expect(after.find((n) => n.id === 'h')!.result).toBe(5);
+  });
+
+  it('断一条线：吃这条线的节点过期', async () => {
+    const ran = await runOnce(build(), wires());
+    const after = markStaleNodes(ran, [wires()[0]]);
+    expect(after.find((n) => n.id === 'h')!.state).toBe('stale');
+  });
+
+  it('只是拖动布局：不过期（指纹刻意不含 position）', async () => {
+    const ran = await runOnce(build(), wires());
+    const moved = ran.map((n) => ({ ...n, position: { x: n.position.x + 320, y: n.position.y + 90 } }));
+    const after = markStaleNodes(moved, wires());
+    expect(after.filter((n) => n.state === 'stale')).toEqual([]);
+  });
+
+  it('重跑一轮之后过期标记自动清除', async () => {
+    const ran = await runOnce(build(), wires());
+    const edited = ran.map((n) => (n.id === 'n1' ? { ...n, config: { ...n.config, value: 99 } } : n));
+    expect(markStaleNodes(edited, wires()).find((n) => n.id === 'h')!.state).toBe('stale');
+    const rerun = await runOnce(edited, wires());
+    expect(rerun.find((n) => n.id === 'h')!.state).toBe('ok');
+    expect(markStaleNodes(rerun, wires()).filter((n) => n.state === 'stale')).toEqual([]);
+    // 而且真的重算了：3→99 之后斜边不再是 5。
+    expect(rerun.find((n) => n.id === 'h')!.result).not.toBe(5);
+  });
+
+  it('纯函数：不改入参', async () => {
+    const ran = await runOnce(build(), wires());
+    const snapshot = JSON.stringify(ran.map((n) => ({ id: n.id, state: n.state })));
+    markStaleNodes(ran.map((n) => (n.id === 'n1' ? { ...n, config: { value: 42 } } : n)), wires());
+    expect(JSON.stringify(ran.map((n) => ({ id: n.id, state: n.state })))).toBe(snapshot);
+  });
+
+  it('代数环里不会无限递归', async () => {
+    const ran = await runOnce(build(), wires());
+    const cyclic = [...ran, makeNode('c1', 'hypotenuse'), makeNode('c2', 'hypotenuse')];
+    const edges = [...wires(), makeEdge('c1', 'result', 'c2', 'a'), makeEdge('c2', 'result', 'c1', 'a')];
+    const edited = cyclic.map((n) => (n.id === 'c1' ? { ...n, config: { touched: 1 } } : n));
+    const after = markStaleNodes(edited, edges);
+    expect(after.find((n) => n.id === 'unrelated')!.state).toBe('ok');
+  });
+});
+
+describe('markStaleNodes — 过期状态的可逆性', () => {
+  it('改坏了再改回来：节点从 stale 回到 ok，而不是退回「什么都不显示」', async () => {
+    const nodes = [
+      makeNode('n1', 'number-input', { value: 3 }),
+      makeNode('n2', 'number-input', { value: 4 }),
+      makeNode('h', 'hypotenuse'),
+    ];
+    const edges = [
+      { id: 'e1', from: 'n1', fromPort: 'value', to: 'h', toPort: 'a' },
+      { id: 'e2', from: 'n2', fromPort: 'value', to: 'h', toPort: 'b' },
+    ];
+    const ran = await executePipeline(nodes, edges, ctx);
+    const dirty = ran.map((n) => (n.id === 'n1' ? { ...n, config: { ...n.config, value: 99 } } : n));
+    expect(markStaleNodes(dirty, edges).find((n) => n.id === 'h')!.state).toBe('stale');
+
+    const restored = markStaleNodes(dirty, edges).map((n) =>
+      n.id === 'n1' ? { ...n, config: { ...n.config, value: 3 } } : n,
+    );
+    const h = markStaleNodes(restored, edges).find((n) => n.id === 'h')!;
+    expect(h.state).toBe('ok');
+    // 关键：解过期时不能把状态清成 undefined，否则又回到「空白且无解释」。
+    expect(h.state).toBeDefined();
+  });
+});
+
+/* ─── 节点结果的可信度陈述（§30） ─────────────────────────────────── */
+
+describe('节点结果的 provenance', () => {
+  it('defaultNodeProvenance：有限数值给「未定误差界」，绝不编位数', () => {
+    const p = defaultNodeProvenance(3.5, 'number-input');
+    expect(p?.status).toBe('NUMERIC');
+    // 关键不变量：位数是 undefined，不是 12 —— 精度从未建立过就不能写一个数
+    expect(p?.significantDigits).toBeUndefined();
+    expect(p?.errorBound).toBeUndefined();
+    expect(p?.method).toContain('number-input');
+  });
+
+  it('非数值（布尔 / 字符串 / 曲线对象）不配有一句「近似数」的陈述', () => {
+    expect(defaultNodeProvenance(true, 'logic-and')).toBeUndefined();
+    expect(defaultNodeProvenance('sin(x)', 'text')).toBeUndefined();
+    expect(defaultNodeProvenance({ samples: [] }, 'plot-output')).toBeUndefined();
+    expect(defaultNodeProvenance(undefined, 'number-input')).toBeUndefined();
+  });
+
+  it('NaN / Infinity 是「没算出来」，不是答案', () => {
+    const p = defaultNodeProvenance(NaN, 'math-eval');
+    expect(p?.status).toBe('UNEVALUATED');
+    expect(p?.messageCode).toBe('OMNI-NODE-NONFINITE');
+  });
+
+  it('跑完的数值节点带上陈述；出错后必须清掉，不能留旧结论', async () => {
+    const nodes = [makeNode('n1', 'number-input', { value: 3 })];
+    const ran = await executePipeline(nodes, [], ctx);
+    expect(ran[0]!.provenance?.status).toBe('NUMERIC');
+    expect(ran[0]!.provenance?.significantDigits).toBeUndefined();
+
+    // 改成坏参数让它出错：result 清空的同时，provenance 也必须一起清空
+    const bad = [makeNode('n1', 'number-input', { value: 'not-a-number' })];
+    const out2 = await executePipeline(bad, [], ctx);
+    if (out2[0]!.state === 'error') {
+      expect(out2[0]!.provenance).toBeUndefined();
+    }
+  });
+
+  it('静音透传继承上游的陈述，而不是自己再写一份', async () => {
+    // 必须整图一起跑：透传的陈述是从**同一批执行里**的上游节点继承的。
+    // 只跑下游时上游不在 byId 里，于是没有陈述可继承 —— 这是刻意的保守
+    // （宁可空白，也不要凭记忆写一份可能已过期的精度声明）。
+    const nodes: PipelineNode[] = [
+      makeNode('src', 'number-input', { value: 7 }),
+      { ...makeNode('dst', 'arithmetic', { op: '+', b: 1 }), muted: true },
+    ];
+    const edges = [makeEdge('src', 'value', 'dst', 'a')];
+    const ran = await executePipeline(nodes, edges, ctx);
+    const md = ran.find((n) => n.id === 'dst')!;
+    expect(md.state).toBe('muted');
+    // 透传值来自上游，陈述也来自上游：同一个 status，且不新增任何位数声明
+    expect(md.provenance?.status).toBe('NUMERIC');
+    expect(md.provenance?.significantDigits).toBeUndefined();
+    expect(md.provenance?.method).toContain('number-input');
+  });
+
+  /**
+   * 原先这里是一条哨兵：「全 registry 没有任何节点提供 provenanceOf」，
+   * 用来钉住「今天的默认规则就是全部真相」。`integrate` 节点接上真实误差界之后
+   * 它必然变红，于是换成两条**仍然成立且更硬**的不变量。
+   */
+  it('任何节点想报位数，就必须同时报误差界（不许裸报位数）', () => {
+    const providers = Object.entries(NODE_TYPES).filter(([, d]) => d.provenanceOf);
+    expect(providers.length).toBeGreaterThan(0);
+    for (const [type, def] of providers) {
+      const q = {
+        errorBound: 1e-12,
+        significantDigits: 11,
+        converged: true,
+        panels: 8,
+        method: '测试用求积',
+      };
+      const p = def.provenanceOf!({ quad: q }, {});
+      if (p?.significantDigits !== undefined) {
+        expect(p?.errorBound, `${type} 报了位数却没报界`).toBeTypeOf('number');
+        expect(Number.isFinite(p?.errorBound as number), `${type} 的界必须有限`).toBe(true);
+      }
+    }
+  });
+
+  it('integrate 节点：自适应求积 + 真误差界；老 Simpson(N=200) 在高频振荡上会错两个数量级', async () => {
+    // ∫₀^{2π} sin(50x) dx = 0（正好 50 个完整周期）。
+    // 复合 Simpson 固定 N=200 的误差主项 (b-a)/180·h⁴·max|f⁗| ≈ 0.21，
+    // 对这个真值为 0 的积分就是**灾难性**的 —— 正是当年「看起来在算」的那条路径。
+    const nodes: PipelineNode[] = [
+      makeNode('e', 'expression-input', { expr: 'sin(50*x)' }),
+      makeNode('i', 'integrate', { a: 0, b: 2 * Math.PI }),
+    ];
+    const edges = [makeEdge('e', 'value', 'i', 'expr')];
+    const ran = await executePipeline(nodes, edges, ctx);
+    const i = ran.find((n) => n.id === 'i')!;
+
+    expect(i.state).toBe('ok');
+    expect(Math.abs(i.result as number)).toBeLessThan(1e-6);
+    expect(i.provenance?.status).toBe('NUMERIC');
+    expect(i.provenance?.messageCode).toBeUndefined();
+    expect(i.provenance?.method).toContain('高斯-勒让德');
+    // 真值是 0，误差 ~1e-17 → 相对位数按定义是 0，但这**不是**「一位都不准」。
+    expect(i.provenance?.indistinguishableFromZero).toBe(true);
+    expect(i.provenance?.errorBound).toBeTypeOf('number');
+    expect(i.provenance?.errorBound as number).toBeLessThan(1e-9);
+    // 口径层的验收：界面不得对它喊「不足 1 位可信」
+    expect(describeProvenance(i.provenance).tone).toBe('numeric');
+    expect(describeProvenance(i.provenance).label).toContain('与 0 不可分辨');
+  });
+
+  it('integrate 求不出来时报错并把陈述一起清掉，绝不把 NaN 往下游送', async () => {
+    // 端点不是有限数 → adaptiveGaussLegendre 拒绝给值 → 节点必须是 error。
+    const nodes: PipelineNode[] = [
+      makeNode('e', 'expression-input', { expr: 'x' }),
+      makeNode('i', 'integrate', { a: 0, b: 'oops' }),
+    ];
+    const edges = [makeEdge('e', 'value', 'i', 'expr')];
+    const ran = await executePipeline(nodes, edges, ctx);
+    const i = ran.find((n) => n.id === 'i')!;
+    expect(i.state).toBe('error');
+    expect(i.result).toBeNull();
+    expect(i.provenance).toBeUndefined();
+    expect(i.error).toContain('定积分');
   });
 });

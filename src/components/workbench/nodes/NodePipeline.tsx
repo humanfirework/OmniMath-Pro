@@ -26,6 +26,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  memo,
   useMemo,
   useRef,
   useState,
@@ -119,6 +120,13 @@ import {
   Crosshair,
   Zap,
   SquareRadical,
+  Undo2,
+  Redo2,
+  Copy,
+  CopyPlus,
+  ClipboardPaste,
+  Eye,
+  MoreHorizontal,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -156,6 +164,7 @@ import { RunResultsHost } from '../runresults/RunResultsHost';
 import type { BezierPathData, BezierSegmentData } from '../plots/Plot2DCanvas';
 import {
   NODE_TYPES,
+  markStaleNodes,
   NODE_WIDTH,
   NODE_HEADER_H,
   PORT_ROW_H,
@@ -166,6 +175,7 @@ import {
   executePipeline,
   PipelineCancelledError,
   exportPipelineToScript,
+  pipelineExportCoverage,
   getNodeVariableDeps,
   traceErrorChain,
   type PipelineNode,
@@ -176,8 +186,9 @@ import {
   type PortDataType,
   type NodeConfigField,
   type NodeTypeDef,
+  isFieldVisible,
 } from './pipelineEngine';
-import { runSimulation, isSimulationNode, type SimSeries } from './simulationEngine';
+import { runSimulation, isSimulationNode, findIgnoredConnectedNodes, canCloseLoopWithSimEngine, type SimSeries } from './simulationEngine';
 import { PIPELINE_TEMPLATES, loadTemplate } from './pipelineTemplates';
 import { PALETTE_GROUPS, DEFAULT_EXPANDED_CATEGORIES } from './paletteGroups';
 import { normalizeRect, selectNodesInBox } from './nodeSelection';
@@ -191,6 +202,7 @@ import {
 } from './DomMeasuredNode';
 import { EdgeRenderer } from './EdgeRenderer';
 import { MathRender } from './MathRender';
+import { ProvenanceDot } from '@/components/workbench/ProvenanceBadge';
 
 /* ------------------------------------------------------------------ *
  * 动画帧归一化：把 curve-animate 输出的逐帧 BezierPath[] 拍平成
@@ -282,6 +294,7 @@ function pushTransferResults(
       add({
         title: `${title} · 阶跃响应`,
         kind: 'plot',
+        provenance: n.provenance,
         curves: [{
           id: `${n.id}_step`,
           label: 'y(t)',
@@ -298,6 +311,7 @@ function pushTransferResults(
       add({
         title: `${title} · 伯德图`,
         kind: 'plot',
+        provenance: n.provenance,
         curves: [
           {
             id: `${n.id}_mag`,
@@ -709,6 +723,23 @@ function NodePipelineInner() {
   // P6: 选中的边 id（用于高亮 + Delete 键删除）。
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
 
+  /**
+   * 结果过期标记。跑完之后用户改参数、断线、加节点，**旧结果原本会原样留在
+   * 卡片上**，看起来就是刚算出来的 —— 那比空白更糟，因为它把过期值当现值。
+   *
+   * `markStaleNodes` 是纯函数；这里只在状态真的发生变化时才写回，
+   * 否则「返回新数组 → 触发依赖 → 再算一遍」会形成自我触发的渲染循环。
+   */
+  useEffect(() => {
+    const marked = markStaleNodes(nodes, edges);
+    const changed = marked.some((n, i) => n.state !== nodes[i]?.state);
+    if (changed) setNodes(marked);
+  }, [nodes, edges]);
+  const staleCount = useMemo(
+    () => nodes.reduce((acc, n) => (n.state === 'stale' ? acc + 1 : acc), 0),
+    [nodes],
+  );
+
   // 拖拽/平移过程中若组件卸载，window 级 pointer 监听器可能残留。
   // 这里在卸载时统一兜底清理，并移除 body 上的拖拽样式类。
   useEffect(() => {
@@ -857,6 +888,83 @@ function NodePipelineInner() {
   const nodesRef = useRef(nodes);
   useEffect(() => { nodesRef.current = nodes; }, [nodes]);
 
+  // Mirror `edges`（与 nodesRef 同理：稳定回调里读最新边集）。
+  const edgesRef = useRef(edges);
+  useEffect(() => { edgesRef.current = edges; }, [edges]);
+
+  // 选中态镜像：让 deleteNode / selectNode 等回调摆脱对 selectedId 的依赖，
+  // 身份稳定后配合 React.memo(NodeCard) 可在平移/缩放/拖动时跳过全部卡片重渲染。
+  const selectedIdRef = useRef(selectedId);
+  useEffect(() => { selectedIdRef.current = selectedId; }, [selectedId]);
+  const connectingRef = useRef(connecting);
+  useEffect(() => { connectingRef.current = connecting; }, [connecting]);
+
+  /* ── Undo / Redo（编辑历史栈）───────────────────────────────────
+   * 每次用户编辑动作发生【前】把当前 {nodes, edges} 快照入栈；undo 弹栈
+   * 恢复、redo 反向恢复。运行流水线不算编辑、不入栈。
+   * 合并策略：同一 coalesceKey 的连续动作（如拖滑杆连调同一节点参数、
+   * 连续拖动同一节点）在 800ms 内合并为一步，避免历史被刷爆。
+   * 快照做浅拷贝（节点对象 + config）：执行引擎只替换节点对象
+   * （pipelineEngine 里 byId.set(n.id, { ...n })），从不原地改写，
+   * 因此浅拷贝即可安全持有历史引用。 */
+  const HISTORY_LIMIT = 60;
+  const historyRef = useRef<{ nodes: PipelineNode[]; edges: PipelineEdge[] }[]>([]);
+  const futureRef = useRef<{ nodes: PipelineNode[]; edges: PipelineEdge[] }[]>([]);
+  const lastActionRef = useRef<{ key: string; time: number }>({ key: '', time: 0 });
+  const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
+
+  const snapshotDoc = useCallback((): { nodes: PipelineNode[]; edges: PipelineEdge[] } => ({
+    nodes: nodesRef.current.map((n) => ({ ...n, config: { ...n.config } })),
+    edges: edgesRef.current.map((e) => ({ ...e })),
+  }), []);
+
+  const commitHistory = useCallback((
+    snapshot: { nodes: PipelineNode[]; edges: PipelineEdge[] },
+    coalesceKey?: string,
+  ) => {
+    const now = Date.now();
+    if (coalesceKey && lastActionRef.current.key === coalesceKey && now - lastActionRef.current.time < 800) {
+      lastActionRef.current.time = now;
+      return;
+    }
+    lastActionRef.current = { key: coalesceKey ?? `${now}`, time: now };
+    historyRef.current.push(snapshot);
+    if (historyRef.current.length > HISTORY_LIMIT) historyRef.current.shift();
+    futureRef.current = [];
+    setHistoryMeta({ canUndo: true, canRedo: false });
+  }, []);
+
+  const pushHistory = useCallback((coalesceKey?: string) => {
+    commitHistory(snapshotDoc(), coalesceKey);
+  }, [commitHistory, snapshotDoc]);
+
+  const undo = useCallback(() => {
+    const prev = historyRef.current.pop();
+    if (!prev) return;
+    futureRef.current.push(snapshotDoc());
+    setNodes(prev.nodes);
+    setEdges(prev.edges);
+    // 选中态过滤到恢复后的节点集合，避免悬空 id。
+    const restored = new Set(prev.nodes.map((n) => n.id));
+    setSelectedIds((sel) => new Set([...sel].filter((id) => restored.has(id))));
+    setSelectedId((cur) => (cur && restored.has(cur) ? cur : null));
+    setSelectedEdgeId(null);
+    setHistoryMeta({ canUndo: historyRef.current.length > 0, canRedo: true });
+  }, [snapshotDoc]);
+
+  const redo = useCallback(() => {
+    const next = futureRef.current.pop();
+    if (!next) return;
+    historyRef.current.push(snapshotDoc());
+    setNodes(next.nodes);
+    setEdges(next.edges);
+    const restored = new Set(next.nodes.map((n) => n.id));
+    setSelectedIds((sel) => new Set([...sel].filter((id) => restored.has(id))));
+    setSelectedId((cur) => (cur && restored.has(cur) ? cur : null));
+    setSelectedEdgeId(null);
+    setHistoryMeta({ canUndo: true, canRedo: futureRef.current.length > 0 });
+  }, [snapshotDoc]);
+
   // Drag state (node dragging) — kept in ref to avoid re-renders.
   const dragRef = useRef<{
     nodeId: string;
@@ -948,7 +1056,7 @@ function NodePipelineInner() {
           width: 2,
           points: plot.samples ?? [],
         }];
-        add({ title: plot.expr || nodeTitle(n), kind: 'plot', curves });
+        add({ title: plot.expr || nodeTitle(n), kind: 'plot', curves, provenance: n.provenance });
       } else if (n.type === 'plot-curves' && n.outputs?.curves) {
         const o = n.outputs.curves as Record<string, unknown>;
         const paths = Array.isArray(o.curves) ? (o.curves as BezierPathData[]) : [];
@@ -978,6 +1086,7 @@ function NodePipelineInner() {
             title: nodeTitle(n),
             kind: 'curves',
             curves,
+            provenance: n.provenance,
             ...(srcImage ? { image: { ...srcImage } } : {}),
           });
         }
@@ -1003,6 +1112,7 @@ function NodePipelineInner() {
           title: nodeTitle(n),
           kind: 'animation',
           curves,
+          provenance: n.provenance,
           animation: { frames: animationFrames, fps: typeof anim.fps === 'number' ? anim.fps : 30 },
         });
       }
@@ -1030,7 +1140,29 @@ function NodePipelineInner() {
       const hasSim = nodes.some(isSimulationNode);
       let executed: PipelineNode[];
       if (hasSim) {
-        executed = runSimulationPipeline(nodes, edges, simConfig);
+        // 混合图合并执行（此前非仿真块被静默丢弃 → 「连上了却没参与计算」）：
+        // 先用数据流执行器算出非仿真块，再把它们的标量结果按**时不变常量**注入仿真。
+        const nonSim = nodes.filter((n) => !isSimulationNode(n));
+        let mergedNodes = nodes;
+        let external: Map<string, number> | undefined;
+        if (nonSim.length > 0) {
+          const doneNonSim = await executePipeline(nonSim, edges, ctx, {
+            onProgress: (done, total) => setRunProgress({ done, total }),
+            shouldCancel: () => cancelRunRef.current,
+          });
+          mergedNodes = nodes.map((n) => doneNonSim.find((d) => d.id === n.id) ?? n);
+          external = new Map();
+          for (const d of doneNonSim) {
+            if (typeof d.result === 'number' && Number.isFinite(d.result)) external.set(d.id, d.result);
+          }
+          if (external.size > 0) {
+            toast.message(`${external.size} 个非仿真块以常量参与仿真`, {
+              description: '它们没有时间轴，取执行前的计算值作为时不变输入；需要随时间变化的信号请改用仿真源块。',
+              duration: 3600,
+            });
+          }
+        }
+        executed = runSimulationPipeline(mergedNodes, edges, simConfig, external);
         setNodes(executed);
         setComputeTick((n) => n + 1);
         // 把 scope 时序发送到「独立运行结果面板」（不再切回 2D 绘图）。
@@ -1068,6 +1200,13 @@ function NodePipelineInner() {
         onProgress: (done, total) => setRunProgress({ done, total }),
         shouldCancel: () => cancelRunRef.current,
       });
+
+      // 关键：把执行结果写回节点状态。此前只有仿真路径（上方 hasSim 分支）和
+      // 「运行到选中」路径写回，主「运行」路径算完即丢弃结果 —— 表现为
+      // 节点页脚永远是「—」、诊断面板读旧状态永远报「没有错误」，
+      // 用户感知就是「蓝图跑了但什么也没发生」。
+      setNodes(executed);
+      setComputeTick((n) => n + 1);
 
       // Side-effects: plot / curve / animation 输出统统进入独立运行结果面板，
       // 不再 push 到 2D 绘图工作台 store（彻底解耦）、不再自动切回 plot2d tab。
@@ -1108,6 +1247,9 @@ function NodePipelineInner() {
             latex,
             timestamp: Date.now(),
             type,
+            // 蓝图节点的结果进历史时必须带着它的可信度陈述，否则历史里会出现
+            // 一批「看起来和文本计算一样确定」的数 —— 而它们的精度从未建立过。
+            provenance: n.provenance,
           });
         }
       }
@@ -1248,6 +1390,7 @@ function NodePipelineInner() {
         y = 90 + Math.floor(nodes.length / 5) * 260;
       }
       const node = createNode(type, x, y);
+      pushHistory();
       setNodes((prev) => [...prev, node]);
       setSelectedId(node.id);
       setSelectedIds(new Set([node.id]));
@@ -1261,7 +1404,7 @@ function NodePipelineInner() {
       setPaletteOpen(false);
       setPalettePos(null);
     },
-    [nodes.length, canvasSize, ensureNodeVisible],
+    [nodes.length, canvasSize, ensureNodeVisible, pushHistory],
   );
 
   /* ── Multi-select aware node selection ───────────────────────── */
@@ -1281,7 +1424,8 @@ function NodePipelineInner() {
         lastSelectedId.current = nodeId;
       } else if (e.shiftKey && lastSelectedId.current && lastSelectedId.current !== nodeId) {
         // Range select: from last selected to current (by node order).
-        const ids = nodes.map((n) => n.id);
+        // 读 nodesRef 而非闭包内的 nodes —— 保持此回调引用稳定（配合 NodeCard memo）。
+        const ids = nodesRef.current.map((n) => n.id);
         const startIdx = ids.indexOf(lastSelectedId.current);
         const endIdx = ids.indexOf(nodeId);
         if (startIdx !== -1 && endIdx !== -1) {
@@ -1296,12 +1440,13 @@ function NodePipelineInner() {
         lastSelectedId.current = nodeId;
       }
     },
-    [nodes],
+    [],
   );
 
   /* ── Delete selected node + its edges ────────────────────────── */
   const deleteNode = useCallback(
     (id: string) => {
+      pushHistory();
       setNodes((prev) => prev.filter((n) => n.id !== id));
       setEdges((prev) => prev.filter((e) => e.from !== id && e.to !== id));
       setSelectedIds((prev) => {
@@ -1310,27 +1455,51 @@ function NodePipelineInner() {
         next.delete(id);
         return next;
       });
-      if (selectedId === id) setSelectedId(null);
+      if (selectedIdRef.current === id) setSelectedId(null);
     },
-    [selectedId],
+    [pushHistory],
+  );
+
+  /** 删除一条边（稳定引用，供 EdgeRenderer memo 使用）。 */
+  const deleteEdgeById = useCallback((edgeId: string | null) => {
+    if (!edgeId) return;
+    setEdges((prev) => prev.filter((e) => e.id !== edgeId));
+    setSelectedEdgeId((cur) => (cur === edgeId ? null : cur));
+  }, []);
+
+  /** 选中一条边（稳定引用；传 null 清除）。 */
+  const selectEdgeById = useCallback((id: string | null) => {
+    setSelectedEdgeId(id);
+  }, []);
+
+  /** 打开某节点的独立运行结果浮窗（读 edgesRef，保持引用稳定）。 */
+  const openRunResultsFor = useCallback(
+    (node: PipelineNode) => {
+      pushRunResults([node], edgesRef.current);
+    },
+    [pushRunResults],
   );
 
   /* ── Clipboard: copy / paste selected nodes (with internal edges) */
   const clipboardRef = useRef<{ nodes: PipelineNode[]; edges: PipelineEdge[] } | null>(null);
+  // 剪贴板是否有内容（供工具栏「粘贴」按钮判断可用性）。
+  const [clipboardReady, setClipboardReady] = useState(false);
 
   const copySelected = useCallback(() => {
     const ids = selectedIds.size > 0 ? selectedIds : selectedId ? new Set([selectedId]) : new Set<string>();
     if (ids.size === 0) return;
     clipboardRef.current = {
       nodes: nodes.filter((n) => ids.has(n.id)),
-      edges: edges.filter((e) => ids.has(e.from) && ids.has(e.to)),
+      edges: edges.filter((e) => e.from !== e.to && ids.has(e.from) && ids.has(e.to)),
     };
+    setClipboardReady(clipboardRef.current.nodes.length > 0);
     toast.success(`已复制 ${clipboardRef.current.nodes.length} 个节点`);
   }, [nodes, edges, selectedIds, selectedId]);
 
   const pasteClipboard = useCallback(() => {
     const clip = clipboardRef.current;
     if (!clip || clip.nodes.length === 0) return;
+    pushHistory();
     const idMap = new Map<string, string>();
     // Compute the clipboard bounding-box top-left as the origin, so pasted
     // nodes land slightly offset from the existing selection / canvas origin.
@@ -1363,7 +1532,7 @@ function NodePipelineInner() {
     const newIds = new Set(newNodes.map((n) => n.id));
     setSelectedIds(newIds);
     setSelectedId(newNodes[0]?.id ?? null);
-  }, []);
+  }, [pushHistory]);
 
   /** Duplicate the current selection (Ctrl+D) — same as copy+paste in place. */
   const duplicateSelected = useCallback(() => {
@@ -1375,6 +1544,7 @@ function NodePipelineInner() {
   const alignSelected = useCallback((mode: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'hspace' | 'vspace') => {
     const ids = selectedIds.size > 0 ? selectedIds : selectedId ? new Set([selectedId]) : new Set<string>();
     if (ids.size < 2) return;
+    pushHistory(`align:${mode}`);
     const selNodes = nodes.filter((n) => ids.has(n.id));
     const minX = Math.min(...selNodes.map((n) => n.position.x));
     const maxX = Math.max(...selNodes.map((n) => n.position.x + NODE_WIDTH));
@@ -1403,35 +1573,40 @@ function NodePipelineInner() {
       for (const n of sorted) { positions[n.id] = { ...n.position, y }; y += gap; }
     }
     setNodes((prev) => prev.map((n) => positions[n.id] ? { ...n, position: positions[n.id] } : n));
-  }, [nodes, selectedIds, selectedId]);
+  }, [nodes, selectedIds, selectedId, pushHistory]);
 
   /* ── Delete all nodes in the multi-selection ─────────────────── */
   const deleteSelected = useCallback(() => {
-    setSelectedIds((curr) => {
-      if (curr.size === 0) {
-        // Fall back to single-selected node.
-        if (selectedId) deleteNode(selectedId);
-        return curr;
-      }
-      setNodes((prev) => prev.filter((n) => !curr.has(n.id)));
-      setEdges((prev) => prev.filter((e) => !curr.has(e.from) && !curr.has(e.to)));
-      if (selectedId && curr.has(selectedId)) setSelectedId(null);
-      return new Set();
-    });
-  }, [selectedId, deleteNode]);
+    // 不在 setSelectedIds 的 updater 里做副作用（StrictMode 会双调用 updater）；
+    // 改为直接读当前选中集合，路径统一走 pushHistory。
+    if (selectedIds.size === 0) {
+      // Fall back to single-selected node（deleteNode 内部已 pushHistory）。
+      if (selectedId) deleteNode(selectedId);
+      return;
+    }
+    const ids = selectedIds;
+    pushHistory();
+    setNodes((prev) => prev.filter((n) => !ids.has(n.id)));
+    setEdges((prev) => prev.filter((e) => !ids.has(e.from) && !ids.has(e.to)));
+    if (selectedId && ids.has(selectedId)) setSelectedId(null);
+    setSelectedIds(new Set());
+  }, [selectedIds, selectedId, deleteNode, pushHistory]);
 
   /* ── Clear pipeline ──────────────────────────────────────────── */
   const clearAll = useCallback(() => {
+    if (nodesRef.current.length === 0 && edgesRef.current.length === 0) return;
+    pushHistory();
     setNodes([]);
     setEdges([]);
     setSelectedId(null);
     setSelectedIds(new Set());
-  }, []);
+  }, [pushHistory]);
 
   /* ── Load a template (replaces current canvas) ───────────────── */
   const loadTemplateById = useCallback((id: string) => {
     const loaded = loadTemplate(id);
     if (!loaded) return;
+    pushHistory();
     // 去重叠：模板节点若发生重叠则先推开，避免「节点挤在一块看不清」。
     const spread = spreadOverlappingNodes(loaded.nodes);
     const laid = loaded.nodes.map((n) => (spread[n.id] ? { ...n, position: spread[n.id] } : n));
@@ -1450,7 +1625,7 @@ function NodePipelineInner() {
     // 自动执行已禁用；加载模板是明确的主动操作，加载完成后运行一次，让模板
     // 流水线立即产出结果（否则用户看到的只是空节点）。等 state 更新后触发。
     setPendingRun(true);
-  }, [canvasSize, setActivePreviewTab]);
+  }, [canvasSize, setActivePreviewTab, pushHistory]);
 
   /* ── 首次启动引导的一键示例：消费 store 中暂存的模板 id ─────── */
   useEffect(() => {
@@ -1471,6 +1646,7 @@ function NodePipelineInner() {
   /* ── Auto-layout: 一键整理节点，按依赖深度分层排列 ─────────── */
   const autoLayoutNodes = useCallback(() => {
     if (nodes.length === 0) return;
+    pushHistory();
     // 计算每个节点的依赖深度（最长路径层号），用于分层排布。
     const inEdges = new Map<string, string[]>();
     for (const n of nodes) inEdges.set(n.id, []);
@@ -1567,13 +1743,25 @@ function NodePipelineInner() {
     // 排好后自动居中到视野。
     const next = fitViewFor(nodes.map((n) => ({ ...n, position: positions[n.id] ?? n.position })), canvasSize);
     if (next) setView(next);
-  }, [nodes, edges, canvasSize]);
+  }, [nodes, edges, canvasSize, pushHistory]);
 
   /* ── Export pipeline → script ────────────────────────────────── */
   const exportScript = useCallback(() => {
     const script = exportPipelineToScript(nodes, edges);
+    // 口径与脚本正文同源：正文尾部列了缺哪些，提示条就必须说同样的数，
+    // 不能一边写"缺 3 个"一边弹"导出完成"。
+    const cov = pipelineExportCoverage(nodes);
     setEditorContent(script);
     setViewMode('workbench');
+    if (cov.untranslated.length > 0) {
+      const shown = cov.untranslated.slice(0, 4).join('、');
+      toast.warning(`已导出，但 ${cov.untranslated.length} 个节点没有翻译进脚本`, {
+        description: `${shown}${cov.untranslated.length > 4 ? ' …' : ''} —— 脚本里没有它们的计算，缺的完整清单在脚本尾部注释中`,
+        duration: 6000,
+      });
+    } else {
+      toast.success(`已导出 ${cov.total} 个节点的脚本`, { duration: 2500 });
+    }
   }, [nodes, edges, setEditorContent, setViewMode]);
 
   /* ── Update a node's config ──────────────────────────────────── */
@@ -1581,13 +1769,15 @@ function NodePipelineInner() {
     (id: string, patch: Record<string, unknown>) => {
       // 自动执行已完全禁用：任何参数改动（含视觉文件 src 选择/清除）都不会自动
       // 触发重算，一律由用户手动按「运行」。此处在 updateConfig 无需额外处理。
+      // 历史合并：滑杆连续调整同一节点参数时合并为一步撤销。
+      pushHistory(`config:${id}`);
       setNodes((prev) =>
         prev.map((n) =>
           n.id === id ? { ...n, config: { ...n.config, ...patch } } : n,
         ),
       );
     },
-    [],
+    [pushHistory],
   );
 
   /* M1 — AI 调节点参数：接收 configure_node 指令，白名单过滤后写回 config。
@@ -1690,9 +1880,11 @@ function NodePipelineInner() {
       laid = laid.map((n) => (spread[n.id] ? { ...n, position: spread[n.id] } : n));
 
       if (detail.clearExisting !== false) {
+        pushHistory();
         setNodes(laid);
         setEdges(newEdges);
       } else {
+        pushHistory();
         setNodes((prev) => [...prev, ...laid]);
         setEdges((prev) => [...prev, ...newEdges]);
       }
@@ -1706,7 +1898,7 @@ function NodePipelineInner() {
     };
     window.addEventListener('omnimath:pipeline-build', handler);
     return () => window.removeEventListener('omnimath:pipeline-build', handler);
-  }, [canvasSize]);
+  }, [canvasSize, pushHistory]);
 
   /* M1 — 把蓝图节点图摘要同步到 AI 读取上下文 store（只读镜像）。 */
   useEffect(() => {
@@ -1718,11 +1910,12 @@ function NodePipelineInner() {
 
   /* 节点静音切换：翻转 muted 位。自动执行已禁用，静音后主动运行一次使生效。 */
   const toggleMute = useCallback((id: string) => {
+    pushHistory(`mute:${id}`);
     setNodes((prev) =>
       prev.map((n) => (n.id === id ? { ...n, muted: !n.muted } : n)),
     );
     setPendingRun(true);
-  }, []);
+  }, [pushHistory]);
 
   /* 小地图：把世界坐标居中到画布中心（保持当前缩放）。 */
   const centerOnWorld = useCallback((world: { x: number; y: number }) => {
@@ -1737,18 +1930,20 @@ function NodePipelineInner() {
   const createGroupFromSelection = useCallback(() => {
     const ids = selectedIds.size > 0 ? selectedIds : selectedId ? new Set([selectedId]) : new Set<string>();
     if (ids.size === 0) return;
+    pushHistory();
     const gid = `grp-${Date.now()}`;
     const title = window.prompt('分组名称', 'Group');
     const finalTitle = title != null && title.trim() ? title.trim() : 'Group';
     setNodes((prev) =>
       prev.map((n) => (ids.has(n.id) ? { ...n, group: { id: gid, title: finalTitle } } : n)),
     );
-  }, [selectedIds, selectedId]);
+  }, [selectedIds, selectedId, pushHistory]);
 
   /* 取消分组：移除选中节点的 group 归属。 */
   const ungroupSelection = useCallback(() => {
     const ids = selectedIds.size > 0 ? selectedIds : selectedId ? new Set([selectedId]) : new Set<string>();
     if (ids.size === 0) return;
+    pushHistory();
     setNodes((prev) =>
       prev.map((n) => {
         if (!ids.has(n.id)) return n;
@@ -1756,58 +1951,69 @@ function NodePipelineInner() {
         return rest;
       }),
     );
-  }, [selectedIds, selectedId]);
+  }, [selectedIds, selectedId, pushHistory]);
 
   /* 重命名分组：同步到所有同组节点。 */
   const renameGroup = useCallback((groupId: string, title: string) => {
+    pushHistory(`rename:${groupId}`);
     setNodes((prev) =>
       prev.map((n) => (n.group && n.group.id === groupId ? { ...n, group: { id: groupId, title } } : n)),
     );
-  }, []);
+  }, [pushHistory]);
 
   /* ── Connection drag handlers ────────────────────────────────── */
   const startConnection = useCallback(
     (nodeId: string, portId: string, e: React.PointerEvent) => {
       e.stopPropagation();
-      const node = nodes.find((n) => n.id === nodeId);
+      // 读 ref 保持回调身份稳定。
+      const node = nodesRef.current.find((n) => n.id === nodeId);
       if (!node) return;
       const pos = getPortPosition(node, portId, true, contentPortPositionsRef.current);
       if (!pos) return;
       setConnecting({ fromNode: nodeId, fromPort: portId, cursor: pos });
     },
-    [nodes],
+    [],
   );
 
   const completeConnection = useCallback(
     (toNode: string, toPort: string, toType: PortDataType) => {
-      if (!connecting) return;
-      const fromNode = nodes.find((n) => n.id === connecting.fromNode);
+      const conn = connectingRef.current;
+      if (!conn) return;
+      const fromNode = nodesRef.current.find((n) => n.id === conn.fromNode);
       if (!fromNode) return;
       const fromDef = NODE_TYPES[fromNode.type];
-      const fromPortDef = fromDef.outputs.find((p) => p.id === connecting.fromPort);
+      const fromPortDef = fromDef.outputs.find((p) => p.id === conn.fromPort);
       if (!fromPortDef) return;
       if (!canConnect(fromPortDef.type, toType)) return;
       // Don't allow self-edges or duplicate edges into the same port.
-      if (toNode === connecting.fromNode) return;
-      // P4: 环预防 — 若添加 fromNode→toNode 后存在回路（toNode 能沿现有
-      // 边回到 fromNode），则拒绝连接。否则环会让 Kahn 拓扑排序把整条
-      // 链路上的节点都标成 'Cycle detected'，用户得删边才能恢复。
-      if (wouldCreateCycle(edges, connecting.fromNode, toNode)) {
-        toast.warning('该连接会形成回路，已阻止', {
-          description: '蓝图不支持循环依赖，请调整连接方向',
-          duration: 3000,
+      if (toNode === conn.fromNode) return;
+      // P4: 环预防 —— 常规数据流路径用 Kahn 拓扑排序，遇到环会把整条链路标成
+      // 'Cycle detected'，所以默认拒绝成环连接。但仿真求解器本就能解反馈
+      // （代数环不动点迭代 + 状态块），因此**整条回路都是仿真块时放行**，
+      // 让用户能搭出 Simulink 式的闭环；混进非仿真节点才拒绝，并说明原因。
+      if (wouldCreateCycle(edgesRef.current, conn.fromNode, toNode)) {
+        if (!canCloseLoopWithSimEngine(nodesRef.current, edgesRef.current, conn.fromNode, toNode)) {
+          toast.warning('该连接会形成回路，已阻止', {
+            description: '反馈环须完全由仿真块组成（含积分器/一阶惯性/延迟等）。环上若有表达式等非仿真节点，仿真求解器会忽略它并留下无值输入。',
+            duration: 4200,
+          });
+          setConnecting(null);
+          return;
+        }
+        toast.message('已接受反馈连接', {
+          description: '该回路将由仿真求解器处理（状态块逐步积分，代数环用不动点迭代求解）。',
+          duration: 2600,
         });
-        setConnecting(null);
-        return;
       }
+      pushHistory();
       setEdges((prev) => {
         const filtered = prev.filter((e) => !(e.to === toNode && e.toPort === toPort));
         return [
           ...filtered,
           {
             id: makeEdgeId(),
-            from: connecting.fromNode,
-            fromPort: connecting.fromPort,
+            from: conn.fromNode,
+            fromPort: conn.fromPort,
             to: toNode,
             toPort,
           },
@@ -1815,14 +2021,15 @@ function NodePipelineInner() {
       });
       setConnecting(null);
     },
-    [connecting, nodes, edges],
+    [pushHistory],
   );
 
   /* ── Node drag (pointer events) ──────────────────────────────── */
   const startNodeDrag = useCallback(
     (e: React.PointerEvent, nodeId: string) => {
       e.stopPropagation();
-      const node = nodes.find((n) => n.id === nodeId);
+      // 读 ref 保持回调身份稳定（性能关键：NodeCard memo 依赖它）。
+      const node = nodesRef.current.find((n) => n.id === nodeId);
       if (!node) return;
       const startX = e.clientX;
       const startY = e.clientY;
@@ -1832,6 +2039,10 @@ function NodePipelineInner() {
       // Multi-select aware selection (Ctrl/Cmd/Shift modifiers honoured).
       selectNode(nodeId, e);
       document.body.classList.add('dragging');
+
+      // 撤销快照：拖动前的文档状态；仅在真正移动后（pointerup）入历史，
+      // 纯点击选中不产生撤销步骤。连续快速拖同一节点合并为一步。
+      const startSnapshot = snapshotDoc();
 
       const onMove = (ev: PointerEvent) => {
         const d = dragRef.current;
@@ -1845,16 +2056,19 @@ function NodePipelineInner() {
           ),
         );
       };
-      const onUp = () => {
+      const onUp = (ev: PointerEvent) => {
         dragRef.current = null;
         document.body.classList.remove('dragging');
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 2) {
+          commitHistory(startSnapshot, `move:${nodeId}`);
+        }
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
     },
-    [nodes, selectNode],
+    [selectNode, snapshotDoc, commitHistory],
   );
 
   /* ── Shared canvas pan helper ────────────────────────────────── */
@@ -2193,6 +2407,7 @@ function NodePipelineInner() {
           const newFrom = reconnect.end === 'from' ? snap.nodeId : edge.from;
           const newTo = reconnect.end === 'to' ? snap.nodeId : edge.to;
           if (newFrom !== newTo && !wouldCreateCycle(edges.filter((ed) => ed.id !== edge.id), newFrom, newTo)) {
+            pushHistory();
             setEdges((prev) =>
               prev.map((ed) =>
                 ed.id === edge.id
@@ -2216,18 +2431,49 @@ function NodePipelineInner() {
       window.removeEventListener('pointermove', moveHandler);
       window.removeEventListener('pointerup', upHandler);
     };
-  }, [reconnect, edges, nodes, screenToLocal]);
+  }, [reconnect, edges, nodes, screenToLocal, pushHistory]);
 
-  /* ── Keyboard: Delete to remove selected ─────────────────────── */
+  /* ── Keyboard: Delete / 编辑快捷键 ───────────────────────────── */
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       // Don't interfere with inputs.
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return;
+
+      // ── 编辑快捷键：撤销 / 重做 / 复制 / 粘贴 / 原位复制 ──────────
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && !e.shiftKey && key === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if ((mod && e.shiftKey && key === 'z') || (mod && key === 'y')) {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (mod && key === 'c') {
+        e.preventDefault();
+        copySelected();
+        return;
+      }
+      if (mod && key === 'v') {
+        e.preventDefault();
+        pasteClipboard();
+        return;
+      }
+      if (mod && key === 'd') {
+        e.preventDefault();
+        duplicateSelected();
+        return;
+      }
+
       if (e.key === 'Delete' || e.key === 'Backspace') {
         // P6: 优先删除选中的边，其次删除选中的节点。
         if (selectedEdgeId) {
           e.preventDefault();
+          pushHistory();
           setEdges((prev) => prev.filter((ed) => ed.id !== selectedEdgeId));
           setSelectedEdgeId(null);
         } else if (selectedIds.size > 0) {
@@ -2279,7 +2525,7 @@ function NodePipelineInner() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [selectedId, selectedIds, selectedEdgeId, nodes, deleteNode, deleteSelected, ensureNodeVisible, setView, setEdges]);
+  }, [selectedId, selectedIds, selectedEdgeId, nodes, deleteNode, deleteSelected, ensureNodeVisible, setView, setEdges, undo, redo, copySelected, pasteClipboard, duplicateSelected, pushHistory]);
 
   /* ── Double-click canvas → open palette at cursor ────────────── */
   const onCanvasDoubleClick = useCallback(
@@ -2303,6 +2549,68 @@ function NodePipelineInner() {
     },
     [],
   );
+
+  /* ── Perf: 稳定回调 + 每节点 handler 缓存 + 视口裁剪 ──────────────
+   * 上面的回调全部经 ref 读取最新数据（身份永不变化），配合
+   * React.memo(NodeCard)：平移/缩放/拖动画布时只有真正变化的卡片重渲染。
+   * nodeHandlers 按 nodeId 惰性缓存每张卡片的一组闭包，避免渲染期新建
+   * 函数引用打破 memo。 */
+  interface NodeHandlers {
+    onPointerDownHeader: (e: React.PointerEvent) => void;
+    onDelete: () => void;
+    onToggleMute: () => void;
+    onSelect: (e: React.PointerEvent) => void;
+    onConfigChange: (patch: Record<string, unknown>) => void;
+    onStartConnection: (portId: string, e: React.PointerEvent) => void;
+    onCompleteConnection: (portId: string, type: PortDataType) => void;
+    onPlotOpen: (node: PipelineNode) => void;
+  }
+  const nodeHandlersCacheRef = useRef(new Map<string, NodeHandlers>());
+  const getNodeHandlers = useCallback(
+    (id: string): NodeHandlers => {
+      let h = nodeHandlersCacheRef.current.get(id);
+      if (!h) {
+        h = {
+          onPointerDownHeader: (e) => startNodeDrag(e, id),
+          onDelete: () => deleteNode(id),
+          onToggleMute: () => toggleMute(id),
+          onSelect: (e) => selectNode(id, e),
+          onConfigChange: (patch) => updateConfig(id, patch),
+          onStartConnection: (portId, e) => startConnection(id, portId, e),
+          onCompleteConnection: (portId, type) => completeConnection(id, portId, type),
+          onPlotOpen: openRunResultsFor,
+        };
+        nodeHandlersCacheRef.current.set(id, h);
+      }
+      return h;
+    },
+    [startNodeDrag, deleteNode, toggleMute, selectNode, updateConfig, startConnection, completeConnection, openRunResultsFor],
+  );
+
+  // 变量名列表：仅在 variables 变化时重建（原来是每次渲染新建数组）。
+  const variableNames = useMemo(() => Object.keys(variables), [variables]);
+
+  // 视口裁剪：大图（> CULL_THRESHOLD 节点）只渲染视口内（含余量）的卡片，
+  // 平移时按需挂载/卸载。小图直接全量渲染，避免裁剪本身的额外开销。
+  const CULL_THRESHOLD = 60;
+  const CULL_MARGIN_X = 260;
+  const CULL_MARGIN_Y = 480; // 垂直余量更大：卡片实际高度远超估算值
+  const visibleNodes = useMemo(() => {
+    if (nodes.length <= CULL_THRESHOLD) return nodes;
+    const v = viewRef.current;
+    if (canvasSize.w < 10 || canvasSize.h < 10) return nodes;
+    const vx0 = -v.x / v.scale - CULL_MARGIN_X;
+    const vy0 = -v.y / v.scale - CULL_MARGIN_Y;
+    const vx1 = (canvasSize.w - v.x) / v.scale + CULL_MARGIN_X;
+    const vy1 = (canvasSize.h - v.y) / v.scale + CULL_MARGIN_Y;
+    return nodes.filter(
+      (n) =>
+        n.position.x + NODE_WIDTH >= vx0 &&
+        n.position.x <= vx1 &&
+        n.position.y + APPROX_NODE_H >= vy0 &&
+        n.position.y <= vy1,
+    );
+  }, [nodes, canvasSize.w, canvasSize.h, view.x, view.y, view.scale]);
 
   /* ── Derived: edge paths ─────────────────────────────────────── */
   const nodeById = useMemo(() => {
@@ -2383,11 +2691,19 @@ function NodePipelineInner() {
         onOpenSimConfig={() => setSimConfigOpen(true)}
         onLoadTemplate={loadTemplateById}
         onAutoLayout={autoLayoutNodes}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={historyMeta.canUndo}
+        canRedo={historyMeta.canRedo}
+        onCopy={copySelected}
+        onPaste={pasteClipboard}
+        onDuplicate={duplicateSelected}
+        canPaste={clipboardReady}
         nodeCount={nodes.length}
         edgeCount={edges.length}
         selectedCount={selectedIds.size}
         errorCount={errorNodes.length}
-        diagnosticsOpen={diagnosticsOpen}
+        staleCount={staleCount}
         running={pipelineRunning}
         onGroup={createGroupFromSelection}
         onUngroup={ungroupSelection}
@@ -2465,11 +2781,8 @@ function NodePipelineInner() {
             selectedEdgeId={selectedEdgeId}
             viewScale={view.scale}
             marquee={marquee}
-            onDeleteEdge={(id) => {
-              setEdges((prev) => prev.filter((e) => e.id !== id));
-              setSelectedEdgeId(null);
-            }}
-            onSelectEdge={(id) => setSelectedEdgeId(id)}
+            onDeleteEdge={deleteEdgeById}
+            onSelectEdge={selectEdgeById}
             reconnectEdgeId={reconnect?.edgeId ?? null}
             onStartReconnect={startReconnect}
           />
@@ -2484,37 +2797,35 @@ function NodePipelineInner() {
             <GroupFrameLayer nodes={nodes} onRename={renameGroup} />
           </svg>
 
-          {/* Nodes */}
+          {/* Nodes（visibleNodes：大图时只渲染视口内卡片，见 CULL_THRESHOLD） */}
           <div className="absolute top-0 left-0" style={{ zIndex: 2 }}>
             <AnimatePresence>
-              {nodes.map((node) => (
-                <NodeCard
-                  key={node.id}
-                  node={node}
-                  selected={selectedId === node.id}
-                  multiSelected={selectedIds.has(node.id)}
-                  computeTick={computeTick}
-                  isConnecting={!!connecting}
-                  connectingFromType={connectingFromType}
-                  inErrorChain={errorChain.has(node.id)}
-                  snapPortId={snapTarget?.nodeId === node.id ? snapTarget.portId : null}
-                  onPointerDownHeader={(e) => startNodeDrag(e, node.id)}
-                  onDelete={() => deleteNode(node.id)}
-                  onToggleMute={() => toggleMute(node.id)}
-                  onSelect={(e) => selectNode(node.id, e)}
-                  onConfigChange={(patch) => updateConfig(node.id, patch)}
-                  onStartConnection={(portId, e) => startConnection(node.id, portId, e)}
-                  onCompleteConnection={(portId, type) => completeConnection(node.id, portId, type)}
-                  variables={Object.keys(variables)}
-                  measureScale={view.scale}
-                  onPlotOpen={() => {
-                    // 打开独立运行结果面板（与 2D 绘图彻底解耦）：
-                    // 把该节点的曲线/绘图输出送入 runResults store 浮窗，
-                    // 不再写入 2D 绘图 store，也不强制切到 plot2d tab。
-                    pushRunResults([node], edges);
-                  }}
-                />
-              ))}
+              {visibleNodes.map((node) => {
+                const h = getNodeHandlers(node.id);
+                return (
+                  <NodeCard
+                    key={node.id}
+                    node={node}
+                    selected={selectedId === node.id}
+                    multiSelected={selectedIds.has(node.id)}
+                    computeTick={computeTick}
+                    isConnecting={!!connecting}
+                    connectingFromType={connectingFromType}
+                    inErrorChain={errorChain.has(node.id)}
+                    snapPortId={snapTarget?.nodeId === node.id ? snapTarget.portId : null}
+                    onPointerDownHeader={h.onPointerDownHeader}
+                    onDelete={h.onDelete}
+                    onToggleMute={h.onToggleMute}
+                    onSelect={h.onSelect}
+                    onConfigChange={h.onConfigChange}
+                    onStartConnection={h.onStartConnection}
+                    onCompleteConnection={h.onCompleteConnection}
+                    variables={variableNames}
+                    measureScale={view.scale}
+                    onPlotOpen={h.onPlotOpen}
+                  />
+                );
+              })}
             </AnimatePresence>
           </div>
         </div>
@@ -2701,7 +3012,9 @@ function NodePipelineInner() {
             <Info className="size-3" />
           </button>
           {hintsOpen && (
-            <span>滚轮缩放 · Shift+滚轮上下平移 · 方向键移动</span>
+            <span>
+              滚轮缩放 · Shift+滚轮上下平移 · 方向键移动 · Ctrl+Z 撤销 · Ctrl+C/V 复制粘贴 · Ctrl+D 原位复制 · 双击空白添加节点
+            </span>
           )}
         </div>
       </div>
@@ -2732,11 +3045,22 @@ interface ToolbarProps {
   onOpenSimConfig: () => void;
   onLoadTemplate: (id: string) => void;
   onAutoLayout: () => void;
+  /** 撤销 / 重做（编辑历史栈）。 */
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  /** 剪贴板：复制 / 粘贴 / 原位复制选中节点。 */
+  onCopy: () => void;
+  onPaste: () => void;
+  onDuplicate: () => void;
+  canPaste: boolean;
   nodeCount: number;
   edgeCount: number;
   selectedCount: number;
   errorCount: number;
-  diagnosticsOpen: boolean;
+  /** 结果已过期的节点数（图改过但没重跑）。 */
+  staleCount: number;
   /** P2-5: 流水线运行中（禁用运行按钮 + 显示加载态）。 */
   running?: boolean;
 }
@@ -2744,8 +3068,9 @@ interface ToolbarProps {
 function PipelineToolbar({
   onBack, onRun, onStop, onRunToSelected, onToggleDiagnostics, onClear, onExport,
   onZoomIn, onZoomOut, onResetView, onCenter, onOpenSimConfig, onLoadTemplate, onAutoLayout,
-  onAddNode, onDeleteSelected, onGroup, onUngroup,
-  nodeCount, edgeCount, selectedCount, errorCount, diagnosticsOpen, running,
+  onAddNode, onDeleteSelected, onGroup, onUngroup, onUndo, onRedo, canUndo, canRedo,
+  onCopy, onPaste, onDuplicate, canPaste,
+  nodeCount, edgeCount, selectedCount, errorCount, staleCount, running,
 }: ToolbarProps) {
   return (
     <div className="shrink-0 h-11 flex items-center justify-between px-3 gap-3 glass border-b border-border">
@@ -2790,6 +3115,72 @@ function PipelineToolbar({
             <span className="hidden sm:inline">删除选中 ({selectedCount})</span>
           </Button>
         )}
+        {/* 剪贴板：复制 / 原位复制选中，粘贴（Ctrl+C / Ctrl+D / Ctrl+V） */}
+        {selectedCount > 0 && (
+          <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onCopy}>
+                  <Copy className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">复制选中 (Ctrl+C)</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onDuplicate}>
+                  <CopyPlus className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">原位复制选中 (Ctrl+D)</TooltipContent>
+            </Tooltip>
+          </>
+        )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={onPaste}
+              disabled={!canPaste}
+            >
+              <ClipboardPaste className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">粘贴 (Ctrl+V)</TooltipContent>
+        </Tooltip>
+        {/* 撤销 / 重做（编辑历史栈，Ctrl+Z / Ctrl+Shift+Z） */}
+        <div className="flex items-center">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={onUndo}
+                disabled={!canUndo}
+              >
+                <Undo2 className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">撤销 (Ctrl+Z)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={onRedo}
+                disabled={!canRedo}
+              >
+                <Redo2 className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">重做 (Ctrl+Shift+Z / Ctrl+Y)</TooltipContent>
+          </Tooltip>
+        </div>
         {selectedCount > 0 && (
           <>
             <Button
@@ -2831,6 +3222,17 @@ function PipelineToolbar({
           )}
           {running ? t('npRunning') : t('npRunAll')}
         </Button>
+        {/* 过期结果提示：改完图之后必须一眼看见「这些数不再是当前答案」。
+            放在运行按钮旁而不是藏在诊断菜单里——它是当下最重要的状态。 */}
+        {staleCount > 0 && !running && (
+          <span
+            title={`${staleCount} ${t('npStaleBanner')}`}
+            className="inline-flex items-center gap-1 px-1.5 h-6 rounded border border-amber-500/50 bg-amber-500/10 text-[11px] text-amber-500 whitespace-nowrap"
+          >
+            <AlertCircle className="size-3 shrink-0" />
+            {staleCount} {t('npStaleBanner')}
+          </span>
+        )}
         {running && (
           <Button
             variant="destructive"
@@ -2843,40 +3245,6 @@ function PipelineToolbar({
             停止
           </Button>
         )}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-2.5 gap-1.5 text-[12px]"
-              onClick={onRunToSelected}
-              disabled={selectedCount === 0}
-            >
-              <FastForward className="size-3.5" />
-              <span className="hidden sm:inline">执行到选中</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">从起点执行到当前选中的节点（用于定位问题）</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={diagnosticsOpen ? 'secondary' : 'outline'}
-              size="sm"
-              className="h-8 px-2.5 gap-1.5 text-[12px] relative"
-              onClick={onToggleDiagnostics}
-            >
-              <Bug className="size-3.5" />
-              <span className="hidden sm:inline">诊断</span>
-              {errorCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-white text-[10px] grid place-items-center">
-                  {errorCount}
-                </span>
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">打开错误诊断面板（错误传播链）</TooltipContent>
-        </Tooltip>
         <Button
           variant="outline"
           size="sm"
@@ -2922,78 +3290,80 @@ function PipelineToolbar({
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={onOpenSimConfig}>
-              <Settings className="size-3.5" />
+        {/* 视图下拉：缩放 / 居中 / 自动布局 / 重置（收纳 5 个散落按钮） */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="h-8 px-2 gap-1 text-[12px]">
+              <Eye className="size-3.5" />
+              <span className="hidden lg:inline">视图</span>
+              <ChevronDown className="size-3 opacity-60" />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">仿真配置（时间/步长/求解器）</TooltipContent>
-        </Tooltip>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 px-2.5 gap-1.5 text-[12px]"
-          onClick={onExport}
-        >
-          <FileCode2 className="size-3.5" />
-          <span className="hidden sm:inline">{t('npExportScript')}</span>
-        </Button>
-        <div className="h-5 w-px bg-border/60 mx-1" />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onZoomOut}>
-              <ZoomOut className="size-3.5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={onZoomIn} className="gap-2 text-[12px]">
+              <ZoomIn className="size-3.5" /> 放大
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onZoomOut} className="gap-2 text-[12px]">
+              <ZoomOut className="size-3.5" /> 缩小
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onCenter} className="gap-2 text-[12px]">
+              <Scan className="size-3.5" /> 居中所有节点
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onAutoLayout} className="gap-2 text-[12px]">
+              <LayoutGrid className="size-3.5" /> 自动整理布局
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onResetView} className="gap-2 text-[12px]">
+              <Maximize2 className="size-3.5" /> {t('npResetView')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {/* 更多下拉：诊断 / 仿真配置 / 导出 / 清空（低频操作收纳） */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="h-8 w-8 p-0" title="更多操作">
+              <MoreHorizontal className="size-4" />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t('npZoomOut')}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onZoomIn}>
-              <ZoomIn className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t('npZoomIn')}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onCenter}>
-              <Scan className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">居中所有节点</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onAutoLayout}>
-              <LayoutGrid className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">一键整理布局（按依赖自动分层）</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={onResetView}>
-              <Maximize2 className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t('npResetView')}</TooltipContent>
-        </Tooltip>
-        <div className="h-5 w-px bg-border/60 mx-1" />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={onClear}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem
+              onSelect={onRunToSelected}
+              disabled={selectedCount === 0}
+              className="gap-2 text-[12px]"
             >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t('npClearAll')}</TooltipContent>
-        </Tooltip>
+              <FastForward className="size-3.5" /> 执行到选中
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onToggleDiagnostics} className="gap-2 text-[12px]">
+              <Bug className="size-3.5" /> 诊断面板
+              {errorCount > 0 && (
+                <span className="ml-auto min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-medium text-white">
+                  {errorCount}
+                </span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onOpenSimConfig} className="gap-2 text-[12px]">
+              <Settings className="size-3.5" /> 仿真配置
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onExport} className="gap-2 text-[12px]">
+              <FileCode2 className="size-3.5" /> {t('npExportScript')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={onUngroup}
+              disabled={selectedCount === 0}
+              className="gap-2 text-[12px]"
+            >
+              <Ungroup className="size-3.5" /> 取消分组
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={onClear}
+              className="gap-2 text-[12px] text-destructive focus:text-destructive"
+            >
+              <Trash2 className="size-3.5" /> {t('npClearAll')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );
@@ -3021,7 +3391,8 @@ interface NodeCardProps {
   onStartConnection: (portId: string, e: React.PointerEvent) => void;
   onCompleteConnection: (portId: string, type: PortDataType) => void;
   variables: string[];
-  onPlotOpen?: () => void;
+  /** 打开独立运行结果面板。以节点自身为参（便于稳定回调，见 openRunResultsFor）。 */
+  onPlotOpen?: (node: PipelineNode) => void;
   /** 当前视图缩放（用于端口测量重触发，见 contentPortPositions）。 */
   measureScale?: number;
 }
@@ -3040,13 +3411,12 @@ function nodeHasTunableParams(def: NodeTypeDef | undefined): boolean {
   return def.type === 'number-input' || def.type === 'expression-input';
 }
 
-function NodeCard({
+function NodeCardImpl({
   node, selected, multiSelected, computeTick, isConnecting, connectingFromType, inErrorChain, snapPortId,
   onPointerDownHeader, onDelete, onSelect, onToggleMute,
   onConfigChange, onStartConnection, onCompleteConnection,
   variables, onPlotOpen, measureScale,
-}: NodeCardProps) {
-  const def = NODE_TYPES[node.type];
+}: NodeCardProps) {  const def = NODE_TYPES[node.type];
   // Hooks must run unconditionally — the defensive early return below
   // (unknown node type) previously skipped them, violating the rules of
   // hooks. cardRef stays unattached for error cards, so the glow effect
@@ -3274,15 +3644,24 @@ function NodeCard({
         <div
           className={cn(
             'border-t border-border/60 px-3 py-2 grid place-items-center min-h-[58px]',
-            node.error ? 'bg-destructive/8' : 'bg-primary/5',
+            node.error
+              ? 'bg-destructive/8'
+              : node.state === 'stale'
+                ? 'bg-amber-500/8'
+                : 'bg-primary/5',
           )}
         >
-          <NodeResultFooter node={node} onPlotOpen={onPlotOpen} />
+          <NodeResultFooter node={node} onPlotOpen={() => onPlotOpen?.(node)} />
         </div>
       )}
     </motion.div>
   );
 }
+
+/** React.memo 化的节点卡片：props 引用稳定时跳过重渲染。
+ *  这是大图拖动/平移不卡顿的关键 —— 所有回调都来自稳定化的
+ *  nodeHandlers（见 NodePipelineInner），仅 node 数据或选中态变化时重绘。 */
+const NodeCard = memo(NodeCardImpl);
 
 /* ================================================================== *
  * Port label + socket
@@ -3677,28 +4056,11 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
           />
         </div>
       );
-    case 'solve-equation':
-      return (
-        <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
-            {t('npSearchRange')}
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              type="number"
-              value={String(node.config.xMin ?? -10)}
-              onChange={(e) => onConfigChange({ xMin: Number(e.target.value) })}
-              className="h-7 text-[12px] font-mono"
-            />
-            <Input
-              type="number"
-              value={String(node.config.xMax ?? 10)}
-              onChange={(e) => onConfigChange({ xMax: Number(e.target.value) })}
-              className="h-7 text-[12px] font-mono"
-            />
-          </div>
-        </div>
-      );
+    // case 'solve-equation' 的手写面板已删除：configSchema 存在时它在 3792 行就被短路，
+    // 永远不可达。更要紧的是那版控件读写的是 `xMin/xMax`，而求解器从来不读这两个键
+    // （`xMin/xMax` 只有 plot 节点用），面板显示 ±10、实际扫描 ±20 ——
+    // 一个「看起来能调、其实没接上」的控件比没有控件更坏。
+    // 现在窗口/密度由 registry 的 configSchema 声明，改的就是 execute 真读的那几个键。
     case 'simplify':
       return null;
     case 'evaluate':
@@ -4175,6 +4537,12 @@ function SchemaConfig({
   return (
     <div className="space-y-1.5">
       {schema.map((field) => {
+        // 条件显示：驱动键当前值不匹配就整行不出现（见 NodeConfigFieldCondition 的注释）。
+        // 驱动值取 node.config，缺失时回退到那个字段自己的 default —— 否则
+        // 「没被用户碰过的驱动项」会让被驱动字段永远隐藏。
+        // 条件显示：判定逻辑在 `isFieldVisible`（引擎层，纯函数），
+        // 渲染器与测试共用同一份规则。
+        if (!isFieldVisible(field, schema, node.config)) return null;
         switch (field.type) {
           case 'number':
             return (
@@ -4367,6 +4735,46 @@ function DiagnosticRow({
 /* ================================================================== *
  * Node result footer — shows computed value
  * ================================================================== */
+
+/**
+ * 把节点的「空态」翻译成人话。
+ *
+ * 存在的理由：引擎原先有三条静默留空分支（没接线 / 缺必需输入 / 上游没出值），
+ * 它们都只清空 result 且不报错，于是节点卡片看起来正常却什么都没有 —— 这正是
+ * 「蓝图像玩具、根本用不了」的直接体感来源。这三件事用户要做完全不同，必须分开说。
+ */
+function describeNodeState(node: PipelineNode): { text: string; className: string } | null {
+  const def = NODE_TYPES[node.type];
+  if (!def) return null;
+  const labelOf = (portId: string) => {
+    const port = def.inputs.find((p) => p.id === portId);
+    return port ? t(port.labelKey) : portId;
+  };
+  const missing = (node.stateInfo?.missingPorts ?? []).map(labelOf);
+  const missingText = missing.length > 0 ? `：${missing.join('、')}` : '';
+
+  switch (node.state) {
+    // 中性灰：这不是问题，是还没做。
+    case 'unwired':
+      return { text: `${t('npStateUnwired')}${missingText}`, className: 'text-muted-foreground' };
+    case 'waiting-input':
+      return { text: `${t('npStateWaitingInput')}${missingText}`, className: 'text-amber-500' };
+    case 'blocked-upstream':
+      return {
+        text: `${t('npStateBlockedUpstream')}${missingText}`,
+        className: 'text-amber-500',
+      };
+    case 'not-run':
+      return { text: t('npStateNotRun'), className: 'text-muted-foreground' };
+    case 'stale':
+      // 刻意不用红色：这不是错误，是「这个数不再对应当前的图」。
+      // 红色留给真错误，否则告警色很快就不值钱。
+      return { text: t('npStateStale'), className: 'text-amber-500 font-medium' };
+    default:
+      return null;
+  }
+}
+
 function NodeResultFooter({
   node,
   onPlotOpen,
@@ -4382,6 +4790,15 @@ function NodeResultFooter({
       </div>
     );
   }
+  const stateNote = describeNodeState(node);
+  if (stateNote) {
+    return (
+      <div className={cn('flex items-center gap-1.5 text-[11px] w-full', stateNote.className)}>
+        <Info className="size-3 shrink-0" />
+        <span className="truncate">{stateNote.text}</span>
+      </div>
+    );
+  }
   // Plot output → mini sparkline (click to open in 2D panel)
   if (node.type === 'plot-output' && node.outputs?.plot) {
     const plot = node.outputs.plot as { samples: Array<[number, number]> };
@@ -4394,7 +4811,18 @@ function NodeResultFooter({
   }
   // All other results (number / string / MathNode / matrix / {latex}) →
   // unified MathRender (see MathRender.tsx).
-  return <MathRender value={node.result} />;
+  return (
+    <div className="relative w-full">
+      <MathRender value={node.result} />
+      {/* 卡片上的数字也要带「这个数能信到什么程度」，口径与历史/预览同源。
+          绝对定位在右上角：不改动卡片原有的居中排版。
+          今天蓝图所有数值节点都会带这个点 —— 因为「精度从未建立」对它们**统一为真**，
+          这不是噪声；等节点用 provenanceOf 报出真实误差界后，点才会开始区分。 */}
+      <span className="absolute right-0 top-0">
+        <ProvenanceDot provenance={node.provenance} />
+      </span>
+    </div>
+  );
 }
 
 /** Stable string key for a node result — used to detect meaningful changes. */
@@ -4509,15 +4937,29 @@ function runSimulationPipeline(
   nodes: PipelineNode[],
   edges: PipelineEdge[],
   config: { t0: number; tEnd: number; dt: number; method: 'euler' | 'rk4' | 'rkf45' },
+  externalValues?: Map<string, number>,
 ): PipelineNode[] {
-  const { series, t } = runSimulation(nodes, edges, config);
+  const { series, t } = runSimulation(nodes, edges, config, externalValues);
+  // 仍被忽略的，只有「连着仿真块、却拿不出可用数值」的节点 —— 已注入常量的不再算忽略。
+  const ignored = new Set(
+    findIgnoredConnectedNodes(nodes, edges).filter((id) => !externalValues?.has(id)),
+  );
   return nodes.map((n) => {
-    if (!isSimulationNode(n)) return n;
+    if (!isSimulationNode(n)) {
+      // 非仿真节点的状态由合并执行那趟 executePipeline 写好，这里不覆盖。
+      if (!ignored.has(n.id)) return { ...n, error: undefined };
+      return {
+        ...n,
+        error: '该节点连着仿真块，但没有产出可注入的数值结果（例如输出为曲线/矩阵/文本）。',
+        state: 'error' as const,
+      };
+    }
     const samples = series[n.id];
     if (n.type === 'sim-scope') {
       return {
         ...n,
         error: undefined,
+        state: 'ok' as const,
         outputs: { series: { t, y: samples ?? [] } },
         result: { sim: true, samples: (samples ?? []).slice(-1)[0] ?? 0 },
       };
@@ -4525,6 +4967,7 @@ function runSimulationPipeline(
     return {
       ...n,
       error: undefined,
+      state: 'ok' as const,
       outputs: { last: (samples ?? []).slice(-1)[0] ?? 0 },
       result: { sim: true, last: (samples ?? []).slice(-1)[0] ?? 0 },
     };

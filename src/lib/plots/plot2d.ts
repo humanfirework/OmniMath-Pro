@@ -81,6 +81,17 @@ export function setDefaultSampleCount(n: number): void {
 }
 
 /**
+ * 读取当前采样密度设置。
+ *
+ * 存在的理由是一个静默失效的配置：`Plot2DCanvas` 过去总是传入自己算出的
+ * 显式 count，于是「高级 → 2D 曲线采样点数」在这条主绘制路径上**完全不生效**
+ * （设 400 得 2000，设 1500 也得 2000）。把值暴露出来，画布才能尊重用户设置。
+ */
+export function getDefaultSampleCount(): number {
+  return defaultSampleCount;
+}
+
+/**
  * Canvas padding (screen pixels) shared between Plot2DCanvas and RegionZoom
  * so the screen→world coordinate transform is identical in both. Previously
  * each file hard-coded its own copy, which silently drifted.
@@ -362,9 +373,159 @@ export function sampleFunction(
         samples[i].y = NaN;
       }
     }
+
+    // Desmos 式质量升级：自适应加密（弯曲大/跳跃大的区间二分细分）
+    // + 跳跃断点检测（同号大跳变如 1/(x-1)^2、floor 也会抬笔）。
+    return adaptiveRefineCartesian(samples, compiled, scope, lo, hi);
   }
 
   return samples;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Adaptive refinement (Desmos-style)                                */
+/* ------------------------------------------------------------------ */
+
+/** 自适应细分最大深度（每层对可疑区间二分，总点数上限 4n）。 */
+const REFINE_DEPTH = 4;
+/** 段间转角阈值（归一化后，弧度）。超过则细分。 */
+const TURN_ANGLE = 0.6;
+/** 跳跃候选阈值：|Δy| 超过稳健值域的该倍数 → 中点求值验证断点。 */
+const JUMP_CANDIDATE = 0.5;
+/** 断点验证：中点实际值偏离线性插值超过 jump 的该比例 → 判为断点抬笔。 */
+const JUMP_VERIFY = 0.3;
+
+/**
+ * 对笛卡尔采样做一次自适应加密与断点检测。
+ *
+ *  1. 细分：相邻两段在「y 按稳健值域归一化」的空间里转角超过阈值时二分，
+ *     最多 REFINE_DEPTH 层 —— 曲线弯曲处（如 sin(20x)、|x| 的角点）
+ *     会自动加密，平缓处保持稀疏，点数总预算 4n。
+ *  2. 断点：相邻有限样本间 |Δy| 超过稳健值域 50% 时作为候选，用中点求值
+ *     验证 —— 中点值偏离线性插值（真有竖直渐近线/跳跃，如 tan、floor、
+ *     1/(x-1)²）则插 NaN 抬笔；陡峭但连续的曲线（exp）验证通过保留连线。
+ *
+ * 值域用 P5–P95 分位数而非 min/max：tan 的渐近线巨值不再主导阈值，
+ * 这是朴素极差检测漏掉渐近线的根因。
+ */
+function adaptiveRefineCartesian(
+  samples: PlotSample[],
+  compiled: { evaluate: (scope?: Record<string, unknown>) => unknown },
+  scope: Record<string, unknown>,
+  lo: number,
+  hi: number,
+): PlotSample[] {
+  // 1) 稳健值域：以全极差为基准；样本足够时用 P5–P95 分位数覆盖 ——
+  //    tan 的渐近线巨值不再主导阈值（朴素极差检测漏检渐近线的根因）。
+  let yMin = Infinity;
+  let yMax = -Infinity;
+  const ys: number[] = [];
+  for (const s of samples) {
+    if (!Number.isFinite(s.y)) continue;
+    ys.push(s.y);
+    if (s.y < yMin) yMin = s.y;
+    if (s.y > yMax) yMax = s.y;
+  }
+  if (!Number.isFinite(yMin)) return samples; // 全 NaN：无段可言
+  let ySpan = yMax - yMin;
+  if (ys.length >= 8) {
+    ys.sort((a, b) => a - b);
+    const p5 = ys[Math.floor(ys.length * 0.05)];
+    const p95 = ys[Math.min(ys.length - 1, Math.floor(ys.length * 0.95))];
+    if (p95 - p5 > 1e-9) ySpan = p95 - p5;
+  }
+  if (ySpan < 1e-9) ySpan = 1; // 完全平坦（常数）兜底
+
+  // 2) 找可疑区间索引（转角大 / 跳变大），逐层二分。
+  //    用 segments 数组持有 [x0, y0, x1, y1] 四元组，避免对象开销。
+  //    没有有效段（如 sqrt(-x) 全 NaN）时原样返回，保持 NaN gap 行为。
+  type Seg = [number, number, number, number];
+  let segs: Seg[] = [];
+  for (let i = 0; i + 1 < samples.length; i++) {
+    const a = samples[i];
+    const b = samples[i + 1];
+    if (Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(b.x) && Number.isFinite(b.y)) {
+      segs.push([a.x, a.y, b.x, b.y]);
+    }
+  }
+  if (segs.length === 0) return samples;
+
+  const evalAt = (x: number): number => {
+    scope.x = x;
+    return toNumber(compiled.evaluate(scope));
+  };
+  /** 中点求值为无穷的段（竖直渐近线穿段），输出阶段统一抬笔。 */
+  const infMids = new Set<number>();
+
+  for (let depth = 0; depth < REFINE_DEPTH; depth++) {
+    const xs = (hi - lo) || 1;
+    const turn = (s1: Seg, s2: Seg): number => {
+      // 归一化方向向量的转角：x 除以 span、y 除以 span 归到同一尺度，
+      // 转角才反映真实弯曲程度（否则 x 跨度或 y 尺度会主导判定）。
+      const a1 = Math.atan2((s1[3] - s1[1]) / ySpan, (s1[2] - s1[0]) / xs);
+      const a2 = Math.atan2((s2[3] - s2[1]) / ySpan, (s2[2] - s2[0]) / xs);
+      let d = Math.abs(a2 - a1);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      return d;
+    };
+    const next: Seg[] = [];
+    let added = 0;
+    const CAP = samples.length * 4;
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      const last = next[next.length - 1];
+      next.push(s);
+      if (next.length >= CAP) continue;
+      const steepTurn = last && turn(last, s) > TURN_ANGLE;
+      const bigJump = Math.abs(s[3] - s[1]) > JUMP_CANDIDATE * ySpan;
+      if (!steepTurn && !bigJump) continue;
+      const xm = (s[0] + s[2]) / 2;
+      const ym = evalAt(xm);
+      if (!Number.isFinite(ym)) {
+        // 中点求值无穷/失败（如 1/(x-1)^2 在 x=1）→ 竖直渐近线穿段而过，
+        // 无法用中点拆分；记录为断点，输出阶段在此抬笔。
+        infMids.add(xm);
+        continue;
+      }
+      // 跳跃候选但中点贴合线性插值 → 陡峭但连续（exp / 直线），不细分。
+      if (!steepTurn && bigJump && Math.abs(ym - (s[1] + s[3]) / 2) <= Math.abs(s[3] - s[1]) * JUMP_VERIFY) {
+        continue;
+      }
+      next[next.length - 1] = [s[0], s[1], xm, ym];
+      next.push([xm, ym, s[2], s[3]]);
+      added++;
+    }
+    if (added === 0) break;
+    segs = next;
+  }
+
+  // 3) 输出 + 断点抬笔：跳跃候选且中点验证失败、或中点求值无穷 → 插 NaN。
+  //    另：segs 只含有限点，求值失败区两侧的段不相连 —— 输出时若相邻两段
+  //    的终点/起点不衔接（中间跨过了 NaN 区域），插入 NaN 防止渲染连线跨坑。
+  const out: PlotSample[] = [];
+  let lastX = NaN;
+  for (let i = 0; i < segs.length; i++) {
+    const [x0, y0, x1, y1] = segs[i];
+    if (out.length === 0) {
+      out.push({ x: x0, y: y0 });
+    } else if (x0 !== lastX) {
+      out.push({ x: NaN, y: NaN });
+      out.push({ x: x0, y: y0 });
+    }
+    const jump = Math.abs(y1 - y0);
+    let lift = false;
+    if (jump > JUMP_CANDIDATE * ySpan) {
+      const ym = evalAt((x0 + x1) / 2);
+      const midInterp = (y0 + y1) / 2;
+      // 中点远离线性插值（偏向上/下无穷）→ 视为断点抬笔。
+      if (!Number.isFinite(ym) || Math.abs(ym - midInterp) > jump * JUMP_VERIFY) lift = true;
+    }
+    if (!lift && infMids.has((x0 + x1) / 2)) lift = true;
+    if (lift) out.push({ x: NaN, y: NaN });
+    out.push({ x: x1, y: y1 });
+    lastX = x1;
+  }
+  return out;
 }
 
 /**
@@ -559,6 +720,157 @@ export function sampleCurve(
   // cartesian
   const samples = sampleAdaptive(spec.exprX, xRange, opts);
   return detectBreaks(samples);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Structured sample report — "why is this curve invisible?"         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 一条曲线画不出来的原因。
+ *
+ * 此前 `sampleCurve` 把「编译失败」「定义域内没有实数值」「范围非法」
+ * 全都返回 `[]`，调用方无法区分，只能画一张空白画布 —— 这是「写了脚本
+ * 但画不出来、还不知道为什么」的根因。这里把失败原因结构化。
+ */
+export type SampleFailureCode =
+  | 'invalidRange'
+  | 'compileFailed'
+  | 'noRealValues'
+  | 'tooFewFinite';
+
+/** 采样结果的可观测描述。`failure === null` 表示可以正常绘制。 */
+export interface SampleReportData {
+  /** 请求的采样预算（点数）。 */
+  requested: number;
+  /** 实际得到有限坐标的点数。 */
+  finite: number;
+  /** NaN 断点数量（渐近线、定义域缺口）。 */
+  gaps: number;
+  /** finite / 实际采样点数，落在 [0, 1]。 */
+  finiteRatio: number;
+  /** 所有有限点缩成一个点（如极坐标 r=0），屏幕上只会出现一个像素。 */
+  degenerate: boolean;
+  failure: { code: SampleFailureCode; detail?: string } | null;
+}
+
+/** 一次带报告的采样：点集 + 为什么（不）能画。 */
+export interface SampledCurve {
+  points: PlotSample[];
+  report: SampleReportData;
+}
+
+/**
+ * 从已采样点反推报告。
+ *
+ * @param points          采样点（NaN 表示断点）
+ * @param requested       采样预算，仅用于展示
+ * @param compileFailure  编译阶段已判定失败时传入错误信息
+ */
+export function summarizeSamples(
+  points: PlotSample[],
+  requested: number,
+  compileFailure?: string,
+): SampleReportData {
+  let finite = 0;
+  let gaps = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const p of points) {
+    if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+      finite++;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    } else {
+      gaps++;
+    }
+  }
+
+  // 分母用实际采样点数（自适应采样会返回多于/少于预算的点），
+  // 这样有限点比例才有物理意义。
+  const sampled = points.length > 0 ? points.length : Math.max(1, requested);
+  const finiteRatio = Math.min(1, finite / sampled);
+  const degenerate = finite > 0 && maxX - minX < 1e-12 && maxY - minY < 1e-12;
+
+  let failure: SampleReportData['failure'] = null;
+  if (compileFailure) {
+    failure = { code: 'compileFailed', detail: compileFailure };
+  } else if (finite === 0) {
+    failure = { code: 'noRealValues' };
+  } else if (finite < 2 || finiteRatio < 0.02) {
+    failure = { code: 'tooFewFinite', detail: `${finite}/${sampled}` };
+  }
+
+  return { requested, finite, gaps, finiteRatio, degenerate, failure };
+}
+
+/**
+ * `sampleCurve` 的可诊断版本：同样是采样，但永远返回「为什么画不出来」。
+ *
+ * 与 `sampleCurve` 使用完全相同的采样路径（自适应细分 / 断点检测），
+ * 因此可以作为预检使用而不会与渲染结果分叉。
+ */
+export function sampleCurveWithReport(
+  spec: Curve2DSpec,
+  xRange: [number, number],
+  count = defaultSampleCount,
+): SampledCurve {
+  const requested = Math.max(2, Math.min(2000, Math.floor(count)));
+  const invalidRange = (): SampledCurve => ({
+    points: [],
+    report: {
+      requested,
+      finite: 0,
+      gaps: 0,
+      finiteRatio: 0,
+      degenerate: false,
+      failure: { code: 'invalidRange' },
+    },
+  });
+
+  if (
+    !Array.isArray(xRange) ||
+    xRange.length !== 2 ||
+    !Number.isFinite(xRange[0]) ||
+    !Number.isFinite(xRange[1]) ||
+    xRange[0] === xRange[1]
+  ) {
+    return invalidRange();
+  }
+
+  // 编译探测：`sampleCurve` 在编译失败时和「定义域为空」一样返回 []，
+  // 这里单独确认一次才能把两种原因分开。compileCached 有 LRU，探测
+  // 本身不会重复解析。
+  const targets = spec.mode === 'parametric' ? [spec.exprX, spec.exprY] : [spec.exprX];
+  for (const target of targets) {
+    if (!target || !target.trim()) {
+      return { points: [], report: summarizeSamples([], requested, 'empty expression') };
+    }
+    try {
+      compileCached(target);
+    } catch (err) {
+      return {
+        points: [],
+        report: summarizeSamples([], requested, err instanceof Error ? err.message : String(err)),
+      };
+    }
+  }
+
+  let points: PlotSample[];
+  try {
+    points = sampleCurve(spec, xRange, requested);
+  } catch (err) {
+    return {
+      points: [],
+      report: summarizeSamples([], requested, err instanceof Error ? err.message : String(err)),
+    };
+  }
+  return { points, report: summarizeSamples(points, requested) };
 }
 
 /** Compile via the LRU cache, returning null on parse failure. */

@@ -22,6 +22,7 @@
 
 import { create } from 'zustand';
 import type { InputMode } from '@/lib/engine/types';
+import { createWriter, reportPersistenceFailure, type Saver } from './persistence';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                             */
@@ -51,6 +52,13 @@ interface FileSystemState {
   /** Active tab — always kept identical to `activeFileId`. */
   activeTabId: string | null;
   loaded: boolean;
+  /**
+   * 一次性标志：只有「全新会话被种下示例」时为 true，编辑器消费后立刻清掉。
+   * 刻意不进 `persistPayload` —— 老用户每次启动都自动跑一遍自己的脚本是骚扰，
+   * 只有第一次打开的那个空壳会话需要「开机即有内容」。
+   */
+  autoRunOnce: boolean;
+  consumeAutoRun: () => boolean;
 
   // CRUD
   createFile: (name: string, parentId: string | null, content?: string, language?: InputMode) => string;
@@ -85,7 +93,6 @@ const DB_NAME = 'omnimath-fs';
 const DB_VERSION = 1;
 const STORE_NAME = 'kv';
 const FS_KEY = 'file-tree-v1';
-const ACTIVE_KEY = 'active-file-v1';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -94,7 +101,7 @@ function openDB(): Promise<IDBDatabase> {
     return Promise.reject(new Error('IndexedDB unavailable'));
   }
   if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
+  const pending = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -105,37 +112,59 @@ function openDB(): Promise<IDBDatabase> {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  return dbPromise;
+  dbPromise = pending;
+  // 失败的 promise 不能留在缓存里：否则一次瞬时失败（WebView2 冷启动并不罕见）
+  // 会让本次会话之后每次保存都失败，而用户完全看不到原因。
+  pending.catch(() => {
+    if (dbPromise === pending) dbPromise = null;
+  });
+  return pending;
 }
 
+/**
+ * 读写都向外抛错。以前这里 `catch` 掉一切，后果比崩一次严重得多：
+ * 读失败被当成「没有数据」，于是种默认示例并写回去，把用户已有的脚本树整体覆盖。
+ */
 async function idbGet(key: string): Promise<unknown> {
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(key);
-      req.onsuccess = () => resolve(req.result ?? null);
-      req.onerror = () => reject(req.error);
-    });
-  } catch {
-    return null;
-  }
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error ?? new Error('IndexedDB read failed'));
+  });
 }
 
 async function idbSet(key: string, value: unknown): Promise<void> {
-  try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.put(value, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch {
-    // ignore quota / availability errors
-  }
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
+    // 配额不足时 Chrome 常从 onabort 收尾而不是 onerror，两个都得接住。
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
+  });
+}
+
+export interface FsIdbBackend {
+  get: (key: string) => Promise<unknown>;
+  set: (key: string, value: unknown) => Promise<void>;
+}
+
+const realBackend: FsIdbBackend = { get: idbGet, set: idbSet };
+let backend: FsIdbBackend = realBackend;
+
+/** 读失败后冻结落盘，见 loadFromStorage 的 catch。 */
+let persistenceBlocked = false;
+
+/**
+ * 仅测试用：替换存储后端，以便覆盖读/写失败路径（jsdom 里没有 IndexedDB）。
+ * 传 null 恢复真实实现。顺带清掉「冻结落盘」标记，让每个用例从干净状态开始。
+ */
+export function setFsIdbBackendForTests(next: FsIdbBackend | null): void {
+  backend = next ?? realBackend;
+  persistenceBlocked = false;
 }
 
 /* ------------------------------------------------------------------ */
@@ -149,7 +178,36 @@ interface PersistedFS {
   activeTabId: string | null;
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * 落盘内容（单一真源）。形状必须保持「对象」而不是 JSON 字符串：
+ * 磁盘上的历史数据就是结构化克隆的对象，改成字符串会让老用户下次启动读不到树。
+ */
+function persistPayload(s: FileSystemState): PersistedFS {
+  return {
+    nodes: s.nodes,
+    activeFileId: s.activeFileId,
+    openTabs: s.openTabs,
+    activeTabId: s.activeTabId,
+  };
+}
+
+let fsSaver: Saver | null = null;
+function getFsSaver(get: () => FileSystemState): Saver {
+  if (!fsSaver) {
+    fsSaver = createWriter<PersistedFS>({
+      key: FS_KEY,
+      serialize: () => persistPayload(get()),
+      debounceMs: 400,
+      write: (payload) => {
+        // 冻结做在写入通道上，而不是只做在 schedule 入口：flush（关窗）绕过
+        // schedule，若这里不设卡，一次显式 flush 仍能把未校验的树覆盖回磁盘。
+        if (persistenceBlocked) return;
+        return backend.set(FS_KEY, payload);
+      },
+    });
+  }
+  return fsSaver;
+}
 
 function genId(): string {
   return `f-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -192,6 +250,18 @@ integrate(x^2, x)
 
 # 绘图
 plot(sin(x))`;
+
+/**
+ * 默认树里该在首屏打开的那个文件（纯函数，便于测试）。
+ * 规则：根级/任意层级里**第一个** `type === 'file'` 的节点，按 createdAt 稳定 —— 
+ * 找不到就返回 null（例如用户把所有脚本都删了）。
+ */
+export function findFirstFileId(nodes: Record<string, FileNode>): string | null {
+  for (const id of Object.keys(nodes)) {
+    if (nodes[id]?.type === 'file') return id;
+  }
+  return null;
+}
 
 function createDefaultNodes(): Record<string, FileNode> {
   const now = Date.now();
@@ -292,6 +362,13 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
   openTabs: [],
   activeTabId: null,
   loaded: false,
+  autoRunOnce: false,
+
+  consumeAutoRun: () => {
+    if (!get().autoRunOnce) return false;
+    set({ autoRunOnce: false });
+    return true;
+  },
 
   createFile: (name, parentId, content = '', language = 'simple') => {
     assertNoDuplicateName(get().nodes, parentId, name);
@@ -523,45 +600,64 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
   },
 
   loadFromStorage: async () => {
+    let data: Partial<PersistedFS> | null;
     try {
-      const data = (await idbGet(FS_KEY)) as Partial<PersistedFS> | null;
-      if (data && data.nodes && typeof data.nodes === 'object') {
-        // Sanitize persisted tab/active state: ids may reference nodes
-        // that no longer exist (e.g. corrupted/older data), which would
-        // leave the editor bound to a phantom file. Legacy sessions
-        // (activeFileId only, no tab state) are migrated into tabs.
-        const { openTabs, activeTabId } = sanitizeRestoredTabs(data.nodes, data);
-        set({
-          nodes: data.nodes,
-          openTabs,
-          activeTabId,
-          activeFileId: activeTabId,
-          loaded: true,
-        });
-      } else {
-        // First launch — seed with default example.
-        const nodes = createDefaultNodes();
-        set({ nodes, activeFileId: null, openTabs: [], activeTabId: null, loaded: true });
-        // Persist the seed.
-        await idbSet(FS_KEY, {
-          nodes,
-          activeFileId: null,
-          openTabs: [],
-          activeTabId: null,
-        } satisfies PersistedFS);
-      }
-    } catch {
-      // Fallback: create defaults in memory (no persistence).
+      data = (await backend.get(FS_KEY)) as Partial<PersistedFS> | null;
+    } catch (err) {
+      // 「读不到」和「磁盘上没有」是两件事。以前它们走同一条分支：种一份默认
+      // 示例树并写回去，于是一次瞬时 IO 故障就把用户的全部脚本覆盖成了示例。
+      // 这里给内存里的可用默认树继续工作，但冻结落盘，并把话说清楚。
+      persistenceBlocked = true;
+      reportPersistenceFailure(
+        FS_KEY,
+        err,
+        '脚本树读取失败：本次会话已暂停脚本树的自动保存，以免覆盖已有文件。请导出重要脚本后重启应用。',
+      );
       const nodes = createDefaultNodes();
       set({ nodes, activeFileId: null, openTabs: [], activeTabId: null, loaded: true });
+      return;
+    }
+
+    if (data && data.nodes && typeof data.nodes === 'object') {
+      // Sanitize persisted tab/active state: ids may reference nodes
+      // that no longer exist (e.g. corrupted/older data), which would
+      // leave the editor bound to a phantom file. Legacy sessions
+      // (activeFileId only, no tab state) are migrated into tabs.
+      const { openTabs, activeTabId } = sanitizeRestoredTabs(data.nodes, data);
+      set({
+        nodes: data.nodes,
+        openTabs,
+        activeTabId,
+        activeFileId: activeTabId,
+        loaded: true,
+      });
+      return;
+    }
+
+    // Truly empty — first launch. Seed the default example and persist it.
+    const nodes = createDefaultNodes();
+    const seedFileId = findFirstFileId(nodes);
+    // 种下示例的同时就把它打开。以前这里 `activeFileId` 留 null，于是全新用户
+    // 的第一屏是「没有打开的文件」+ 三句教他怎么找文件的说明文 —— 而应用其实
+    // 自带一份示例脚本。首屏应该是内容，不是导航指示。
+    set({
+      nodes,
+      openTabs: seedFileId ? [seedFileId] : [],
+      activeTabId: seedFileId,
+      activeFileId: seedFileId,
+      loaded: true,
+      autoRunOnce: true,
+    });
+    try {
+      await backend.set(FS_KEY, persistPayload(get()));
+    } catch (err) {
+      reportPersistenceFailure(FS_KEY, err);
     }
   },
 
   saveToStorage: () => {
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const { nodes, activeFileId, openTabs, activeTabId } = get();
-      void idbSet(FS_KEY, { nodes, activeFileId, openTabs, activeTabId } satisfies PersistedFS);
-    }, 400);
+    // 读取失败过的会话不写：落一次就是一整棵树的覆盖，代价不可逆。
+    if (persistenceBlocked) return;
+    getFsSaver(get).schedule();
   },
 }));

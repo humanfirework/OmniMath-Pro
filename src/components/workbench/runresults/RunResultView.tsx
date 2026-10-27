@@ -1,9 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Crosshair, Download, Focus, Gauge, Grid3X3, Image as ImageIcon, Pause, Play, SkipForward } from 'lucide-react';
+import { Clapperboard, Crosshair, Download, FileCode2, Focus, Gauge, Grid3X3, Image as ImageIcon, Pause, Play, SkipForward } from 'lucide-react';
 import type { RunResultPanel } from '@/lib/store/runResultsStore';
 import { useRunResultsStore } from '@/lib/store/runResultsStore';
+import {
+  panelFileName,
+  panelToAnimatedSvg,
+  panelToManimScene,
+} from '@/lib/manimExport';
+import { saveTextToFile } from '@/lib/nativeExport';
 import {
   autoFitView,
   panView,
@@ -225,6 +231,22 @@ export function RunResultView({ panel, className }: RunResultViewProps) {
     a.click();
   }, [panel.title]);
 
+  /** 导出 Manim CE 场景脚本（3Blue1Brown 同款引擎，可继续做教学视频）。 */
+  const exportManim = useCallback(() => {
+    void saveTextToFile(panelToManimScene(panel), {
+      defaultName: panelFileName(panel) + '_scene',
+      extensions: ['py'],
+    });
+  }, [panel]);
+
+  /** 导出自包含 SVG（动画面板为 SMIL 形变动画，静态面板为矢量曲线图）。 */
+  const exportSvg = useCallback(() => {
+    void saveTextToFile(panelToAnimatedSvg(panel), {
+      defaultName: panelFileName(panel),
+      extensions: ['svg'],
+    });
+  }, [panel]);
+
   const legendCurves = panel.animation ? [] : panel.curves;
   const showLegend = legendCurves.length > 0 && legendCurves.length <= LEGEND_MAX;
 
@@ -270,6 +292,15 @@ export function RunResultView({ panel, className }: RunResultViewProps) {
         )}
         <ToolbarBtn title="导出 PNG" onClick={exportPng}>
           <Download className="size-3.5" />
+        </ToolbarBtn>
+        <ToolbarBtn title="导出 Manim 脚本（.py，可用 manim 命令渲染成教学视频）" onClick={exportManim}>
+          <FileCode2 className="size-3.5" />
+        </ToolbarBtn>
+        <ToolbarBtn
+          title={panel.animation ? '导出 SVG 动画（SMIL，浏览器直接播放）' : '导出矢量 SVG'}
+          onClick={exportSvg}
+        >
+          <Clapperboard className="size-3.5" />
         </ToolbarBtn>
         {panel.animation && (
           <ToolbarBtn

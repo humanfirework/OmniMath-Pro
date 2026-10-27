@@ -8,6 +8,7 @@
 
 import { create } from 'zustand';
 import type { BezierSegmentData } from '@/components/workbench/plots/Plot2DCanvas';
+import type { ResultProvenance } from '@/lib/engine/provenance';
 import { mapPixelPoint } from '@/lib/vision/coords';
 
 export type RunResultKind = 'plot' | 'curves' | 'animation';
@@ -59,6 +60,16 @@ export interface RunResultPanel {
   animation?: RunAnimation;
   /** 原图叠加层（图像+轮廓窗）。 */
   image?: RunResultImage;
+  /**
+   * 这块结果背后的数字**怎么来的**（精确 / 数值带界 / 未算出）。
+   *
+   * 蓝图节点早就带着这个判断（`PipelineNode.provenance`，§30），
+   * 但结果窗口是从 `pushRunResults` 新建的对象，字段在这一跳被丢掉了 ——
+   * 于是同一份数字在预览面板上有徽章、在蓝图浮窗里没有。
+   * 可选而不是必填：一个结果窗口可以由多个来源归并而成（自控的阶跃/伯德），
+   * 那种情况下没有单一陈述可说，留空比编一个诚实。
+   */
+  provenance?: ResultProvenance;
   /** 坐标轴标题（x 底部居中 / y 左侧旋转），带单位。 */
   axisX?: string;
   axisY?: string;

@@ -9,6 +9,13 @@ import {
   estimateConditionNumber,
   leastSquares,
   residualNorm,
+  zeros,
+  transpose,
+  cloneMatrix,
+  cleanMatrix,
+  identityMatrix,
+  isSymmetric,
+  randomMatrix,
 } from './matrixCore';
 
 type Mat = number[][];
@@ -25,10 +32,6 @@ function matmul(A: Mat, B: Mat): Mat {
       out[i][j] = s;
     }
   return out;
-}
-
-function transpose(A: Mat): Mat {
-  return A[0].map((_, j) => A.map((row) => row[j]));
 }
 
 /** A ≈ U·diag(s)·Vᵀ 重建误差。 */
@@ -116,5 +119,68 @@ describe('leastSquares', () => {
     const b = [5, 6];
     const r = leastSquares(A, b);
     expect(residualNorm(A, r.x, b)).toBeCloseTo(r.residual, 8);
+  });
+});
+
+describe('基础矩阵工具 — 单一真源（原为两个面板的逐字副本）', () => {
+  it('zeros 形状与元素', () => {
+    const z = zeros(2, 3);
+    expect(z.length).toBe(2);
+    expect(z[0].length).toBe(3);
+    expect(z.flat().every((v) => v === 0)).toBe(true);
+  });
+
+  it('identityMatrix 对角为 1、非对角为 0', () => {
+    expect(identityMatrix(3)).toEqual([[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+  });
+
+  it('transpose 是对合运算：T(T(A)) === A，且非方阵维度互换', () => {
+    const A: Mat = [[1, 2, 3], [4, 5, 6]];
+    expect(transpose(transpose(A))).toEqual(A);
+    expect(transpose(A).length).toBe(3);
+    expect(transpose(A)[0].length).toBe(2);
+    expect(transpose([])).toEqual([]);
+  });
+
+  it('transpose 不改动入参', () => {
+    const A: Mat = [[1, 2], [3, 4]];
+    const snapshot = JSON.stringify(A);
+    transpose(A);
+    expect(JSON.stringify(A)).toBe(snapshot);
+  });
+
+  it('cloneMatrix 深拷贝一层：改副本不动原矩阵', () => {
+    const A: Mat = [[1, 2], [3, 4]];
+    const B = cloneMatrix(A);
+    B[0][0] = 99;
+    expect(A[0][0]).toBe(1);
+  });
+
+  it('cleanMatrix 归整浮点噪声但保留真正的非整数', () => {
+    const cleaned = cleanMatrix([[1 + 1e-13, 2.5], [0.1 + 0.2, 3.0000000001]]);
+    expect(cleaned[0][0]).toBe(1);
+    expect(cleaned[0][1]).toBeCloseTo(2.5, 12);
+    expect(cleaned[1][0]).toBeCloseTo(0.3, 10);
+    expect(cleaned[1][1]).toBe(3);
+  });
+
+  it('isSymmetric 判定正确，非方阵一律 false', () => {
+    expect(isSymmetric([[1, 2], [2, 1]])).toBe(true);
+    expect(isSymmetric([[1, 2], [3, 1]], 1e-9)).toBe(false);
+    expect(isSymmetric([[1, 2, 3], [4, 5, 6]])).toBe(false);
+    // 浮点容差内视为对称
+    expect(isSymmetric([[1, 2], [2 + 1e-12, 1]])).toBe(true);
+  });
+
+  it('randomMatrix 可注入发生器 → 可复现；默认仍用 Math.random', () => {
+    let calls = 0;
+    const rng = () => { calls++; return 0.5; };
+    const A = randomMatrix(2, 2, rng);
+    expect(A).toEqual([[0, 0], [0, 0]]);
+    expect(calls).toBe(4);
+    const seededA = randomMatrix(2, 2, () => 0.999);
+    const seededB = randomMatrix(2, 2, () => 0.999);
+    expect(seededA).toEqual(seededB);
+    expect(randomMatrix(3, 2).length).toBe(3);
   });
 });

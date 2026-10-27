@@ -10,7 +10,7 @@ import {
   Maximize2, Minimize2, ChevronRight,
   Download,
 } from 'lucide-react';
-import { evaluateExpression, math } from '@/lib/engine';
+import { evaluateExpressionAsync, math } from '@/lib/engine';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
 import { saveTextToFile } from '@/lib/nativeExport';
@@ -747,7 +747,7 @@ export function FloatingCalculator() {
     }
   }, [display, expression, justEvaluated, clearAll]);
 
-  const evaluate = useCallback(() => {
+  const evaluate = useCallback(async () => {
     try {
       // Auto-close any unclosed parentheses so `cos(π` (user hit `=` without
       // typing the closing paren) evaluates as `cos(π)` instead of throwing a
@@ -760,7 +760,7 @@ export function FloatingCalculator() {
         else if (ch === ')') depth = Math.max(0, depth - 1);
       }
       const expr = depth > 0 ? raw + ')'.repeat(depth) : raw;
-      const r = evaluateExpression(expr, 'simple');
+      const r = await evaluateExpressionAsync(expr, 'simple');
       if (r.success) {
         lastResultRef.current = r.result;
         setAnsAvailable(true);

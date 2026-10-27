@@ -715,7 +715,25 @@ export function FormulaLibraryPanel() {
                     </code>
                   </div>
                   <Button
-                    onClick={() => setEditorContent(selected.example)}
+                    onClick={() => {
+                      const snippet = selected.example;
+                      // 优先插入光标处（不破坏已有脚本）；编辑器不在时追加到末尾。
+                      // 旧行为是 setEditorContent(example) 整段覆盖 —— 用户写了
+                      // 半天的脚本会被一条公式瞬间清空。
+                      const evt = new CustomEvent('omnimath-insert-text', {
+                        detail: snippet,
+                        cancelable: true,
+                      });
+                      window.dispatchEvent(evt);
+                      if (!evt.defaultPrevented) {
+                        const current = useWorkbenchStore.getState().editorContent;
+                        setEditorContent(
+                          current.trim()
+                            ? `${current.replace(/\s+$/, '')}\n\n${snippet}`
+                            : snippet,
+                        );
+                      }
+                    }}
                     className="w-full h-8 text-[12px] gap-1.5"
                     size="sm"
                   >

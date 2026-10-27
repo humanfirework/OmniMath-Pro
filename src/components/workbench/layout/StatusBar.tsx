@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { t, useLocale } from '@/lib/i18n';
-import { evaluateExpression } from '@/lib/engine';
+import { evaluateExpressionAsync } from '@/lib/engine';
 import { cn } from '@/lib/utils';
 import {
   detectConflicts,
@@ -80,6 +80,12 @@ export function StatusBar() {
   const [calcLoading, setCalcLoading] = useState(false);
 
   const lineCount = editorContent.split('\n').length;
+
+  // 徽章的可见文字、title 与无障碍名称必须同源，否则清屏状态下读屏器会播报「检测到冲突」。
+  const conflictBadgeLabel =
+    summary.total === 0
+      ? t('statusNoConflicts')
+      : `${t('statusConflictTooltip')}: ${summary.total}`;
   const varCount = Object.keys(variables).length;
   const plotCount = plots.length;
 
@@ -89,9 +95,9 @@ export function StatusBar() {
     if (!quickCalc.trim()) return;
     setCalcLoading(true);
     clearTimeout(calcTimerRef.current);
-    calcTimerRef.current = setTimeout(() => {
+    calcTimerRef.current = setTimeout(async () => {
       try {
-        const r = evaluateExpression(quickCalc, inputMode);
+        const r = await evaluateExpressionAsync(quickCalc, inputMode);
         if (r.success) {
           setQuickResult(r.result);
           setQuickError(null);
@@ -208,7 +214,8 @@ export function StatusBar() {
         <button
           type="button"
           onClick={() => setConflictPanelOpen((v) => !v)}
-          aria-label={t('statusConflictTooltip')}
+          aria-expanded={conflictPanelOpen}
+          aria-label={conflictBadgeLabel}
           className={cn(
             'relative flex items-center gap-1 px-1.5 h-4 rounded text-[10px] transition-colors',
             summary.hasActionable
@@ -217,11 +224,7 @@ export function StatusBar() {
                 ? 'text-muted-foreground hover:text-foreground'
                 : 'text-emerald-500 hover:text-emerald-400',
           )}
-          title={
-            summary.total === 0
-              ? t('statusNoConflicts')
-              : `${t('statusConflictTooltip')}: ${summary.total}`
-          }
+          title={conflictBadgeLabel}
         >
           {summary.hasActionable ? (
             <AlertTriangle className="size-2.5" />

@@ -73,6 +73,18 @@ import { toast } from 'sonner';
  * mathjs — shared configured instance (same semantics as the console)
  * ------------------------------------------------------------------ */
 import { math } from '@/lib/engine/mathInstance';
+// matrixRank 单一真源（其测试见 matrixCore.test.ts 的「matrixRank — 统一实现」）
+// 其余纯矩阵助手原先在本文件与 LinearAlgebraWorkbench.tsx 里各存一份逐字副本，
+// 一并改为复用 matrixCore（`identity` 沿用本地既有调用名）。
+import {
+  matrixRank,
+  zeros,
+  transpose,
+  cloneMatrix,
+  cleanMatrix,
+  randomMatrix,
+  identityMatrix as identity,
+} from '@/lib/engine/matrixCore';
 
 /* ------------------------------------------------------------------ *
  * Types
@@ -118,52 +130,8 @@ interface SystemSolution {
  * Pure math helpers
  * ------------------------------------------------------------------ */
 
-function identity(n: number): Matrix {
-  const m: Matrix = [];
-  for (let i = 0; i < n; i++) {
-    m.push(Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
-  }
-  return m;
-}
-
-function zeros(rows: number, cols: number): Matrix {
-  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
-}
-
-function randomMatrix(rows: number, cols: number): Matrix {
-  return Array.from({ length: rows }, () =>
-    Array.from({ length: cols }, () => Math.floor(Math.random() * 19) - 9),
-  );
-}
-
-function transpose(m: Matrix): Matrix {
-  if (m.length === 0) return [];
-  const rows = m.length;
-  const cols = m[0].length;
-  const out: Matrix = Array.from({ length: cols }, () => Array(rows).fill(0));
-  for (let i = 0; i < rows; i++) {
-    for (let j = 0; j < cols; j++) {
-      out[j][i] = m[i][j];
-    }
-  }
-  return out;
-}
-
-function cloneMatrix(m: Matrix): Matrix {
-  return m.map((row) => [...row]);
-}
-
-/** Round away float noise inside a matrix. */
-function cleanMatrix(m: Matrix): Matrix {
-  return m.map((row) =>
-    row.map((v) => {
-      if (typeof v !== 'number' || !Number.isFinite(v)) return v;
-      const rounded = Math.round(v);
-      if (Math.abs(v - rounded) < 1e-10) return rounded;
-      return parseFloat(v.toPrecision(10));
-    }),
-  );
-}
+/* identity / zeros / randomMatrix / transpose / cloneMatrix / cleanMatrix
+   已上收至 @/lib/engine/matrixCore（本文件顶部 import），此处不再各存一份副本。 */
 
 function matrixToLatex(m: Matrix): string {
   if (m.length === 0) return '\\text{—}';
@@ -1510,39 +1478,6 @@ function MatrixNormsSection({
 }
 
 /** Compute matrix rank via Gaussian elimination with partial pivoting. */
-function matrixRank(m: Matrix): number {
-  if (m.length === 0) return 0;
-  const rows = m.length;
-  const cols = m[0].length;
-  const a = m.map((r) => r.map((v) => v));
-  let rank = 0;
-  const eps = 1e-10;
-  for (let c = 0; c < cols && rank < rows; c++) {
-    // find pivot
-    let pivot = -1;
-    let maxAbs = eps;
-    for (let r = rank; r < rows; r++) {
-      if (Math.abs(a[r][c]) > maxAbs) {
-        maxAbs = Math.abs(a[r][c]);
-        pivot = r;
-      }
-    }
-    if (pivot === -1) continue;
-    if (pivot !== rank) {
-      [a[rank], a[pivot]] = [a[pivot], a[rank]];
-    }
-    const pv = a[rank][c];
-    for (let r = rank + 1; r < rows; r++) {
-      const factor = a[r][c] / pv;
-      for (let k = c; k < cols; k++) {
-        a[r][k] -= factor * a[rank][k];
-      }
-    }
-    rank++;
-  }
-  return rank;
-}
-
 /** Adjugate (classical adjoint) of a square matrix. */
 function adjugate(m: Matrix): Matrix {
   const n = m.length;

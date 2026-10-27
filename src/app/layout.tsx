@@ -54,32 +54,18 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+        {/* 不再 preconnect cdn.jsdelivr.net：应用不从远端取可执行代码
+            （wasm/ESM 一律本地），留着它只会让人以为运行时依赖 CDN。 */}
         {/* 阻塞式主题初始化脚本 — 在首次绘制前同步读取 localStorage
             并切换 dark 类，避免 light 主题用户看到 dark 闪烁。
-            必须内联且同步执行，放在 body 之前。 */}
-        <script dangerouslySetInnerHTML={{
-          __html: `try {
-            var raw = localStorage.getItem('omnimath-workbench-v1') || localStorage.getItem('omnimath-pro-v2');
-            if (raw) {
-              var s = JSON.parse(raw);
-              var theme = s && (s.theme || (s.state && s.state.theme));
-              if (theme === 'light') {
-                document.documentElement.classList.remove('dark');
-              }
-            }
-          } catch (e) { /* ignore — fall back to default dark */ }
-          try {
-            var sr = localStorage.getItem('omnimath-settings-v1');
-            if (sr) {
-              var sd = JSON.parse(sr);
-              var fp = sd && sd.fontPreset;
-              if (fp === 'scholarly' || fp === 'system') {
-                document.documentElement.setAttribute('data-font-preset', fp);
-              }
-            }
-          } catch (e) { /* ignore */ }`,
-        }} />
+            §52：从内联改成 public/theme-boot.js 外链，目的是让 CSP 的
+            script-src 有机会不带 'unsafe-inline'。不能加 async/defer：
+            那会让它跑在首次绘制之后，FOUC 保护就失效了。 */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts --
+            刻意同步：主题/字体预设必须在首次绘制前生效，async/defer 会先闪一帧深色，
+            next/script 的 beforeInteractive 在静态导出下不保证同样的时机。
+            外链而非内联，是为了让 CSP 的内联脚本面只剩 Next 自己的 flight 数据。 */}
+        <script src="/theme-boot.js" />
       </head>
       <body className="antialiased">
         {children}

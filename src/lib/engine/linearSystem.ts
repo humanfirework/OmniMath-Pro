@@ -17,6 +17,9 @@
  */
 
 import { math } from './mathInstance';
+// matrixRank 的单一真源在 matrixCore（其测试文件里的小节标题即「matrixRank — 统一实现」）。
+// 此前本文件另有一份逐字副本，属偏离既有统一方案的漂移；已改为直接复用。
+import { matrixRank } from './matrixCore';
 
 /* ------------------------------------------------------------------ *
  * Types
@@ -74,33 +77,7 @@ function augmentedMatrixLatex(aug: Matrix, cols: number): string {
   return `\\left[\\begin{array}{${'c'.repeat(cols)}|c} ${rows.join(' \\\\ ')} \\end{array}\\right]`;
 }
 
-function matrixRank(m: Matrix): number {
-  if (m.length === 0) return 0;
-  const rows = m.length;
-  const cols = m[0].length;
-  const a = m.map((r) => r.map((v) => v));
-  let rank = 0;
-  const eps = 1e-10;
-  for (let c = 0; c < cols && rank < rows; c++) {
-    let pivot = -1;
-    let maxAbs = eps;
-    for (let r = rank; r < rows; r++) {
-      if (Math.abs(a[r][c]) > maxAbs) {
-        maxAbs = Math.abs(a[r][c]);
-        pivot = r;
-      }
-    }
-    if (pivot === -1) continue;
-    if (pivot !== rank) [a[rank], a[pivot]] = [a[pivot], a[rank]];
-    const pv = a[rank][c];
-    for (let r = rank + 1; r < rows; r++) {
-      const factor = a[r][c] / pv;
-      for (let k = c; k < cols; k++) a[r][k] -= factor * a[rank][k];
-    }
-    rank++;
-  }
-  return rank;
-}
+
 
 /* ------------------------------------------------------------------ *
  * Linear parsing — 多行文本 → A / b

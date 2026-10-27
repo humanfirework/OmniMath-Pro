@@ -397,6 +397,30 @@ export function CodeEditor({
     return () => window.removeEventListener('omnimath-insert-symbol', handler);
   }, []);
 
+  /* ─── Insert snippet at cursor (公式库 / 示例 → custom event) ─── */
+  // 与「插入符号」同一个思路，但会按当前行内容补换行，让片段自成一块。
+  // 若编辑器此刻没挂载（例如处于 Demos 视图），不 preventDefault，
+  // 由调用方降级为「追加到文档末尾」—— 无论如何都不覆盖已有代码。
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const evt = e as CustomEvent<string>;
+      const text = evt.detail;
+      if (typeof text !== 'string' || !text) return;
+      const view = viewRef.current;
+      if (!view) return;
+      const sel = view.state.selection.main;
+      const line = view.state.doc.lineAt(sel.from);
+      const before = line.text.slice(0, sel.from - line.from);
+      const after = line.text.slice(sel.to - line.from);
+      const insert = `${before.trim() ? '\n' : ''}${text}${after.trim() ? '\n' : ''}`;
+      view.dispatch({ changes: { from: sel.from, to: sel.to, insert } });
+      view.focus();
+      evt.preventDefault();
+    };
+    window.addEventListener('omnimath-insert-text', handler);
+    return () => window.removeEventListener('omnimath-insert-text', handler);
+  }, []);
+
   return <div ref={containerRef} className="cm-editor-container h-full w-full overflow-hidden" />;
 }
 
