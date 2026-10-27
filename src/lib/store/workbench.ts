@@ -47,9 +47,16 @@ export interface PlotConfig {
    *
    * `'script'`（默认）= 脚本运行产生；再次运行时整批替换，避免「按两次
    * Enter 出来四条曲线」。`'manual'` = 用户在面板里手动添加（如 3D 曲面
-   * 工作区的「添加曲面」），运行脚本时保留。缺省按 script 处理。
+   * 工作区的「添加曲面」）、`'quick'` = 快绘面板添加 —— 两者在运行脚本时保留。
+   * 缺省（老数据没有该字段）按 script 处理。
    */
-  origin?: 'script' | 'manual';
+  origin?: 'script' | 'manual' | 'quick';
+  /**
+   * 图形身份（来自 `figureIdOf(docId, 语句, 序号)`）。
+   * 用于把「绘图区的这条曲线」与「源码的那一行」对应起来：样式偏好存
+   * figureId，写回脚本时按 figureId 找到 sourceSpan。
+   */
+  figureId?: string;
   /** 极坐标 θ 范围的下限/上限覆盖表达式（可含变量，如 `t`、`2*pi`）。
    *  采样时对实时 scope 求值，供「θ 范围滑块」实时改变曲线（绽放动画）。
    *  未提供时回退到 Plot2DPanel 派生的默认范围。 */
@@ -261,9 +268,13 @@ const VALID_SIDE_PANELS: SidePanelTab[] = [
   'history', 'variables', 'formulas', 'files', 'stats', 'linalg', 'solver',
 ];
 
-/** Validate a plot config from localStorage — rejects malformed entries
- *  that would crash downstream sampling (xRange/yRange must be finite
- *  2-tuples, expression must be a non-empty string). */
+/**
+ * 从持久化数据重建一条曲线配置。
+ *
+ * 注意 `origin` 与 `figureId` 必须显式带出来：这两个字段是「重跑替换」
+ * 与「写回脚本」的判据。此前它们被这个重建函数悄悄丢掉，于是刷新一次
+ * 之后 manual 曲线变回 undefined、被 `clearScriptPlots` 当成脚本产物清掉。
+ */
 function sanitizePlot(p: unknown): PlotConfig | null {
   if (!p || typeof p !== 'object') return null;
   const o = p as Record<string, unknown>;
@@ -279,6 +290,10 @@ function sanitizePlot(p: unknown): PlotConfig | null {
   ) {
     return null;
   }
+  const origin =
+    o.origin === 'manual' || o.origin === 'quick' || o.origin === 'script'
+      ? o.origin
+      : undefined;
   return {
     id: typeof o.id === 'string' ? o.id : `plot-${Math.random().toString(36).slice(2, 7)}`,
     expression: expr,
@@ -290,6 +305,8 @@ function sanitizePlot(p: unknown): PlotConfig | null {
       ? o.plotType : 'cartesian',
     visible: typeof o.visible === 'boolean' ? o.visible : true,
     width: typeof o.width === 'number' ? o.width : 2,
+    origin,
+    figureId: typeof o.figureId === 'string' && o.figureId ? o.figureId : undefined,
     polarMinExpr: typeof o.polarMinExpr === 'string' && o.polarMinExpr.trim() ? o.polarMinExpr : undefined,
     polarMaxExpr: typeof o.polarMaxExpr === 'string' && o.polarMaxExpr.trim() ? o.polarMaxExpr : undefined,
   };
@@ -544,7 +561,10 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
    * 重新添加，从而一次运行 = 一组图形，而不是无限追加。
    */
   clearScriptPlots: () => {
-    set((s) => ({ plots: s.plots.filter((p) => p.origin === 'manual') }));
+    // 保留用户手工添加的（manual / quick），只清脚本产物与 legacy 无标记项。
+    set((s) => ({
+      plots: s.plots.filter((p) => p.origin === 'manual' || p.origin === 'quick'),
+    }));
     get().saveToStorage();
   },
   updatePlot: (id, patch) => {
