@@ -36,7 +36,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
-import { sampleSurface, trySampleSurface, type Surface3DData } from '@/lib/plots/plot3d';
+import { sampleSurface, trySampleSurface, heightColorGradient, type Surface3DData } from '@/lib/plots/plot3d';
+import { cn } from '@/lib/utils';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
 import { useAnimVersion } from '@/lib/hooks/useAnimVersion';
 import { Button } from '@/components/ui/button';
@@ -146,6 +147,10 @@ export function Plot3DPanel() {
   const [colorMode, setColorMode] = useState<'height' | 'solid'>('height');
   const [upAxis, setUpAxis] = useState<'y' | 'z'>('y');
   const [showControls, setShowControls] = useState(true);
+  /** 曲面之上叠加四边形网格线（数学软件经典外观）。 */
+  const [showMeshLines, setShowMeshLines] = useState(true);
+  /** 视角预设；null = 用户自由旋转，不强制相机。 */
+  const [cameraPreset, setCameraPreset] = useState<'iso' | 'top' | 'front' | 'side' | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [expandOpen, setExpandOpen] = useState(false);
 
@@ -735,6 +740,8 @@ export function Plot3DPanel() {
               colorMode={colorMode}
               upAxis={upAxis}
               resetSignal={resetSignal}
+              showMeshLines={showMeshLines}
+              cameraPreset={cameraPreset}
               captureRef={captureRef}
             />
           )}
@@ -758,6 +765,77 @@ export function Plot3DPanel() {
               dialog is open to avoid duplicating it there. */}
           {surfaces.length > 0 && surfaceErrors.length > 0 && !expandOpen && (
             <SurfaceErrorOverlay errors={surfaceErrors} />
+          )}
+
+          {/* 色标图例（左下）：颜色到底对应哪个 z，必须能读回来。
+              色标与曲面同源（heightColorGradient 用 HEIGHT_COLOR_STOPS），
+              不再各写一套。 */}
+          {surfaces.length > 0 && colorMode === 'height' && (() => {
+            const s = surfaces[0];
+            const [lo, hi] = s.zRange;
+            if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi - lo < 1e-12) return null;
+            return (
+              <div className="pointer-events-none absolute bottom-8 left-2 z-10 flex items-center gap-2 rounded-md border border-border/40 bg-background/75 px-2 py-1 backdrop-blur-sm">
+                <span className="font-mono text-[10px] tabular-nums text-foreground/70">
+                  {lo.toFixed(2)}
+                </span>
+                <span
+                  className="h-1.5 w-24 rounded-full ring-1 ring-inset ring-black/20"
+                  style={{ background: heightColorGradient() }}
+                  aria-hidden
+                />
+                <span className="font-mono text-[10px] tabular-nums text-foreground/70">
+                  {hi.toFixed(2)}
+                </span>
+                <span className="ml-0.5 text-[10px] text-muted-foreground">z</span>
+              </div>
+            );
+          })()}
+
+          {/* 视角预设（底部居中）：等轴测 / 俯视 / 正视 / 侧视 + 网格线开关。
+              参考的数学软件把视角当成一等公民 —— 一张 3D 图从哪个方向看，
+              决定了它能不能讲清楚。 */}
+          {surfaces.length > 0 && !expandOpen && (
+            <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border/50 bg-background/85 p-0.5 backdrop-blur-sm">
+              {([
+                ['iso', 'plot3dViewIso'],
+                ['top', 'plot3dViewTop'],
+                ['front', 'plot3dViewFront'],
+                ['side', 'plot3dViewSide'],
+              ] as const).map(([preset, key]) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setCameraPreset(preset);
+                    // 再点一次同一个预设也要能复位，所以用计数器强制触发
+                    setResetSignal((v) => v + 1);
+                  }}
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-[10px] transition-colors',
+                    cameraPreset === preset
+                      ? 'bg-primary/15 text-primary'
+                      : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                  )}
+                >
+                  {t(key)}
+                </button>
+              ))}
+              <span className="mx-0.5 h-3 w-px bg-border/60" aria-hidden />
+              <button
+                type="button"
+                onClick={() => setShowMeshLines((v) => !v)}
+                className={cn(
+                  'rounded px-1.5 py-0.5 text-[10px] transition-colors',
+                  showMeshLines
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                )}
+                aria-pressed={showMeshLines}
+              >
+                {t('plot3dMeshLines')}
+              </button>
+            </div>
           )}
 
           {/* Hint overlay (bottom-left) when surfaces exist */}

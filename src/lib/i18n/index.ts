@@ -1024,6 +1024,13 @@ export interface TranslationDict {
   plot3dSampleFailedHint: string;
   plot3dSurfacesFailed: string;
 
+  /* ---------------- 3D view presets & legend ---------------- */
+  plot3dViewIso: string;
+  plot3dViewTop: string;
+  plot3dViewFront: string;
+  plot3dViewSide: string;
+  plot3dMeshLines: string;
+
   /* ---------------- 2D plot panel — unplottable curves ---------------- */
   plot2dCurvesFailed: string;
   plot2dCannotPlotHint: string;
@@ -2347,6 +2354,13 @@ const zhCN: TranslationDict = {
   plot3dSampleFailedHint: "请修正上方表达式后重新添加，或检查变量 / 范围设置。",
   plot3dSurfacesFailed: "{n} 个曲面采样失败",
 
+  /* 3D view presets & legend */
+  plot3dViewIso: "等轴测",
+  plot3dViewTop: "俯视",
+  plot3dViewFront: "正视",
+  plot3dViewSide: "侧视",
+  plot3dMeshLines: "网格线",
+
   /* 2D plot panel — unplottable curves */
   plot2dCurvesFailed: "{n} 条曲线无法绘制",
   plot2dCannotPlotHint: "修正脚本中对应的表达式后重新运行。",
@@ -3660,6 +3674,13 @@ const en: TranslationDict = {
   plot3dSampleFailed: "3D surface sampling failed",
   plot3dSampleFailedHint: "Fix the expression above and re-add it, or check variables / range settings.",
   plot3dSurfacesFailed: "{n} surfaces failed to sample",
+
+  /* 3D view presets & legend */
+  plot3dViewIso: "Isometric",
+  plot3dViewTop: "Top",
+  plot3dViewFront: "Front",
+  plot3dViewSide: "Side",
+  plot3dMeshLines: "Mesh",
 
   /* 2D plot panel — unplottable curves */
   plot2dCurvesFailed: "{n} curves cannot be plotted",

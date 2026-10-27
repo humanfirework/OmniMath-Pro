@@ -100,19 +100,43 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
+ * 高度色带的控制点。
+ *
+ * 必须与 `heightColor()` **同源**：图例（colorbar）和曲面用同一组色标，
+ * 否则「颜色对应哪个 z」就有两个答案 —— 这类「同一事实两处定义」正是
+ * 上一轮清理过的问题。
+ */
+export const HEIGHT_COLOR_STOPS: ReadonlyArray<readonly [number, readonly [number, number, number]]> = [
+  [0.0, [0.20, 0.35, 0.65]], // deep blue
+  [0.25, [0.25, 0.55, 0.70]], // blue-teal
+  [0.5, [0.30, 0.65, 0.55]], // teal-green
+  [0.75, [0.55, 0.70, 0.35]], // green-yellow
+  [1.0, [0.85, 0.75, 0.25]], // warm yellow
+];
+
+function rgbToCss(r: number, g: number, b: number): string {
+  const to255 = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+  return `rgb(${to255(r)}, ${to255(g)}, ${to255(b)})`;
+}
+
+/**
+ * 色带的 CSS 渐变（横向：左 = z 最小值，右 = z 最大值）。
+ * 供 3D 面板底部的图例使用。
+ */
+export function heightColorGradient(): string {
+  const stops = HEIGHT_COLOR_STOPS.map(
+    ([t, c]) => `${rgbToCss(c[0], c[1], c[2])} ${(t * 100).toFixed(1)}%`,
+  );
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
+
+/**
  * Map a height ratio `t` ∈ [0, 1] to an RGB triple using a professional
  * color map similar to GeoGebra/Matplotlib — subtle blue-to-yellow gradient.
  */
 function heightColor(t: number): [number, number, number] {
   const clamped = Math.max(0, Math.min(1, t));
-  // Professional math software colormap: cool blue → teal → green → yellow
-  const stops: Array<[number, [number, number, number]]> = [
-    [0.0, [0.20, 0.35, 0.65]],   // deep blue
-    [0.25, [0.25, 0.55, 0.70]],  // blue-teal
-    [0.5, [0.30, 0.65, 0.55]],   // teal-green
-    [0.75, [0.55, 0.70, 0.35]],  // green-yellow
-    [1.0, [0.85, 0.75, 0.25]],   // warm yellow
-  ];
+  const stops = HEIGHT_COLOR_STOPS;
   for (let i = 1; i < stops.length; i++) {
     if (clamped <= stops[i][0]) {
       const [t0, c0] = stops[i - 1];
@@ -125,7 +149,7 @@ function heightColor(t: number): [number, number, number] {
       ];
     }
   }
-  return stops[stops.length - 1][1];
+  return [...stops[stops.length - 1][1]] as [number, number, number];
 }
 
 /**

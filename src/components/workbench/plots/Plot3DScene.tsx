@@ -85,6 +85,10 @@ export interface Plot3DSceneProps {
   upAxis?: 'y' | 'z';
   /** Bump this number to force the camera back to its default position. */
   resetSignal?: number;
+  /** 在曲面之上叠加四边形网格线（默认开，数学软件的经典外观）。 */
+  showMeshLines?: boolean;
+  /** 视角预设：等轴测 / 俯视 / 正视 / 侧视。改变时把相机移到对应方位。 */
+  cameraPreset?: 'iso' | 'top' | 'front' | 'side' | null;
   /** T6: 命令式截图 ref — 调用 captureRef.current() 会强制渲染一帧并返回
    * PNG data URL。用于绕过 `preserveDrawingBuffer:false` 导致的黑屏导出。 */
   captureRef?: MutableRefObject<CaptureFn | null>;
@@ -132,6 +136,9 @@ interface SurfaceMeshProps {
   data: Surface3DData;
   wireframe: boolean;
   colorMode: 'height' | 'solid';
+  /** 在曲面之上叠加四边形网格线（数学软件的经典外观）。 */
+  showMeshLines: boolean;
+  meshLineColor: string;
 }
 
 /** Build an empty (non-rendering) geometry — used as a fallback. */
@@ -143,7 +150,37 @@ function emptyGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-function SurfaceMesh({ data, wireframe, colorMode }: SurfaceMeshProps) {
+/**
+ * 从曲面顶点网格生成「网格线」几何。
+ *
+ * 不用 `wireframe: true`：那会把每个三角形的对角线也画出来，看起来像
+ * 三角网；数学软件的经典外观是**四边形网格**（行线 + 列线）。这里按
+ * 顶点排布（N×N）抽行/列，并按 stride 抽样把线数控制在 ~24 条/方向。
+ */
+function buildMeshLineGeometry(data: Surface3DData): THREE.BufferGeometry | null {
+  const count = data.vertices.length / 3;
+  const n = Math.round(Math.sqrt(count));
+  if (n < 2 || n * n !== count) return null;
+  const stride = Math.max(1, Math.ceil(n / 24));
+  const v = data.vertices;
+  const pts: number[] = [];
+  const idx = (ix: number, iy: number) => (iy * n + ix) * 3;
+  const push = (a: number, b: number) => {
+    pts.push(v[a], v[a + 1], v[a + 2], v[b], v[b + 1], v[b + 2]);
+  };
+  for (let iy = 0; iy < n; iy += stride) {
+    for (let ix = 0; ix < n - 1; ix++) push(idx(ix, iy), idx(ix + 1, iy));
+  }
+  for (let ix = 0; ix < n; ix += stride) {
+    for (let iy = 0; iy < n - 1; iy++) push(idx(ix, iy), idx(ix, iy + 1));
+  }
+  if (pts.length === 0) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return g;
+}
+
+function SurfaceMesh({ data, wireframe, colorMode, showMeshLines, meshLineColor }: SurfaceMeshProps) {
   // Build the BufferGeometry attributes. Memoized so we don't recreate
   // Float32Arrays / Uint32Arrays on every render — only when the surface
   // data or color mode actually changes.
@@ -190,19 +227,42 @@ function SurfaceMesh({ data, wireframe, colorMode }: SurfaceMeshProps) {
     };
   }, [geometry]);
 
+  // 网格线几何：只在「曲面」模式下叠加，线框模式本身已经是线。
+  const meshLines = useMemo(
+    () => (showMeshLines && !wireframe ? buildMeshLineGeometry(data) : null),
+    [data, showMeshLines, wireframe],
+  );
+  useEffect(() => {
+    return () => {
+      meshLines?.dispose();
+    };
+  }, [meshLines]);
+
   return (
-    <mesh geometry={geometry}>
-      <meshStandardMaterial
-        vertexColors
-        side={THREE.DoubleSide}
-        wireframe={wireframe}
-        flatShading={false}
-        metalness={0.0}
-        roughness={0.85}
-        transparent
-        opacity={0.97}
-      />
-    </mesh>
+    <>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial
+          vertexColors
+          side={THREE.DoubleSide}
+          wireframe={wireframe}
+          flatShading={false}
+          metalness={0.0}
+          roughness={0.72}
+          transparent
+          opacity={0.98}
+        />
+      </mesh>
+      {meshLines && (
+        <lineSegments geometry={meshLines}>
+          <lineBasicMaterial
+            color={meshLineColor}
+            transparent
+            opacity={0.42}
+            depthWrite={false}
+          />
+        </lineSegments>
+      )}
+    </>
   );
 }
 
@@ -605,6 +665,46 @@ function WebGLContextGuard() {
 /*  Scene contents (inside <Canvas>)                                  */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 视角预设。
+ *
+ * 移动相机后必须调用 `controls.update()`，否则 OrbitControls 内部记录的
+ * 仍是旧位置，用户第一次拖动时会「跳回去」。
+ */
+function CameraPreset({
+  preset,
+  sizeX,
+  sizeY,
+  sizeZ,
+}: {
+  preset: 'iso' | 'top' | 'front' | 'side' | null;
+  sizeX: number;
+  sizeY: number;
+  sizeZ: number;
+}) {
+  const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as { update?: () => void } | null;
+
+  useEffect(() => {
+    if (!preset) return;
+    const d = Math.max(sizeX, sizeY, sizeZ) * 2.8;
+    const pos: [number, number, number] =
+      preset === 'top'
+        ? [0, d, 0.001]
+        : preset === 'front'
+          ? [0, 0, d]
+          : preset === 'side'
+            ? [d, 0, 0]
+            : [d * 0.62, d * 0.48, d * 0.62];
+    camera.position.set(pos[0], pos[1], pos[2]);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    controls?.update?.();
+  }, [preset, sizeX, sizeY, sizeZ, camera, controls]);
+
+  return null;
+}
+
 interface SceneContentsProps {
   surfaces: Surface3DData[];
   theme: 'dark' | 'light';
@@ -615,6 +715,8 @@ interface SceneContentsProps {
   colorMode: 'height' | 'solid';
   upAxis: 'y' | 'z';
   resetSignal: number;
+  showMeshLines: boolean;
+  cameraPreset: 'iso' | 'top' | 'front' | 'side' | null;
   captureRef?: MutableRefObject<CaptureFn | null>;
 }
 
@@ -628,6 +730,8 @@ function SceneContents({
   colorMode,
   upAxis,
   resetSignal,
+  showMeshLines,
+  cameraPreset,
   captureRef,
 }: SceneContentsProps) {
   const palette = THEME[theme];
@@ -683,6 +787,8 @@ function SceneContents({
           data={s}
           wireframe={wireframe}
           colorMode={colorMode}
+          showMeshLines={showMeshLines}
+          meshLineColor={theme === 'dark' ? '#0b3a33' : '#334155'}
         />
       ))}
 
@@ -719,6 +825,9 @@ function SceneContents({
 
       <CameraReset resetSignal={resetSignal} controlsRef={controlsRef} upAxis={upAxis} />
 
+      {/* 视角预设（等轴测 / 俯视 / 正视 / 侧视） */}
+      <CameraPreset preset={cameraPreset} sizeX={sizeX} sizeY={sizeY} sizeZ={sizeZ} />
+
       {/* T6: 命令式截图桥接 — 把 gl.render + toDataURL 注册到外部 ref */}
       {captureRef && <CaptureBridge captureRef={captureRef} />}
 
@@ -742,6 +851,8 @@ export function Plot3DScene({
   colorMode = 'height',
   upAxis = 'y',
   resetSignal = 0,
+  showMeshLines = true,
+  cameraPreset = null,
   captureRef,
 }: Plot3DSceneProps) {
   // `frameloop="demand"` saves GPU cycles when the scene is static. When
@@ -792,6 +903,8 @@ export function Plot3DScene({
           colorMode={colorMode}
           upAxis={upAxis}
           resetSignal={resetSignal}
+          showMeshLines={showMeshLines}
+          cameraPreset={cameraPreset}
           captureRef={captureRef}
         />
       </Canvas>
