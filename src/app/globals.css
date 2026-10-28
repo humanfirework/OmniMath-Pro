@@ -3671,17 +3671,50 @@ svg *::after {
   --font-mono: "JetBrains Mono", "SF Mono", "Fira Code", "Cascadia Code", "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
   --font-math: "STIX Two Math", "KaTeX_Math", "Cambria Math", serif;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+/* ------------------------------------------------------------
+   排版刻度 —— 一律用 px，不用 rem
+   ------------------------------------------------------------
+
+   背景：此前 `html { font-size: 14px }` 把 Tailwind 的 rem 刻度整体
+   乘了 0.875 —— `--spacing: .25rem` 变成 3.5px，于是 h-9=31.5px、
+   gap-1.5=5.25px、px-2.5=8.75px、text-sm=12.25px、rounded-lg=8.75px。
+   全仓 36.6% 的间距落在小数像素上，浏览器只能靠抗锯齿凑，这就是
+   "看着不齐、发虚"的物理来源；靠调 class 永远调不齐。
+
+   这里把间距与字号直接钉成 px：4px 网格、5 档字号、行高随字号绑定。
+   改完之后 `h-9` 恒为 36px、`gap-1.5` 恒为 6px，与根字号无关。 */
+@theme {
+  --spacing: 4px;
+
+  /* 5 档字号。旧代码里的 1533 处 text-[Npx] 已按最近档归并：
+     9/9.5/10 → 2xs，10.5/11 → xs，11.5/12 → sm，12.5/13 → base，14/15 → lg */
+  --text-2xs: 10px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 11px;
+  --text-xs--line-height: 16px;
+  --text-sm: 12px;
+  --text-sm--line-height: 18px;
+  --text-base: 13px;
+  --text-base--line-height: 20px;
+  --text-lg: 15px;
+  --text-lg--line-height: 22px;
+  --text-xl: 18px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 22px;
+  --text-2xl--line-height: 30px;
 }
 
 /* ------------------------------------------------------------
    LIGHT THEME — Claude-like clean white/gray
    ------------------------------------------------------------ */
 :root {
-  --radius: 0.625rem;
+  --radius: 8px;
 
   /* ── Motion tokens ──────────────────────────────────────────────
    * 全局动画时长/曲线 token，所有 framer-motion 动画 + CSS transition
@@ -3775,7 +3808,7 @@ svg *::after {
   --connector: oklch(0.58 0.13 168);
 
   /* Typography */
-  --font-size-base: 14px;
+  --font-size-base: 16px;
 
   /* Syntax highlighting — VS Code "Light+" inspired palette (used by CodeEditor) */
   --syntax-comment:  #008000; /* 注释 - 绿 */
@@ -3798,7 +3831,7 @@ svg *::after {
    Lifted from previous 0.145 → 0.18 background.
    ------------------------------------------------------------ */
 .dark {
-  --radius: 0.625rem;
+  --radius: 8px;
 
   /* Backgrounds — deep slate-teal (readable, NOT pitch black, tinted
      so the whole UI shares one cohesive atmosphere with the accent) */
@@ -3999,26 +4032,30 @@ svg *::after {
 }
 
 /* ------------------------------------------------------------
-   Custom scrollbar — bright in dark, subtle in light
+   滚动条 —— 走 token，随主题自动切换
+
+   此前亮/暗两套各写死 4 个 hex（#f5f5f5 / #d0d0d0 / #272e31 / #4a585d），
+   换主题时要改两处；而且宽度 10px 与 Radix ScrollArea 的 10px + bg-border
+   外观不一致，同一屏能出现两种滚动条。统一为 8px + token 色。
    ------------------------------------------------------------ */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f5f5f5;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d0d0d0;
-  border-radius: 5px;
+  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+  border-radius: 4px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #b0b0b0;
+  background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
   background-clip: padding-box;
   border: 2px solid transparent;
 }
@@ -4027,27 +4064,10 @@ svg *::after {
   background: transparent;
 }
 
-/* Dark theme scrollbar — tinted slate-teal to match the palette */
-.dark ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: #272e31;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #4a585d;
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #5d6e74;
-  background-clip: padding-box;
-  border: 2px solid transparent;
+/* 细滚动条（表单、代码块等密集区域用） */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
 }
 
 .dark ::-webkit-scrollbar-corner {

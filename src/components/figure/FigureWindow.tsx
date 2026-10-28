@@ -193,7 +193,7 @@ export function FigureWindow({
       exit={{ opacity: 0, scale: 0.94 }}
       transition={{ duration: 0.16 }}
       className={cn(
-        'pointer-events-auto absolute flex flex-col rounded-xl border border-border/70 shadow-2xl glass-strong overflow-hidden',
+        'pointer-events-auto absolute flex flex-col rounded-xl border border-border/60 shadow-2xl glass-strong overflow-hidden',
         className,
       )}
       style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }}
@@ -205,7 +205,7 @@ export function FigureWindow({
         onPointerDown={startDrag}
       >
         {icon ?? <span className="size-2 rounded-full bg-primary/70" />}
-        <span className="flex-1 truncate text-[12px] font-semibold">{title}</span>
+        <span className="flex-1 truncate text-sm font-semibold">{title}</span>
         <button
           onClick={onClose}
           className="size-5 grid place-items-center rounded text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -216,7 +216,7 @@ export function FigureWindow({
       </div>
 
       {/* ── 通用工具栏（导出 / 缩放 / 实时刷新） ── */}
-      <div className="flex items-center gap-1 h-8 px-2 border-b border-border/40 bg-background/30 shrink-0">
+      <div className="flex items-center gap-1 h-8 px-2 border-b border-border/60 bg-background/30 shrink-0">
         <button onClick={exportPNG} disabled={!canPNG || handling} className={toolBtn} title="导出 PNG">
           <ImageIcon className="size-3.5" />
         </button>
@@ -245,7 +245,7 @@ export function FigureWindow({
             <button
               onClick={onToggleRefresh}
               className={cn(
-                'flex items-center gap-1 px-1.5 h-6 rounded text-[11px] transition-colors',
+                'flex items-center gap-1 px-1.5 h-6 rounded text-xs transition-colors',
                 refreshing
                   ? 'bg-primary/15 text-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent',

@@ -173,12 +173,12 @@ export function PlotToolbar({
           {/* Type badges */}
           <div className="flex items-center gap-1">
             {hasPolar && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#a78bfa]/15 px-2 py-0.5 text-[10px] font-medium text-[#a78bfa]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#a78bfa]/15 px-2 py-0.5 text-2xs font-medium text-[#a78bfa]">
                 <Radar className="h-3 w-3" /> 极坐标
               </span>
             )}
             {hasParametric && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#fb923c]/15 px-2 py-0.5 text-[10px] font-medium text-[#fb923c]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#fb923c]/15 px-2 py-0.5 text-2xs font-medium text-[#fb923c]">
                 <Crosshair className="h-3 w-3" /> 参数方程
               </span>
             )}
@@ -196,7 +196,7 @@ export function PlotToolbar({
                   transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                   whileTap={{ scale: 0.92 }}
                   className={
-                    'inline-flex items-center gap-1 overflow-hidden rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ' +
+                    'inline-flex items-center gap-1 overflow-hidden rounded-full px-2 py-0.5 text-2xs font-medium transition-colors ' +
                     (slidersCollapsed
                       ? 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground'
                       : 'bg-primary/15 text-primary hover:bg-primary/25')

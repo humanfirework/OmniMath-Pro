@@ -31,7 +31,7 @@ interface VectorPreviewCanvasProps {
   emptyText?: string;
 }
 
-const PALETTE = ['#2dd4bf', '#f59e0b', '#a78bfa', '#ef4444', '#22c55e', '#3b82f6'];
+import { SERIES_COLORS as PALETTE } from '@/lib/theme/series';
 
 function project(v: number[], dim: 2 | 3): [number, number] {
   if (dim === 3) {
@@ -88,7 +88,7 @@ export function VectorPreviewCanvas({
   };
 
   return (
-    <div className="rounded-md border border-border/40 bg-muted/20 p-2">
+    <div className="rounded-md border border-border/60 bg-muted/20 p-2">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
@@ -141,7 +141,7 @@ export function VectorPreviewCanvas({
         showLegend && (
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             {effective.map((d, i) => (
-              <span key={i} className="inline-flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+              <span key={i} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span
                   className="inline-block h-0.5 w-4 rounded"
                   style={{ backgroundColor: d.color ?? PALETTE[i % PALETTE.length] }}
@@ -152,7 +152,7 @@ export function VectorPreviewCanvas({
           </div>
         )
       ) : (
-        <div className="mt-1.5 text-center text-[11px] text-muted-foreground">{emptyText}</div>
+        <div className="mt-1.5 text-center text-xs text-muted-foreground">{emptyText}</div>
       )}
     </div>
   );

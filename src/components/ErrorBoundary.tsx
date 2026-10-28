@@ -69,10 +69,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </div>
           {this.state.error && (
             <div className="max-w-md overflow-auto rounded-md border border-border/60 bg-muted/40 p-3 text-left">
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Bug className="size-3" /> 错误详情
               </div>
-              <pre className="font-mono text-[11px] text-foreground/70">
+              <pre className="font-mono text-xs text-foreground/70">
                 {this.state.error.message}
               </pre>
             </div>

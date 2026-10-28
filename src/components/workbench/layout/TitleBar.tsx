@@ -255,7 +255,7 @@ export function TitleBar() {
               exit={{ opacity: 0, y: 4, scale: 0.97 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
               onClick={() => setEgg(null)}
-              className="absolute top-full left-0 mt-2 z-50 max-w-[260px] rounded-xl border border-primary/30 bg-popover px-3 py-2 text-[12px] leading-relaxed text-popover-foreground shadow-xl cursor-pointer"
+              className="absolute top-full left-0 mt-2 z-50 max-w-[260px] rounded-xl border border-primary/30 bg-popover px-3 py-2 text-sm leading-relaxed text-popover-foreground shadow-xl cursor-pointer"
             >
               {egg}
             </motion.div>
@@ -264,10 +264,10 @@ export function TitleBar() {
 
         <div className="flex flex-col leading-none min-w-0">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[15px] font-semibold tracking-tight text-gradient-teal">
+            <span className="text-lg font-semibold tracking-tight text-gradient-teal">
               OmniMath Pro
             </span>
-            <span className="text-[10px] text-muted-foreground/80 hidden sm:inline">
+            <span className="text-2xs text-muted-foreground/80 hidden sm:inline">
               v{pkg.version}
             </span>
           </div>
@@ -284,7 +284,7 @@ export function TitleBar() {
               onClick={() => setInputView('code')}
               title="代码编辑器"
               className={cn(
-                'flex items-center gap-1 h-6 px-2 text-[11px] rounded transition-all font-medium',
+                'flex items-center gap-1 h-6 px-2 text-xs rounded transition-all font-medium',
                 inputView === 'code'
                   ? 'bg-primary/15 text-primary shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -298,7 +298,7 @@ export function TitleBar() {
               onClick={() => setInputView('demos')}
               title="Demos 直接输入绘图"
               className={cn(
-                'flex items-center gap-1 h-6 px-2 text-[11px] rounded transition-all font-medium',
+                'flex items-center gap-1 h-6 px-2 text-xs rounded transition-all font-medium',
                 inputView === 'demos'
                   ? 'bg-primary/15 text-primary shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -314,7 +314,7 @@ export function TitleBar() {
             key={key}
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            className="px-2.5 h-7 text-[12.5px] rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/70 transition-colors"
+            className="px-2.5 h-7 text-base rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/70 transition-colors"
           >
             {t(key)}
           </button>
@@ -326,7 +326,7 @@ export function TitleBar() {
         {/* Language switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-[12px]">
+            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-sm">
               <Languages className="size-3.5 text-primary" />
               <span className="hidden sm:inline">{locale === 'zh-CN' ? '中' : 'EN'}</span>
               <ChevronDown className="size-3 opacity-60" />

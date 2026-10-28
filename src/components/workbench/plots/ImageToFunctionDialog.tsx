@@ -395,7 +395,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
 
   const calField = (key: keyof Calibration, label: string) => (
     <label className="flex flex-col gap-1">
-      <span className="text-[10.5px] text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <Input
         type="number"
         step="any"
@@ -461,11 +461,11 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
               const f = e.dataTransfer.files?.[0];
               if (f) void handleFile(f);
             }}
-            className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border/70 bg-muted/20 transition-colors hover:border-primary/50 hover:bg-primary/5"
+            className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border/60 bg-muted/20 transition-colors hover:border-primary/50 hover:bg-primary/5"
           >
             <ImagePlus className="size-8 text-muted-foreground" />
-            <span className="text-[13px] font-medium text-foreground/80">点击或拖入图片</span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-base font-medium text-foreground/80">点击或拖入图片</span>
+            <span className="text-xs text-muted-foreground">
               支持含坐标曲线的照片 / 截图，线条越清晰拟合越准
             </span>
           </button>
@@ -498,7 +498,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                 height={380}
                 className="w-full rounded-lg border border-border/60"
               />
-              <div className="flex items-center gap-3 text-[10.5px] text-muted-foreground">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <span className="inline-block h-0.5 w-4 bg-sky-500" /> 提取曲线
                 </span>
@@ -538,20 +538,20 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                         <FileImage className="size-3.5 text-muted-foreground" />
                         <span className="text-xs font-semibold">曲线 {ci + 1}</span>
                         {model && (
-                          <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                          <span className="ml-auto font-mono text-2xs text-muted-foreground">
                             R²={model.r2.toFixed(4)} · 最大误差 {model.maxAbsErr.toPrecision(3)}
                           </span>
                         )}
                       </div>
 
                       {fit.notes.map((note, i) => (
-                        <p key={i} className="mb-1.5 text-[10.5px] leading-relaxed text-amber-600 dark:text-amber-400">
+                        <p key={i} className="mb-1.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
                           {note}
                         </p>
                       ))}
 
                       {fit.models.length === 0 ? (
-                        <p className="text-[11px] text-muted-foreground">该曲线无法拟合为函数。</p>
+                        <p className="text-xs text-muted-foreground">该曲线无法拟合为函数。</p>
                       ) : (
                         <>
                           <div className="mb-2 flex flex-wrap gap-1">
@@ -568,7 +568,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                                       return next;
                                     })
                                   }
-                                  className={`rounded-md border px-1.5 py-0.5 text-[10.5px] transition-colors ${
+                                  className={`rounded-md border px-1.5 py-0.5 text-xs transition-colors ${
                                     active
                                       ? 'border-primary/50 bg-primary/10 text-primary'
                                       : 'border-border bg-muted/30 text-muted-foreground hover:text-foreground'
@@ -587,7 +587,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                                   return next;
                                 })
                               }
-                              className="ml-auto rounded-md border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:text-foreground"
+                              className="ml-auto rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
                             >
                               {showFit[ci] ? '隐藏拟合线' : '显示拟合线'}
                             </button>
@@ -604,7 +604,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                               type="button"
                               size="sm"
                               variant="outline"
-                              className="h-7 flex-1 gap-1 text-[11px]"
+                              className="h-7 flex-1 gap-1 text-xs"
                               onClick={() => model && copyLatex(model)}
                             >
                               复制 LaTeX
@@ -612,7 +612,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                             <Button
                               type="button"
                               size="sm"
-                              className="h-7 flex-1 gap-1 text-[11px]"
+                              className="h-7 flex-1 gap-1 text-xs"
                               disabled={!model}
                               onClick={() => model && sendToWorkbench(ci, model)}
                             >
@@ -640,7 +640,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                 height={300}
                 className="w-full rounded-lg border border-border/60"
               />
-              <div className="flex items-center gap-3 text-[10.5px] text-muted-foreground">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
                   <span className="inline-block size-2 rounded-full bg-sky-500" /> 数据点
                 </span>
@@ -664,7 +664,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                 rows={6}
                 spellCheck={false}
                 placeholder={'每行一个数据点：x, y（可从 Excel/CSV 直接复制）\n例如：\n0, 1.2\n1, 3.4\n2, 2.9\n只有一列数字时按 x = 0,1,2… 处理'}
-                className="w-full rounded-lg border border-border/60 bg-background/60 p-2 font-mono text-[11px] outline-none focus:border-primary/50"
+                className="w-full rounded-lg border border-border/60 bg-background/60 p-2 font-mono text-xs outline-none focus:border-primary/50"
               />
             </div>
 
@@ -672,7 +672,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
             <ScrollArea className="min-h-0">
               <div className="space-y-2 pr-2">
                 {dataPts.length < 4 ? (
-                  <p className="rounded-xl border border-dashed border-border/60 p-4 text-[11.5px] leading-relaxed text-muted-foreground">
+                  <p className="rounded-xl border border-dashed border-border/60 p-4 text-sm leading-relaxed text-muted-foreground">
                     在左侧粘贴至少 4 个数据点，将自动在 多项式 / 正弦 / 指数 / 幂 / 对数
                     中按 AICc 挑选最优模型，并给出 R² 与最大误差。
                   </p>
@@ -681,14 +681,14 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                     <div className="mb-1.5 flex items-center gap-2">
                       <Table2 className="size-3.5 text-muted-foreground" />
                       <span className="text-xs font-semibold">数据拟合（{dataPts.length} 点）</span>
-                      <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                      <span className="ml-auto font-mono text-2xs text-muted-foreground">
                         R²={dataModel.r2.toFixed(4)} · 最大误差 {dataModel.maxAbsErr.toPrecision(3)}
                       </span>
                     </div>
                     {dataFit.notes.map((note, i) => (
                       <p
                         key={i}
-                        className="mb-1.5 text-[10.5px] leading-relaxed text-amber-600 dark:text-amber-400"
+                        className="mb-1.5 text-xs leading-relaxed text-amber-600 dark:text-amber-400"
                       >
                         {note}
                       </p>
@@ -701,7 +701,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                             key={`${m.kind}-${mi}`}
                             type="button"
                             onClick={() => setDataModelIdx(mi)}
-                            className={`rounded-md border px-1.5 py-0.5 text-[10.5px] transition-colors ${
+                            className={`rounded-md border px-1.5 py-0.5 text-xs transition-colors ${
                               active
                                 ? 'border-primary/50 bg-primary/10 text-primary'
                                 : 'border-border bg-muted/30 text-muted-foreground hover:text-foreground'
@@ -722,7 +722,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 flex-1 gap-1 text-[11px]"
+                        className="h-7 flex-1 gap-1 text-xs"
                         onClick={() => copyLatex(dataModel)}
                       >
                         复制 LaTeX
@@ -730,7 +730,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                       <Button
                         type="button"
                         size="sm"
-                        className="h-7 flex-1 gap-1 text-[11px]"
+                        className="h-7 flex-1 gap-1 text-xs"
                         onClick={() => sendDataToWorkbench(dataModel)}
                       >
                         <SendToBack className="size-3" />
@@ -739,7 +739,7 @@ export function ImageToFunctionDialog({ open, onOpenChange }: Props) {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-[11.5px] text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     拟合失败：数据点分布可能不适合任何候选模型。
                   </p>
                 )}

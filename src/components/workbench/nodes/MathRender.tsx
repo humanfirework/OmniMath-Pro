@@ -35,7 +35,7 @@ function formatShort(n: number): string {
 
 export function MathRender({ value, className }: MathRenderProps) {
   if (value === undefined || value === null) {
-    return <span className="text-[11px] text-muted-foreground/60">—</span>;
+    return <span className="text-xs text-muted-foreground/60">—</span>;
   }
 
   // Number
@@ -44,7 +44,7 @@ export function MathRender({ value, className }: MathRenderProps) {
       <div className={cn('text-center w-full', className)}>
         <div
           className={cn(
-            'font-mono font-semibold text-[15px]',
+            'font-mono font-semibold text-lg',
             Number.isNaN(value) ? 'text-destructive' : 'text-foreground',
           )}
         >
@@ -62,7 +62,7 @@ export function MathRender({ value, className }: MathRenderProps) {
     // them as-is when KaTeX can't parse them.
     return (
       <span
-        className={cn('text-[11px] font-mono text-foreground/80 break-all whitespace-normal', className)}
+        className={cn('text-xs font-mono text-foreground/80 break-all whitespace-normal', className)}
         style={{ wordBreak: 'break-word' }}
       >
         {value}
@@ -76,7 +76,7 @@ export function MathRender({ value, className }: MathRenderProps) {
     if (typeof latex === 'string' && latex) {
       return (
         <div className={cn('w-full overflow-x-auto scrollbar-none', className)}>
-          <FormulaRenderer latex={latex} displayMode={false} className="text-[12px] text-center" />
+          <FormulaRenderer latex={latex} displayMode={false} className="text-sm text-center" />
         </div>
       );
     }
@@ -93,7 +93,7 @@ export function MathRender({ value, className }: MathRenderProps) {
     if (latex) {
       return (
         <div className={cn('w-full overflow-x-auto scrollbar-none', className)}>
-          <FormulaRenderer latex={latex} displayMode={false} className="text-[12px] text-center" />
+          <FormulaRenderer latex={latex} displayMode={false} className="text-sm text-center" />
         </div>
       );
     }
@@ -111,7 +111,7 @@ export function MathRender({ value, className }: MathRenderProps) {
   // Fallback
   return (
     <span
-      className={cn('text-[11px] font-mono text-foreground/80 break-all whitespace-normal', className)}
+      className={cn('text-xs font-mono text-foreground/80 break-all whitespace-normal', className)}
       style={{ wordBreak: 'break-word' }}
     >
       {String(value)}

@@ -885,10 +885,10 @@ export function WhiteboardCanvas() {
       <div className="shrink-0 flex items-center gap-1 px-3 py-2 border-b border-border/60 bg-card/40 backdrop-blur-sm flex-wrap">
         <div className="flex items-center gap-1 mr-2">
           <PencilRuler className="size-4 text-primary mr-1" />
-          <span className="text-[12px] font-medium text-foreground/80">
+          <span className="text-sm font-medium text-foreground/80">
             {t('abWhiteboard')}
           </span>
-          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1 text-[9px] font-semibold leading-4 text-amber-600 dark:text-amber-400">
+          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1 text-2xs font-semibold leading-4 text-amber-600 dark:text-amber-400">
             BETA
           </span>
         </div>
@@ -930,7 +930,7 @@ export function WhiteboardCanvas() {
         <div className="w-px h-5 bg-border/60" />
 
         {/* Shape tools */}
-        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/40 border border-border/40">
+        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/40 border border-border/60">
           {SHAPES.map(({ id, icon: Icon, label }) => (
             <button
               key={id}
@@ -964,7 +964,7 @@ export function WhiteboardCanvas() {
             setTool('pen');
           }}
           className={cn(
-            'inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] transition-colors',
+            'inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs transition-colors',
             pixelMode
               ? 'bg-primary/15 text-primary'
               : 'text-muted-foreground hover:bg-accent/60',
@@ -1058,7 +1058,7 @@ export function WhiteboardCanvas() {
           type="button"
           onClick={() => setRecognize((r) => !r)}
           className={cn(
-            'inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] transition-colors',
+            'inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs transition-colors',
             recognize
               ? 'bg-primary/15 text-primary'
               : 'text-muted-foreground hover:bg-accent/60',
@@ -1072,7 +1072,7 @@ export function WhiteboardCanvas() {
         <div className="w-px h-5 bg-border/60" />
 
         {/* Background switcher */}
-        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/40 border border-border/40">
+        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/40 border border-border/60">
           {BACKGROUNDS.map(({ id, icon: Icon, label }) => (
             <button
               key={id}
@@ -1095,7 +1095,7 @@ export function WhiteboardCanvas() {
         <div className="flex-1" />
 
         {/* Zoom controls */}
-        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/40 border border-border/40">
+        <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/40 border border-border/60">
           <button
             type="button"
             onClick={() => zoomAt(1 / 1.2)}
@@ -1108,7 +1108,7 @@ export function WhiteboardCanvas() {
           <button
             type="button"
             onClick={handleZoomReset}
-            className="min-w-11 h-6 px-1 rounded text-[10.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 tabular-nums"
+            className="min-w-11 h-6 px-1 rounded text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/60 tabular-nums"
             aria-label="reset zoom"
             title="重置缩放 (100%)"
           >
@@ -1157,7 +1157,7 @@ export function WhiteboardCanvas() {
           type="button"
           onClick={handleExport}
           disabled={empty}
-          className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] bg-primary/10 text-primary hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs bg-primary/10 text-primary hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="export"
         >
           <Download className="size-3.5" />
@@ -1253,10 +1253,10 @@ export function WhiteboardCanvas() {
               <div className="grid place-items-center size-14 mx-auto rounded-2xl bg-primary/8 border border-primary/20 mb-3">
                 <PencilRuler className="size-6 text-primary/70" />
               </div>
-              <p className="text-[13px] font-medium text-foreground/70 mb-1">
+              <p className="text-base font-medium text-foreground/70 mb-1">
                 {t('abWhiteboard')}
               </p>
-              <p className="text-[11.5px] text-muted-foreground max-w-xs">
+              <p className="text-sm text-muted-foreground max-w-xs">
                 在画布上自由绘制 — 圆、矩形、三角形和直线会被自动识别
               </p>
             </div>
@@ -1265,7 +1265,7 @@ export function WhiteboardCanvas() {
       </div>
 
       {/* Status bar */}
-      <div className="shrink-0 flex items-center justify-between px-3 py-1 border-t border-border/60 bg-card/30 text-[11px] text-muted-foreground">
+      <div className="shrink-0 flex items-center justify-between px-3 py-1 border-t border-border/60 bg-card/30 text-xs text-muted-foreground">
         <span>
           {strokes.length} 笔 · {tool === 'pen' ? '钢笔' : '橡皮'} · 识别 {recognize ? '开' : '关'} · 背景 {BACKGROUNDS.find((b) => b.id === background)?.label}
         </span>

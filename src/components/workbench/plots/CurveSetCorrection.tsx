@@ -230,7 +230,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
   };
 
   return (
-    <div className="pointer-events-auto absolute bottom-3 left-3 z-30 w-[300px] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border border-border/70 bg-background/85 shadow-lg backdrop-blur-md">
+    <div className="pointer-events-auto absolute bottom-3 left-3 z-30 w-[300px] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border border-border/60 bg-background/85 shadow-lg backdrop-blur-md">
       {/* 头部 */}
       <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
         <button
@@ -240,7 +240,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
         >
           <SlidersHorizontal className="size-3.5 text-primary" />
           人工修正曲线
-          <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px]">
+          <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-2xs">
             {curveCount}
           </Badge>
         </button>
@@ -269,7 +269,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
           {/* 1) 切换候选结果 */}
           {candidates.length > 0 && (
             <section className="space-y-1.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 候选结果
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -288,7 +288,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
                     >
                       {active && <Check className="size-3" />}
                       {cand.labelZh}
-                      <span className="text-[10px] opacity-60">
+                      <span className="text-2xs opacity-60">
                         {Array.isArray(cand.curves) ? cand.curves.length : 0}
                       </span>
                     </button>
@@ -300,7 +300,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
 
           {/* 2) 逐条删除曲线 */}
           <section className="space-y-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               曲线列表
             </p>
             {curveCount === 0 ? (
@@ -314,14 +314,14 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
                       key={idx}
                       className="flex items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5"
                     >
-                      <span className="truncate font-mono text-[11px] text-foreground/80">
+                      <span className="truncate font-mono text-xs text-foreground/80">
                         #{idx + 1} · {segCount} 段
                       </span>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-6 gap-1 px-1.5 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="h-6 gap-1 px-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => deleteCurve(idx)}
                       >
                         <Trash2 className="size-3" />
@@ -340,7 +340,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
               polylines.length === 0 ? 'pointer-events-none opacity-40' : ''
             }`}
           >
-            <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               <Wand2 className="size-3" />
               重新拟合
               {polylines.length === 0 && (
@@ -348,7 +348,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
               )}
             </p>
             <label className="block space-y-1">
-              <span className="flex justify-between text-[11px] text-muted-foreground">
+              <span className="flex justify-between text-xs text-muted-foreground">
                 <span>误差阈值</span>
                 <span className="font-mono">{errorThreshold.toFixed(2)}</span>
               </span>
@@ -361,7 +361,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
               />
             </label>
             <label className="block space-y-1">
-              <span className="flex justify-between text-[11px] text-muted-foreground">
+              <span className="flex justify-between text-xs text-muted-foreground">
                 <span>角点阈值</span>
                 <span className="font-mono">{cornerThreshold.toFixed(2)}</span>
               </span>
@@ -387,7 +387,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
 
           {/* 4) 导出曲线 */}
           <section className="space-y-1.5">
-            <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               <Download className="size-3" />
               导出曲线
             </p>
@@ -399,7 +399,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1 px-1 text-[11px]"
+                  className="h-7 gap-1 px-1 text-xs"
                   onClick={() => exportJSON(curveSet.curves)}
                 >
                   <Download className="size-3" />
@@ -409,7 +409,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1 px-1 text-[11px]"
+                  className="h-7 gap-1 px-1 text-xs"
                   onClick={() => exportSVG(curveSet.curves, curveSet.width ?? 800, curveSet.height ?? 600)}
                 >
                   <Download className="size-3" />
@@ -419,7 +419,7 @@ export function CurveSetCorrection({ curveSet }: CurveSetCorrectionProps) {
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1 px-1 text-[11px]"
+                  className="h-7 gap-1 px-1 text-xs"
                   onClick={() => exportCSV(curveSet.curves)}
                 >
                   <Download className="size-3" />

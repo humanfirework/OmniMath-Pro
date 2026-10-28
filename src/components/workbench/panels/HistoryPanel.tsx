@@ -89,7 +89,7 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
           ? 'border-destructive/30'
           : isPlot
             ? 'border-primary/30'
-            : 'border-border/70',
+            : 'border-border/60',
         'before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full',
         isError
           ? 'before:bg-destructive/60'
@@ -110,11 +110,11 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
             <div className="flex items-center gap-2">
               {isError && <AlertCircle className="size-3.5 text-destructive shrink-0" />}
               {isPlot && <ImageIcon className="size-3.5 text-primary shrink-0" />}
-              <span className="font-mono text-[12px] text-foreground/90 truncate">
+              <span className="font-mono text-sm text-foreground/90 truncate">
                 {result.input}
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
               <span className="truncate max-w-[70%] font-mono">
                 {preview}
               </span>
@@ -144,14 +144,14 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
             transition={{ duration: 0.2, ease: 'easeInOut' }}
             className="overflow-hidden"
           >
-            <div className="pt-3 mt-2 border-t border-border/50 space-y-3">
+            <div className="pt-3 mt-2 border-t border-border/60 space-y-3">
               {/* Input */}
               <div className="space-y-1">
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground/70 flex items-center gap-1">
+                <div className="text-2xs uppercase tracking-wider text-muted-foreground/70 flex items-center gap-1">
                   <span className="size-1.5 rounded-full bg-amber-500/70" />
                   {t('previewInput')}
                 </div>
-                <code className="block font-mono text-[12px] text-foreground/90 break-all bg-muted/40 rounded-md px-2 py-1.5">
+                <code className="block font-mono text-sm text-foreground/90 break-all bg-muted/40 rounded-md px-2 py-1.5">
                   {result.input}
                 </code>
               </div>
@@ -159,7 +159,7 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
               {/* Output */}
               <div className="space-y-1">
                 <div className={cn(
-                  'text-[10px] uppercase tracking-wider flex items-center gap-1',
+                  'text-2xs uppercase tracking-wider flex items-center gap-1',
                   isError ? 'text-destructive/80' : 'text-muted-foreground/70'
                 )}>
                   {isError ? (
@@ -174,12 +174,12 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
                     <FormulaRenderer
                       latex={result.latex}
                       displayMode
-                      className="text-[13px]"
+                      className="text-base"
                     />
                   </div>
                 ) : (
                   <code className={cn(
-                    'block font-mono text-[12px] break-all rounded-md px-2 py-1.5',
+                    'block font-mono text-sm break-all rounded-md px-2 py-1.5',
                     isError
                       ? 'bg-destructive/10 text-destructive'
                       : 'bg-muted/40 text-foreground/90'
@@ -191,7 +191,7 @@ function HistoryCard({ result, onLoad, onDelete }: HistoryCardProps) {
 
               {/* Footer: meta + actions */}
               <div className="flex items-center justify-between gap-2 pt-1">
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border/60 bg-muted/40 font-mono uppercase tracking-wide">
                     {result.type}
                   </span>
@@ -279,7 +279,7 @@ export default function HistoryPanel() {
       {/* Header + search */}
       <div className="px-3 pt-3 pb-2 space-y-2 shrink-0">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-[12px] font-medium text-foreground/80">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
             <History className="size-3.5 text-primary/70" />
             {t('histTitle')}
             <span className="text-muted-foreground">({filtered.length})</span>
@@ -288,7 +288,7 @@ export default function HistoryPanel() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+              className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
               onClick={clearHistory}
             >
               {t('histClear')}
@@ -301,7 +301,7 @@ export default function HistoryPanel() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchHistory')}
-            className="h-8 pl-7 pr-2 text-[12px] bg-muted/40 border-border/60"
+            className="h-8 pl-7 pr-2 text-sm bg-muted/40 border-border/60"
           />
         </div>
       </div>
@@ -328,10 +328,10 @@ export default function HistoryPanel() {
               <div className="grid place-items-center size-12 rounded-2xl bg-muted/50 border border-border/60 mb-3">
                 <History className="size-5 text-muted-foreground/60" />
               </div>
-              <p className="text-[12px] font-medium text-foreground/70 mb-1">
+              <p className="text-sm font-medium text-foreground/70 mb-1">
                 {query ? t('noSearchResults') : t('histNoHistory')}
               </p>
-              <p className="text-[11px] text-muted-foreground max-w-[180px]">
+              <p className="text-xs text-muted-foreground max-w-[180px]">
                 {query ? t('tryDifferentSearch') : t('histNoHistoryHint')}
               </p>
             </motion.div>

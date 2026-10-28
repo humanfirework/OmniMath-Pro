@@ -585,14 +585,14 @@ export function FormulaLibraryPanel() {
       <div className="shrink-0 px-3 pt-3 pb-2 border-b border-border/60">
         <div className="flex items-center gap-1.5 mb-2">
           <BookOpen className="size-3.5 text-primary" />
-          <span className="text-[12.5px] font-semibold tracking-tight">
+          <span className="text-base font-semibold tracking-tight">
             {t('formulasTitle')}
           </span>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setCategoryManageOpen(true)}
-            className="ml-auto h-6 px-1.5 text-[11px] gap-1 text-muted-foreground hover:text-primary"
+            className="ml-auto h-6 px-1.5 text-xs gap-1 text-muted-foreground hover:text-primary"
             aria-label={t('formulasCategoryManage')}
             title={t('formulasCategoryManage')}
           >
@@ -603,7 +603,7 @@ export function FormulaLibraryPanel() {
             variant="ghost"
             size="sm"
             onClick={openAddForm}
-            className="h-6 px-1.5 text-[11px] gap-1 text-muted-foreground hover:text-primary"
+            className="h-6 px-1.5 text-xs gap-1 text-muted-foreground hover:text-primary"
             aria-label={t('formulasAddCustom')}
             title={t('formulasAddCustom')}
           >
@@ -618,7 +618,7 @@ export function FormulaLibraryPanel() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('formulasSearch')}
-            className="h-7 pl-7 pr-2 text-[12px] bg-muted/40 border-border/60"
+            className="h-7 pl-7 pr-2 text-sm bg-muted/40 border-border/60"
           />
         </div>
         {/* Category chips */}
@@ -667,7 +667,7 @@ export function FormulaLibraryPanel() {
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground mb-3"
+                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3"
                 >
                   <ArrowLeft className="size-3.5" />
                   {t('commonClose')}
@@ -675,7 +675,7 @@ export function FormulaLibraryPanel() {
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Sparkles className="size-4 text-primary" />
-                    <h3 className="text-[14px] font-semibold tracking-tight">
+                    <h3 className="text-lg font-semibold tracking-tight">
                       {selected.name}
                     </h3>
                   </div>
@@ -683,7 +683,7 @@ export function FormulaLibraryPanel() {
                     <Badge
                       variant="outline"
                       className={cn(
-                        'h-5 px-2 text-[10px] font-medium',
+                        'h-5 px-2 text-2xs font-medium',
                         resolveCategoryColor(selected.category, customCategories),
                       )}
                     >
@@ -693,7 +693,7 @@ export function FormulaLibraryPanel() {
                       <Badge
                         variant="outline"
                         className={cn(
-                          'h-5 px-2 text-[10px] font-medium',
+                          'h-5 px-2 text-2xs font-medium',
                           CUSTOM_COLOR,
                         )}
                       >
@@ -704,14 +704,14 @@ export function FormulaLibraryPanel() {
                   <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 glow-card-teal">
                     <FormulaRenderer latex={selected.latex} displayMode />
                   </div>
-                  <p className="text-[12px] text-foreground/80 leading-relaxed">
+                  <p className="text-sm text-foreground/80 leading-relaxed">
                     {selected.description}
                   </p>
                   <div className="rounded-md border border-border/60 bg-muted/30 p-2">
-                    <div className="text-[10.5px] text-muted-foreground mb-1">
+                    <div className="text-xs text-muted-foreground mb-1">
                       {t('formulasExample')}
                     </div>
-                    <code className="font-mono text-[12px] text-primary/90 break-all">
+                    <code className="font-mono text-sm text-primary/90 break-all">
                       {selected.example}
                     </code>
                   </div>
@@ -731,7 +731,7 @@ export function FormulaLibraryPanel() {
                         appendToActiveDoc(snippet);
                       }
                     }}
-                    className="w-full h-8 text-[12px] gap-1.5"
+                    className="w-full h-8 text-sm gap-1.5"
                     size="sm"
                   >
                     <Plus className="size-3.5" />
@@ -743,7 +743,7 @@ export function FormulaLibraryPanel() {
                         variant="outline"
                         size="sm"
                         onClick={() => openEditForm(selected)}
-                        className="flex-1 h-8 text-[12px] gap-1.5"
+                        className="flex-1 h-8 text-sm gap-1.5"
                       >
                         <Pencil className="size-3.5" />
                         {t('commonEdit')}
@@ -752,7 +752,7 @@ export function FormulaLibraryPanel() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleDelete(selected)}
-                        className="flex-1 h-8 text-[12px] gap-1.5 text-destructive hover:text-destructive"
+                        className="flex-1 h-8 text-sm gap-1.5 text-destructive hover:text-destructive"
                       >
                         <Trash2 className="size-3.5" />
                         {t('commonDelete')}
@@ -770,7 +770,7 @@ export function FormulaLibraryPanel() {
                 className="space-y-1"
               >
                 {filtered.length === 0 ? (
-                  <div className="text-center py-12 text-[12px] text-muted-foreground">
+                  <div className="text-center py-12 text-sm text-muted-foreground">
                     {activeCat === 'custom' && !query.trim()
                       ? t('formulasCustomEmpty')
                       : t('cpNoResults')}
@@ -976,79 +976,79 @@ function CustomFormulaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-[14px]">
+          <DialogTitle className="text-lg">
             {editing ? t('commonEdit') : t('formulasAddCustom')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="custom-formula-name" className="text-[11.5px]">
+            <Label htmlFor="custom-formula-name" className="text-sm">
               {t('formulasName')}
             </Label>
             <Input
               id="custom-formula-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-8 text-[12px]"
+              className="h-8 text-sm"
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="custom-formula-latex" className="text-[11.5px]">
+            <Label htmlFor="custom-formula-latex" className="text-sm">
               {t('formulasLatex')}
             </Label>
             <Input
               id="custom-formula-latex"
               value={latex}
               onChange={(e) => setLatex(e.target.value)}
-              className="h-8 text-[12px] font-mono"
+              className="h-8 text-sm font-mono"
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-[11.5px]">{t('formulasCategories')}</Label>
+            <Label className="text-sm">{t('formulasCategories')}</Label>
             <Select
               value={category}
               onValueChange={(v) => setCategory(v)}
             >
-              <SelectTrigger className="w-full h-8 text-[12px]">
+              <SelectTrigger className="w-full h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {ALL_CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c} className="text-[12px]">
+                  <SelectItem key={c} value={c} className="text-sm">
                     {t(CATEGORY_LABEL_KEY[c])}
                   </SelectItem>
                 ))}
                 {customCategories.map((cc) => (
-                  <SelectItem key={cc.id} value={cc.id} className="text-[12px]">
+                  <SelectItem key={cc.id} value={cc.id} className="text-sm">
                     {cc.name}
                   </SelectItem>
                 ))}
-                <SelectItem value={UNCATEGORIZED_SENTINEL} className="text-[12px]">
+                <SelectItem value={UNCATEGORIZED_SENTINEL} className="text-sm">
                   {t('formulasCustom')}
                 </SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="custom-formula-desc" className="text-[11.5px]">
+            <Label htmlFor="custom-formula-desc" className="text-sm">
               {t('formulasDescription')}
             </Label>
             <Input
               id="custom-formula-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="h-8 text-[12px]"
+              className="h-8 text-sm"
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="custom-formula-example" className="text-[11.5px]">
+            <Label htmlFor="custom-formula-example" className="text-sm">
               {t('formulasExampleInput')}
             </Label>
             <Input
               id="custom-formula-example"
               value={example}
               onChange={(e) => setExample(e.target.value)}
-              className="h-8 text-[12px] font-mono"
+              className="h-8 text-sm font-mono"
             />
           </div>
           {latex.trim() && (
@@ -1062,7 +1062,7 @@ function CustomFormulaDialog({
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="h-8 text-[12px]"
+            className="h-8 text-sm"
           >
             {t('commonCancel')}
           </Button>
@@ -1078,7 +1078,7 @@ function CustomFormulaDialog({
                 example: example.trim(),
               })
             }
-            className="h-8 text-[12px]"
+            className="h-8 text-sm"
           >
             {t('commonSave')}
           </Button>
@@ -1119,14 +1119,14 @@ function GroupHeader({
         )}
         <span
           className={cn(
-            'inline-flex items-center text-[10.5px] font-semibold px-1.5 py-0.5 rounded border',
+            'inline-flex items-center text-xs font-semibold px-1.5 py-0.5 rounded border',
             colorClass,
           )}
         >
           {label}
         </span>
       </span>
-      <span className="text-[10.5px] text-muted-foreground tabular-nums">
+      <span className="text-xs text-muted-foreground tabular-nums">
         {count}
       </span>
     </button>
@@ -1147,7 +1147,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'h-5 px-2 text-[10.5px] rounded-full border transition-all',
+        'h-5 px-2 text-xs rounded-full border transition-all',
         active
           ? 'bg-primary/15 text-primary border-primary/40'
           : 'bg-muted/40 text-muted-foreground border-border/60 hover:text-foreground hover:border-primary/40',
@@ -1181,14 +1181,14 @@ function FormulaCard({
       className="w-full text-left rounded-md border border-border/60 bg-card/60 hover:bg-accent/40 hover:border-primary/40 p-2.5 interactive-card"
     >
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-[12.5px] font-medium text-foreground truncate">
+        <span className="text-base font-medium text-foreground truncate">
           {formula.name}
         </span>
         <span className="flex items-center gap-1 shrink-0">
           {formula.custom && (
             <span
               className={cn(
-                'inline-flex items-center text-[9.5px] font-medium px-1.5 py-0.5 rounded border',
+                'inline-flex items-center text-2xs font-medium px-1.5 py-0.5 rounded border',
                 CUSTOM_COLOR,
               )}
             >
@@ -1198,7 +1198,7 @@ function FormulaCard({
           {formula.category !== UNCATEGORIZED_SENTINEL && (
             <span
               className={cn(
-                'inline-flex items-center text-[9.5px] font-medium px-1.5 py-0.5 rounded border',
+                'inline-flex items-center text-2xs font-medium px-1.5 py-0.5 rounded border',
                 categoryColor,
               )}
             >
@@ -1207,7 +1207,7 @@ function FormulaCard({
           )}
         </span>
       </div>
-      <p className="text-[11px] text-muted-foreground line-clamp-2">
+      <p className="text-xs text-muted-foreground line-clamp-2">
         {formula.description}
       </p>
     </motion.button>
@@ -1260,14 +1260,14 @@ function CategoryManageDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-[14px]">
+          <DialogTitle className="text-lg">
             {t('formulasCategoryManage')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           {/* Create new category */}
           <div className="space-y-2 rounded-md border border-border/60 p-2.5">
-            <div className="text-[11px] font-medium text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               {t('formulasCategoryAdd')}
             </div>
             <div className="flex gap-2">
@@ -1275,7 +1275,7 @@ function CategoryManageDialog({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={t('formulasCategoryName')}
-                className="h-8 text-[12px] flex-1"
+                className="h-8 text-sm flex-1"
               />
               <Button
                 size="sm"
@@ -1285,7 +1285,7 @@ function CategoryManageDialog({
                   setNewName('');
                   setNewColor(CATEGORY_COLOR_PRESETS[0].badge);
                 }}
-                className="h-8 text-[12px] gap-1"
+                className="h-8 text-sm gap-1"
               >
                 <Plus className="size-3.5" />
                 {t('formulasCategoryAdd')}
@@ -1299,7 +1299,7 @@ function CategoryManageDialog({
                   onClick={() => setNewColor(p.badge)}
                   aria-label={t('formulasCategoryColor')}
                   className={cn(
-                    'size-5 rounded-full border-2 border-border/40 transition-all',
+                    'size-5 rounded-full border-2 border-border/60 transition-all',
                     p.swatch,
                     newColor === p.badge
                       ? 'ring-2 ring-primary/60 scale-110'
@@ -1313,7 +1313,7 @@ function CategoryManageDialog({
           {/* Existing custom categories */}
           <div className="space-y-1.5 max-h-60 overflow-auto">
             {customCategories.length === 0 ? (
-              <div className="text-center py-6 text-[12px] text-muted-foreground">
+              <div className="text-center py-6 text-sm text-muted-foreground">
                 {t('formulasCategoryEmpty')}
               </div>
             ) : (
@@ -1324,7 +1324,7 @@ function CategoryManageDialog({
                 >
                   <span
                     className={cn(
-                      'inline-flex items-center text-[10.5px] font-medium px-1.5 py-0.5 rounded border',
+                      'inline-flex items-center text-xs font-medium px-1.5 py-0.5 rounded border',
                       cc.color ?? CUSTOM_COLOR,
                     )}
                   >
@@ -1337,7 +1337,7 @@ function CategoryManageDialog({
                           if (e.key === 'Enter') confirmEdit();
                           if (e.key === 'Escape') setEditingId(null);
                         }}
-                        className="bg-transparent outline-none w-24 text-[10.5px]"
+                        className="bg-transparent outline-none w-24 text-xs"
                       />
                     ) : (
                       cc.name
@@ -1350,7 +1350,7 @@ function CategoryManageDialog({
                           variant="outline"
                           size="sm"
                           onClick={confirmEdit}
-                          className="h-6 px-2 text-[11px]"
+                          className="h-6 px-2 text-xs"
                         >
                           {t('commonSave')}
                         </Button>
@@ -1358,7 +1358,7 @@ function CategoryManageDialog({
                           variant="outline"
                           size="sm"
                           onClick={() => setEditingId(null)}
-                          className="h-6 px-2 text-[11px]"
+                          className="h-6 px-2 text-xs"
                         >
                           {t('commonCancel')}
                         </Button>
@@ -1372,7 +1372,7 @@ function CategoryManageDialog({
                             setEditingId(cc.id);
                             setEditName(cc.name);
                           }}
-                          className="h-6 px-2 text-[11px] gap-1"
+                          className="h-6 px-2 text-xs gap-1"
                         >
                           <Pencil className="size-3" />
                           {t('commonEdit')}
@@ -1381,7 +1381,7 @@ function CategoryManageDialog({
                           variant="ghost"
                           size="sm"
                           onClick={() => setDeleteConfirmId(cc.id)}
-                          className="h-6 px-2 text-[11px] gap-1 text-destructive hover:text-destructive"
+                          className="h-6 px-2 text-xs gap-1 text-destructive hover:text-destructive"
                         >
                           <Trash2 className="size-3" />
                           {t('commonDelete')}
@@ -1399,7 +1399,7 @@ function CategoryManageDialog({
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="h-8 text-[12px]"
+            className="h-8 text-sm"
           >
             {t('commonClose')}
           </Button>
@@ -1411,7 +1411,7 @@ function CategoryManageDialog({
     <Dialog open={deleteConfirmId !== null} onOpenChange={(o) => !o && setDeleteConfirmId(null)}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-[14px] flex items-center gap-2">
+          <DialogTitle className="text-lg flex items-center gap-2">
             <Trash2 className="size-4 text-destructive" />
             {t('formulasCategoryDeleteConfirm')}
           </DialogTitle>
@@ -1421,7 +1421,7 @@ function CategoryManageDialog({
             variant="outline"
             size="sm"
             onClick={() => setDeleteConfirmId(null)}
-            className="h-8 text-[12px]"
+            className="h-8 text-sm"
           >
             {t('commonCancel')}
           </Button>
@@ -1432,7 +1432,7 @@ function CategoryManageDialog({
               if (deleteConfirmId) onDelete(deleteConfirmId);
               setDeleteConfirmId(null);
             }}
-            className="h-8 text-[12px]"
+            className="h-8 text-sm"
           >
             <Trash2 className="size-3.5" />
             {t('commonDelete')}

@@ -237,35 +237,35 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
       <div className="shrink-0 flex items-center gap-2 px-1 py-1 flex-wrap">
         {/* Matrix inputs */}
         <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-muted/40 border border-border/60">
-          <span className="text-[10px] text-muted-foreground font-mono">[[</span>
+          <span className="text-2xs text-muted-foreground font-mono">[[</span>
           {matrix.map((v, i) => (
             <input key={i} type="number" step="0.1" value={v}
               onChange={(e) => updateCell(i, e.target.value)}
-              className="w-12 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary" />
+              className="w-12 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary" />
           ))}
-          <span className="text-[10px] text-muted-foreground font-mono">]]</span>
+          <span className="text-2xs text-muted-foreground font-mono">]]</span>
         </div>
 
         {/* Play / Reset / Step mode */}
         <div className="flex items-center gap-0.5">
           {!stepMode && (
-            <Button size="sm" variant="default" onClick={handlePlay} disabled={playing} className="h-6 px-2 text-[10.5px] gap-1">
+            <Button size="sm" variant="default" onClick={handlePlay} disabled={playing} className="h-6 px-2 text-xs gap-1">
               {playing ? <Pause className="size-3" /> : <Play className="size-3" />}
               {playing ? '播放中' : '播放'}
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={handleReset} className="h-6 px-2 text-[10.5px] gap-1">
+          <Button size="sm" variant="outline" onClick={handleReset} className="h-6 px-2 text-xs gap-1">
             <RotateCcw className="size-3" />
             重置
           </Button>
           <Button size="sm" variant={stepMode ? 'default' : 'outline'}
             onClick={() => { setStepMode(!stepMode); setPlaying(false); }}
-            className="h-6 px-2 text-[10.5px]" title="切换分步/连续动画模式">
+            className="h-6 px-2 text-xs" title="切换分步/连续动画模式">
             {stepMode ? '分步' : '连续'}
           </Button>
           <Button size="sm" variant={showMath ? 'default' : 'outline'}
             onClick={() => setShowMath(!showMath)}
-            className="h-6 px-2 text-[10.5px] gap-1" title="数学原理说明">
+            className="h-6 px-2 text-xs gap-1" title="数学原理说明">
             <Lightbulb className="size-3" />
             原理
           </Button>
@@ -279,7 +279,7 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
         )}
 
         {/* Toggles */}
-        <div className="flex items-center gap-1 text-[10px] flex-wrap">
+        <div className="flex items-center gap-1 text-2xs flex-wrap">
           <label className="flex items-center gap-0.5 cursor-pointer">
             <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} className="accent-primary" />网格
           </label>
@@ -300,11 +300,11 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
 
       {/* Presets */}
       <div className="shrink-0 flex items-center gap-1 px-1 flex-wrap">
-        <span className="text-[10px] text-muted-foreground">预设:</span>
+        <span className="text-2xs text-muted-foreground">预设:</span>
         {PRESETS.map((p) => (
           <button key={p.hint} type="button"
             onClick={() => { onMatrixChange?.(p.m); setProgress(0); setPlaying(!stepMode); }}
-            className="px-2 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
+            className="px-2 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
             title={p.hint}>
             {p.label}
           </button>
@@ -313,7 +313,7 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
 
       {/* SVG canvas + info */}
       <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
-        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/40">
+        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/60">
           <svg width={TFORM_SIZE} height={TFORM_SIZE} viewBox={`0 0 ${TFORM_SIZE} ${TFORM_SIZE}`} className="max-w-full max-h-full">
             {/* Grid */}
             {gridLines}
@@ -357,7 +357,7 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
         </div>
 
         {/* Info panel */}
-        <div className="shrink-0 w-40 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/40 text-[10.5px] overflow-y-auto">
+        <div className="shrink-0 w-40 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/60 text-xs overflow-y-auto">
           <div className="font-medium text-foreground/80">变换信息</div>
           <div className="flex justify-between"><span className="text-muted-foreground">det</span><span className="font-mono font-medium" style={{ color: Math.abs(det) < 0.01 ? 'oklch(0.65 0.2 25)' : 'inherit' }}>{det.toFixed(3)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">面积比</span><span className="font-mono">{Math.abs(det).toFixed(3)}×</span></div>
@@ -366,21 +366,21 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
           <div className="flex justify-between"><span className="text-muted-foreground">进度</span><span className="font-mono">{Math.round(effectiveProgress * 100)}%</span></div>
 
           {/* 自定义向量输入 */}
-          <div className="mt-1 pt-1 border-t border-border/40">
+          <div className="mt-1 pt-1 border-t border-border/60">
             <div className="font-medium text-muted-foreground mb-1">输入向量</div>
             <div className="flex items-center gap-1">
-              <input type="number" step="0.1" value={inputVec[0]} onChange={(e) => setInputVec([parseFloat(e.target.value) || 0, inputVec[1]])} className="w-12 h-5 px-1 text-[10px] font-mono text-center bg-transparent border border-border/60 rounded" />
-              <input type="number" step="0.1" value={inputVec[1]} onChange={(e) => setInputVec([inputVec[0], parseFloat(e.target.value) || 0])} className="w-12 h-5 px-1 text-[10px] font-mono text-center bg-transparent border border-border/60 rounded" />
+              <input type="number" step="0.1" value={inputVec[0]} onChange={(e) => setInputVec([parseFloat(e.target.value) || 0, inputVec[1]])} className="w-12 h-5 px-1 text-2xs font-mono text-center bg-transparent border border-border/60 rounded" />
+              <input type="number" step="0.1" value={inputVec[1]} onChange={(e) => setInputVec([inputVec[0], parseFloat(e.target.value) || 0])} className="w-12 h-5 px-1 text-2xs font-mono text-center bg-transparent border border-border/60 rounded" />
             </div>
-            <div className="text-[9px] text-muted-foreground mt-0.5">→ ({vecX.toFixed(2)}, {vecY.toFixed(2)})</div>
+            <div className="text-2xs text-muted-foreground mt-0.5">→ ({vecX.toFixed(2)}, {vecY.toFixed(2)})</div>
           </div>
 
           {/* 特征值显示 */}
           {showEigen && eigenData && (
-            <div className="mt-1 pt-1 border-t border-border/40">
+            <div className="mt-1 pt-1 border-t border-border/60">
               <div className="font-medium text-muted-foreground mb-1">特征值</div>
               {eigenData.map((ev, i) => ev && (
-                <div key={i} className="text-[9.5px] font-mono">
+                <div key={i} className="text-2xs font-mono">
                   λ{i + 1} = {ev.value.toFixed(3)}
                 </div>
               ))}
@@ -388,15 +388,15 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
           )}
 
           {Math.abs(det) < 0.01 && (
-            <div className="mt-1 px-1.5 py-1 rounded bg-destructive/10 text-destructive text-[9.5px] leading-tight">det = 0：降维变换</div>
+            <div className="mt-1 px-1.5 py-1 rounded bg-destructive/10 text-destructive text-2xs leading-tight">det = 0：降维变换</div>
           )}
 
           {showMath && (
-            <div className="mt-1 pt-1 border-t border-border/40 space-y-1.5">
+            <div className="mt-1 pt-1 border-t border-border/60 space-y-1.5">
               <div className="font-medium text-muted-foreground">数学原理</div>
               <FormulaRenderer latex={`T\\begin{pmatrix}x\\\\y\\end{pmatrix}=\\begin{pmatrix}${a.toFixed(2)}&${b.toFixed(2)}\\\\${c.toFixed(2)}&${d.toFixed(2)}\\end{pmatrix}\\begin{pmatrix}x\\\\y\\end{pmatrix}`} displayMode />
               <FormulaRenderer latex={`\\det(T)=${det.toFixed(3)}`} displayMode />
-              <div className="text-[9px] text-muted-foreground leading-tight">
+              <div className="text-2xs text-muted-foreground leading-tight">
                 行列式 = 面积缩放因子<br />
                 正值：保持方向<br />
                 负值：翻转方向<br />
@@ -412,7 +412,7 @@ export function Transform2D({ matrix, onMatrixChange }: Transform2DProps) {
         <div className="shrink-0">
           <ZoomLens steps={stepDefs} currentStep={stepIndex} onStepChange={setStepIndex} defaultCollapsed={false}>
             {({ step }) => (
-              <div className="text-[10px] text-muted-foreground text-center py-1">{step.description}</div>
+              <div className="text-2xs text-muted-foreground text-center py-1">{step.description}</div>
             )}
           </ZoomLens>
         </div>

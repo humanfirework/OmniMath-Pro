@@ -108,25 +108,25 @@ export function MasonSection() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-border/40 bg-background/30 p-3 space-y-3">
-        <div className="text-[10.5px] font-medium text-muted-foreground">
+      <div className="rounded-md border border-border/60 bg-background/30 p-3 space-y-3">
+        <div className="text-xs font-medium text-muted-foreground">
           梅逊增益公式 T = Σ(Pₖ·Δₖ) / Δ
         </div>
 
         {/* 回路 */}
-        <label className="block text-[10px] text-muted-foreground">
+        <label className="block text-2xs text-muted-foreground">
           回路增益 L_i（逗号分隔，注意符号，如 -0.5）
           <Input
             value={loopStr}
             onChange={(e) => setLoopStr(e.target.value)}
-            className="mt-0.5 h-8 font-mono text-[12px]"
+            className="mt-0.5 h-8 font-mono text-sm"
             placeholder="例：-0.5, 0.2"
           />
         </label>
 
         {/* 前向通路 */}
         <div>
-          <div className="text-[10px] text-muted-foreground mb-1">前向通路 P_k（增益:接触回路下标，空=不接触）</div>
+          <div className="text-2xs text-muted-foreground mb-1">前向通路 P_k（增益:接触回路下标，空=不接触）</div>
           <div className="space-y-1.5">
             {paths.map((p) => (
               <div key={p.id} className="flex gap-1.5">
@@ -135,7 +135,7 @@ export function MasonSection() {
                   onChange={(e) =>
                     setPaths((prev) => prev.map((x) => (x.id === p.id ? { ...x, gain: e.target.value } : x)))
                   }
-                  className="h-7 w-24 font-mono text-[12px]"
+                  className="h-7 w-24 font-mono text-sm"
                   placeholder="增益"
                 />
                 <Input
@@ -143,7 +143,7 @@ export function MasonSection() {
                   onChange={(e) =>
                     setPaths((prev) => prev.map((x) => (x.id === p.id ? { ...x, touched: e.target.value } : x)))
                   }
-                  className="h-7 flex-1 font-mono text-[12px]"
+                  className="h-7 flex-1 font-mono text-sm"
                   placeholder="接触回路下标，如 0,1"
                 />
                 <Button
@@ -160,7 +160,7 @@ export function MasonSection() {
           <Button
             variant="outline"
             size="sm"
-            className="mt-1.5 h-7 text-[11px]"
+            className="mt-1.5 h-7 text-xs"
             onClick={() => {
               setPaths((prev) => [...prev, { id: nextId, gain: '1', touched: '' }]);
               setNextId((v) => v + 1);
@@ -172,21 +172,21 @@ export function MasonSection() {
 
         {/* 独立回路组合 */}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label className="block text-[10px] text-muted-foreground">
+          <label className="block text-2xs text-muted-foreground">
             两两不相交回路（如 0,1; 1,2）
             <Input
               value={pairStr}
               onChange={(e) => setPairStr(e.target.value)}
-              className="mt-0.5 h-8 font-mono text-[12px]"
+              className="mt-0.5 h-8 font-mono text-sm"
               placeholder="例：0,1"
             />
           </label>
-          <label className="block text-[10px] text-muted-foreground">
+          <label className="block text-2xs text-muted-foreground">
             三元不相交回路（如 0,1,2）
             <Input
               value={tripleStr}
               onChange={(e) => setTripleStr(e.target.value)}
-              className="mt-0.5 h-8 font-mono text-[12px]"
+              className="mt-0.5 h-8 font-mono text-sm"
               placeholder="例：0,1,2"
             />
           </label>
@@ -203,7 +203,7 @@ export function MasonSection() {
                 setPairStr(ex.pairs ?? '');
                 setTripleStr(ex.triples ?? '');
               }}
-              className="h-6 px-2 rounded text-[10px] border border-border/50 text-muted-foreground hover:bg-accent/60"
+              className="h-6 px-2 rounded text-2xs border border-border/60 text-muted-foreground hover:bg-accent/60"
             >
               {ex.label}
             </button>
@@ -214,8 +214,8 @@ export function MasonSection() {
       {result && (
         <>
           {/* 梅逊公式渲染预览 */}
-          <div className="rounded-md border border-border/40 bg-background/30 p-2.5">
-            <div className="text-[10px] text-muted-foreground mb-1">梅逊增益公式（渲染预览）</div>
+          <div className="rounded-md border border-border/60 bg-background/30 p-2.5">
+            <div className="text-2xs text-muted-foreground mb-1">梅逊增益公式（渲染预览）</div>
             <FormulaRenderer
               latex={`T = \\dfrac{${fmtNum(result.numerator)}}{${fmtNum(result.delta)}} = ${fmtNum(result.gain)}`}
               displayMode
@@ -231,9 +231,9 @@ export function MasonSection() {
               { label: '总增益 T', value: result.gain },
               { label: '前向通路数', value: result.pathDeltas.length },
             ].map((f) => (
-              <div key={f.label} className="rounded-md border border-border/40 bg-muted/30 px-2 py-1.5 text-center">
-                <div className="text-[9.5px] text-muted-foreground">{f.label}</div>
-                <div className="font-mono text-[12px] text-primary tabular-nums">
+              <div key={f.label} className="rounded-md border border-border/60 bg-muted/30 px-2 py-1.5 text-center">
+                <div className="text-2xs text-muted-foreground">{f.label}</div>
+                <div className="font-mono text-sm text-primary tabular-nums">
                   {Number.isFinite(f.value) ? Number(f.value).toPrecision(5) : '∞'}
                 </div>
               </div>
@@ -243,7 +243,7 @@ export function MasonSection() {
       )}
 
       {result && result.pathDeltas.length > 0 && (
-        <div className="rounded-md border border-border/40 bg-background/30 p-2.5 text-[11px]">
+        <div className="rounded-md border border-border/60 bg-background/30 p-2.5 text-xs">
           <div className="text-muted-foreground mb-1">各前向通路余子式 Δₖ：</div>
           <div className="flex flex-wrap gap-x-3 font-mono">
             {result.pathDeltas.map((d, i) => (

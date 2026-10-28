@@ -2175,7 +2175,7 @@ export function Plot2DCanvas({
         </div>
       )}
       {/* Mouse coordinate readout + range badge bottom-left */}
-      <div className="pointer-events-none absolute bottom-1.5 left-2 flex items-center gap-1.5 rounded bg-muted-foreground/20 px-1.5 py-0.5 font-mono text-[10px] text-foreground/80 backdrop-blur-sm">
+      <div className="pointer-events-none absolute bottom-1.5 left-2 flex items-center gap-1.5 rounded bg-muted-foreground/20 px-1.5 py-0.5 font-mono text-2xs text-foreground/80 backdrop-blur-sm">
         <span>{mouseWorld ? `(${mouseWorld.wx.toFixed(3)}, ${mouseWorld.wy.toFixed(3)})` : '(x, y)'}</span>
         <span className="opacity-50">·</span>
         <span className="opacity-70">x ∈ [{xRange[0].toFixed(2)}, {xRange[1].toFixed(2)}] · y ∈ [{yRange[0].toFixed(2)}, {yRange[1].toFixed(2)}]</span>
@@ -2204,7 +2204,7 @@ export function Plot2DCanvas({
             }}
             className="h-1.5 w-36 cursor-pointer accent-primary sm:w-48"
           />
-          <span className="min-w-10 text-center font-mono text-[10px] text-muted-foreground">
+          <span className="min-w-10 text-center font-mono text-2xs text-muted-foreground">
             {Math.min(playhead, maxFrames - 1) + 1}/{maxFrames}
           </span>
         </div>

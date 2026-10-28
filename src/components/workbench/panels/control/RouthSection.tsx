@@ -64,12 +64,12 @@ export function RouthSection() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-border/40 bg-background/30 p-3 space-y-2">
+      <div className="rounded-md border border-border/60 bg-background/30 p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="text-[10.5px] font-medium text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground">
             特征方程（高次在前）
           </div>
-          <div className="flex rounded-md border border-border/50 p-0.5 text-[10.5px]">
+          <div className="flex rounded-md border border-border/60 p-0.5 text-xs">
             <button
               onClick={() => switchMode('poly')}
               className={cn(
@@ -96,10 +96,10 @@ export function RouthSection() {
             <Input
               value={coeffStr}
               onChange={(e) => setCoeffStr(e.target.value)}
-              className="h-8 font-mono text-[12px]"
+              className="h-8 font-mono text-sm"
               placeholder="例：s^3+6s^2+11s+6 或 1,6,11,6"
             />
-            <div className="text-[10px] text-muted-foreground">
+            <div className="text-2xs text-muted-foreground">
               可直接写多项式，如 <span className="font-mono">s^3+6s^2+11s+6</span>，或只写系数 <span className="font-mono">1,6,11,6</span>
             </div>
           </>
@@ -112,9 +112,9 @@ export function RouthSection() {
                     value={v}
                     onChange={(e) => updateSplit(i, e.target.value)}
                     inputMode="decimal"
-                    className="h-8 w-16 text-center font-mono text-[12px]"
+                    className="h-8 w-16 text-center font-mono text-sm"
                   />
-                  <span className="text-[9px] text-muted-foreground">
+                  <span className="text-2xs text-muted-foreground">
                     {i === 0 ? '最高次' : splitVals.length - 1 - i === 0 ? '常数' : `s^${splitVals.length - 1 - i}`}
                   </span>
                 </div>
@@ -122,7 +122,7 @@ export function RouthSection() {
               <button
                 onClick={() => setSplitVals((prev) => [...prev, '0'])}
                 className={cn(
-                  'h-7 px-2 rounded border text-[10px] transition-colors',
+                  'h-7 px-2 rounded border text-2xs transition-colors',
                   'border-dashed border-border/60 text-muted-foreground hover:bg-accent/60 hover:text-foreground',
                 )}
                 title="增加高次项"
@@ -133,7 +133,7 @@ export function RouthSection() {
                 <button
                   onClick={() => setSplitVals((prev) => prev.slice(0, -1))}
                   className={cn(
-                    'h-7 px-2 rounded border text-[10px] transition-colors',
+                    'h-7 px-2 rounded border text-2xs transition-colors',
                     'border-dashed border-border/60 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-400',
                   )}
                   title="移除最低次项"
@@ -142,7 +142,7 @@ export function RouthSection() {
                 </button>
               )}
             </div>
-            <div className="text-[10px] text-muted-foreground">
+            <div className="text-2xs text-muted-foreground">
               每个输入框对应一个系数（高次在前）。可用「+ 高次 / − 低次」调整阶数。
             </div>
           </div>
@@ -159,10 +159,10 @@ export function RouthSection() {
                 else setCoeffStr(ex.coeffs);
               }}
               className={cn(
-                'h-6 px-2 rounded text-[10px] border transition-colors',
+                'h-6 px-2 rounded text-2xs border transition-colors',
                 (inputMode === 'poly' ? coeffStr : splitVals.join(',')) === ex.coeffs
                   ? 'border-primary/50 bg-primary/10 text-primary'
-                  : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                  : 'border-border/60 text-muted-foreground hover:bg-accent/60',
               )}
             >
               {ex.name}
@@ -174,7 +174,7 @@ export function RouthSection() {
       {result && (
         <>
           {('error' in result) ? (
-            <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+            <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
               {result.error}
             </div>
           ) : (
@@ -182,7 +182,7 @@ export function RouthSection() {
               {/* 结论 */}
               <div
                 className={cn(
-                  'rounded-md border p-2.5 text-[12px]',
+                  'rounded-md border p-2.5 text-sm',
                   result.marginal
                     ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300'
                     : result.stable
@@ -197,16 +197,16 @@ export function RouthSection() {
                       ? '系统稳定'
                       : `系统不稳定（右半平面根数 = ${result.changes}）`}
                 </div>
-                <div className="mt-0.5 text-[11px] opacity-90">{result.note}</div>
+                <div className="mt-0.5 text-xs opacity-90">{result.note}</div>
               </div>
 
               {/* 劳斯表 */}
-              <div className="rounded-md border border-border/40 bg-background/30 p-3">
-                <div className="text-[10.5px] font-medium text-muted-foreground mb-2">
+              <div className="rounded-md border border-border/60 bg-background/30 p-3">
+                <div className="text-xs font-medium text-muted-foreground mb-2">
                   劳斯表（首列符号变号 {result.changes} 次）
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="text-[11px] font-mono border-collapse">
+                  <table className="text-xs font-mono border-collapse">
                     <thead>
                       <tr>
                         <th className="px-2 py-1 text-left text-muted-foreground font-medium">s 次幂</th>
@@ -223,7 +223,7 @@ export function RouthSection() {
                           key={ri}
                           className={cn(
                             ri === 0 || ri === 1 ? 'bg-muted/20' : '',
-                            'border-t border-border/30',
+                            'border-t border-border/60',
                           )}
                         >
                           <td className="px-2 py-1 text-muted-foreground">{row.label}</td>
@@ -240,15 +240,15 @@ export function RouthSection() {
               </div>
 
               {/* LaTeX 展示：特征方程写成 D(s)=0，并用 KaTeX 渲染 */}
-              <div className="rounded-md border border-border/40 bg-background/30 p-2.5">
-                <div className="text-[10px] text-muted-foreground mb-1">特征方程（渲染预览 + 文本）</div>
+              <div className="rounded-md border border-border/60 bg-background/30 p-2.5">
+                <div className="text-2xs text-muted-foreground mb-1">特征方程（渲染预览 + 文本）</div>
                 <FormulaRenderer
                   latex={`D(s) = ${polyToLatex(coeffs)} = 0`}
                   displayMode
                   fitToContainer
                   className="text-sm"
                 />
-                <div className="mt-1 overflow-x-auto text-[11.5px] font-mono text-muted-foreground">
+                <div className="mt-1 overflow-x-auto text-sm font-mono text-muted-foreground">
                   D(s) = {polyToLatex(coeffs)} = 0
                 </div>
               </div>

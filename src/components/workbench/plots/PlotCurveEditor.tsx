@@ -88,12 +88,12 @@ export function PlotCurveEditor({ plots, specs, onSpecChange }: PlotCurveEditorP
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex h-7 w-full items-center gap-1.5 px-2.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+          className="flex h-7 w-full items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
           aria-label={tp('plotCurveSettings')}
         >
           {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           <span>{tp('plotCurveSettings')}</span>
-          <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground">
+          <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-2xs text-muted-foreground">
             {plots.length}
           </span>
         </button>
@@ -159,7 +159,7 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md border border-border/40 bg-background/30 px-1.5 py-1">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md border border-border/60 bg-background/30 px-1.5 py-1">
       {/* Color picker — click swatch to open native color picker */}
       <label
         className="relative inline-flex shrink-0 items-center cursor-pointer"
@@ -206,13 +206,13 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
         className="h-7"
         size="sm"
       >
-        <ToggleGroupItem value="cartesian" className="h-7 px-2 text-[10px]" aria-label={t('plotTypeCartesian')}>
+        <ToggleGroupItem value="cartesian" className="h-7 px-2 text-2xs" aria-label={t('plotTypeCartesian')}>
           {t('plotTypeCartesian')}
         </ToggleGroupItem>
-        <ToggleGroupItem value="polar" className="h-7 px-2 text-[10px]" aria-label={t('plotTypePolar')}>
+        <ToggleGroupItem value="polar" className="h-7 px-2 text-2xs" aria-label={t('plotTypePolar')}>
           {t('plotTypePolar')}
         </ToggleGroupItem>
-        <ToggleGroupItem value="parametric" className="h-7 px-2 text-[10px]" aria-label={t('plotTypeParametric')}>
+        <ToggleGroupItem value="parametric" className="h-7 px-2 text-2xs" aria-label={t('plotTypeParametric')}>
           {t('plotTypeParametric')}
         </ToggleGroupItem>
       </ToggleGroup>
@@ -220,7 +220,7 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
       {/* Expression inputs per mode */}
       {spec.mode === 'cartesian' && (
         <>
-          <span className="font-mono text-[10px] text-muted-foreground">{tp('plotExprY')}</span>
+          <span className="font-mono text-2xs text-muted-foreground">{tp('plotExprY')}</span>
           <ExprInput
             value={spec.exprX}
             onChange={(exprX) => onChange({ ...spec, exprX })}
@@ -231,13 +231,13 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
 
       {spec.mode === 'polar' && (
         <>
-          <span className="font-mono text-[10px] text-muted-foreground">{tp('plotExprR')}</span>
+          <span className="font-mono text-2xs text-muted-foreground">{tp('plotExprR')}</span>
           <ExprInput
             value={spec.exprX}
             onChange={(exprX) => onChange({ ...spec, exprX })}
             ariaLabel="r = f(θ)"
           />
-          <span className="ml-1 text-[10px] text-muted-foreground">{tp('plotThetaRange')}</span>
+          <span className="ml-1 text-2xs text-muted-foreground">{tp('plotThetaRange')}</span>
           <RangeNumberInput value={spec.paramRange[0]} onChange={(v) => setParam(0, v)} ariaLabel="θ min" />
           <span className="text-muted-foreground/60">~</span>
           <RangeNumberInput value={spec.paramRange[1]} onChange={(v) => setParam(1, v)} ariaLabel="θ max" />
@@ -254,7 +254,7 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
             <button
               type="button"
               onClick={() => onChange({ ...spec, paramMaxExpr: 'theta' })}
-              className="inline-flex h-6 items-center gap-0.5 rounded border border-border/50 px-1 text-[10px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+              className="inline-flex h-6 items-center gap-0.5 rounded border border-border/60 px-1 text-2xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
               title="用变量表达式驱动 θ 上限（如 theta / t），可实时变化"
             >
               <Plus className="size-3" /> θ上限
@@ -265,21 +265,21 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
 
       {spec.mode === 'parametric' && (
         <>
-          <span className="font-mono text-[10px] text-muted-foreground">{tp('plotExprX')}</span>
+          <span className="font-mono text-2xs text-muted-foreground">{tp('plotExprX')}</span>
           <ExprInput
             value={spec.exprX}
             onChange={(exprX) => onChange({ ...spec, exprX })}
             ariaLabel="x = f(t)"
             narrow
           />
-          <span className="font-mono text-[10px] text-muted-foreground">{tp('plotExprYParam')}</span>
+          <span className="font-mono text-2xs text-muted-foreground">{tp('plotExprYParam')}</span>
           <ExprInput
             value={spec.exprY}
             onChange={(exprY) => onChange({ ...spec, exprY })}
             ariaLabel="y = g(t)"
             narrow
           />
-          <span className="ml-1 text-[10px] text-muted-foreground">{tp('plotTRange')}</span>
+          <span className="ml-1 text-2xs text-muted-foreground">{tp('plotTRange')}</span>
           <RangeNumberInput value={spec.paramRange[0]} onChange={(v) => setParam(0, v)} ariaLabel="t min" />
           <span className="text-muted-foreground/60">~</span>
           <RangeNumberInput value={spec.paramRange[1]} onChange={(v) => setParam(1, v)} ariaLabel="t max" />
@@ -295,7 +295,7 @@ function CurveRow({ plot, spec, onChange, tp }: CurveRowProps) {
             <button
               type="button"
               onClick={() => onChange({ ...spec, paramMaxExpr: 't' })}
-              className="inline-flex h-6 items-center gap-0.5 rounded border border-border/50 px-1 text-[10px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+              className="inline-flex h-6 items-center gap-0.5 rounded border border-border/60 px-1 text-2xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
               title="用变量表达式驱动 t 上限（如变量 t），可实时变化"
             >
               <Plus className="size-3" /> t上限

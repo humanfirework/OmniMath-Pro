@@ -568,7 +568,7 @@ describe('Task 4: Vision 节点 Footer 可视化预览组件', () => {
     it('InfoBadge 支持 tone 属性（纯类名/结构断言）', () => {
       const defaultBadge = document.createElement('span');
       defaultBadge.className =
-        'inline-block px-1.5 py-0.5 rounded text-[9.5px] border border-border/60 bg-background/60 text-muted-foreground whitespace-nowrap';
+        'inline-block px-1.5 py-0.5 rounded text-2xs border border-border/60 bg-background/60 text-muted-foreground whitespace-nowrap';
       defaultBadge.textContent = '200×42';
       document.body.appendChild(defaultBadge);
       expect(defaultBadge.className).toContain('px-1.5');
@@ -578,7 +578,7 @@ describe('Task 4: Vision 节点 Footer 可视化预览组件', () => {
 
       const warnBadge = document.createElement('span');
       warnBadge.className =
-        'inline-block px-1.5 py-0.5 rounded text-[9.5px] border border-red-300/40 bg-red-500/10 text-red-600 whitespace-nowrap';
+        'inline-block px-1.5 py-0.5 rounded text-2xs border border-red-300/40 bg-red-500/10 text-red-600 whitespace-nowrap';
       warnBadge.textContent = '>8段:3';
       document.body.appendChild(warnBadge);
       expect(warnBadge.className).toContain('border-red-300/40');
@@ -586,7 +586,7 @@ describe('Task 4: Vision 节点 Footer 可视化预览组件', () => {
 
       const okBadge = document.createElement('span');
       okBadge.className =
-        'inline-block px-1.5 py-0.5 rounded text-[9.5px] border border-emerald-300/40 bg-emerald-500/10 text-emerald-600 whitespace-nowrap';
+        'inline-block px-1.5 py-0.5 rounded text-2xs border border-emerald-300/40 bg-emerald-500/10 text-emerald-600 whitespace-nowrap';
       okBadge.textContent = '<2段:0';
       document.body.appendChild(okBadge);
       expect(okBadge.className).toContain('border-emerald-300/40');
@@ -809,7 +809,7 @@ describe('Task 4: Vision 节点 Footer 可视化预览组件', () => {
       function mkBadge(text: string): HTMLSpanElement {
         const s = document.createElement('span');
         s.className =
-          'inline-block px-1.5 py-0.5 rounded text-[9.5px] border border-border/60 bg-background/60 text-muted-foreground whitespace-nowrap';
+          'inline-block px-1.5 py-0.5 rounded text-2xs border border-border/60 bg-background/60 text-muted-foreground whitespace-nowrap';
         s.textContent = text;
         return s;
       }

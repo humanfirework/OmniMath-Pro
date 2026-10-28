@@ -159,7 +159,7 @@ export function RegionZoom({
         >
           {/* 提示文字 */}
           {!selection && (
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 rounded-md bg-primary/10 border border-primary/30 text-[11px] text-primary pointer-events-none">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 rounded-md bg-primary/10 border border-primary/30 text-xs text-primary pointer-events-none">
               拖拽选择缩放区域
             </div>
           )}

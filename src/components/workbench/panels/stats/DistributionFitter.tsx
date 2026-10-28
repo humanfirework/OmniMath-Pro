@@ -112,10 +112,10 @@ export function DistributionFitter({ data, className, minHeight = 260 }: Distrib
   return (
     <div className={className}>
       {/* 拟合优度表 */}
-      <div className="mb-2 overflow-hidden rounded-md border border-border/40">
-        <table className="w-full text-[11px]">
+      <div className="mb-2 overflow-hidden rounded-md border border-border/60">
+        <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-border/40 bg-black/20 text-muted-foreground">
+            <tr className="border-b border-border/60 bg-black/20 text-muted-foreground">
               <th className="px-2 py-1 text-left font-medium">分布</th>
               <th className="px-2 py-1 text-right font-medium">参数</th>
               <th className="px-2 py-1 text-right font-medium">log L</th>
@@ -127,7 +127,7 @@ export function DistributionFitter({ data, className, minHeight = 260 }: Distrib
             {fits.map((f, i) => (
               <tr
                 key={f.kind}
-                className={`border-b border-border/20 last:border-0 ${i === 0 ? 'bg-primary/5' : ''}`}
+                className={`border-b border-border/60 last:border-0 ${i === 0 ? 'bg-primary/5' : ''}`}
               >
                 <td className="px-2 py-1">
                   <button
@@ -142,10 +142,10 @@ export function DistributionFitter({ data, className, minHeight = 260 }: Distrib
                     <span className={hidden.has(f.kind) ? 'text-muted-foreground line-through' : ''}>
                       {DIST_LABEL[f.kind] ?? f.kind}
                     </span>
-                    {i === 0 && <span className="rounded bg-primary/15 px-1 text-[9px] text-primary">最佳</span>}
+                    {i === 0 && <span className="rounded bg-primary/15 px-1 text-2xs text-primary">最佳</span>}
                   </button>
                 </td>
-                <td className="px-2 py-1 text-right font-mono text-[10px] text-muted-foreground">
+                <td className="px-2 py-1 text-right font-mono text-2xs text-muted-foreground">
                   {fmtParams(f)}
                 </td>
                 <td className="px-2 py-1 text-right font-mono tabular-nums">{fmt(f.logLik)}</td>

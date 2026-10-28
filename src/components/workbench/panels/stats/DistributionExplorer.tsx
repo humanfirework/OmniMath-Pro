@@ -150,7 +150,7 @@ export function DistributionExplorer() {
         <select
           value={kind}
           onChange={(e) => setKindAndReset(e.target.value as DistKind)}
-          className="h-7 rounded border border-border/60 bg-background px-2 text-[11px] outline-none"
+          className="h-7 rounded border border-border/60 bg-background px-2 text-xs outline-none"
         >
           {KINDS.map((k) => (
             <option key={k} value={k}>
@@ -159,7 +159,7 @@ export function DistributionExplorer() {
           ))}
         </select>
         {sliders.map((s) => (
-          <label key={s.key} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <label key={s.key} className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="whitespace-nowrap">{s.label}</span>
             <input
               type="range"
@@ -170,7 +170,7 @@ export function DistributionExplorer() {
               onChange={(e) => setParams((p) => ({ ...p, [s.key]: Number(e.target.value) }))}
               className="w-24"
             />
-            <span className="w-10 font-mono text-[10px] text-foreground">{params[s.key]}</span>
+            <span className="w-10 font-mono text-2xs text-foreground">{params[s.key]}</span>
           </label>
         ))}
       </div>

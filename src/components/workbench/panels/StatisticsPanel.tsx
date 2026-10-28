@@ -393,7 +393,7 @@ const CHART_PAD = { l: 34, r: 12, t: 32, b: 26 };
 
 function ChartEmpty({ label }: { label: string }) {
   return (
-    <div className="flex h-[200px] items-center justify-center rounded-md border border-border/40 bg-muted/20 text-[11px] text-muted-foreground">
+    <div className="flex h-[200px] items-center justify-center rounded-md border border-border/60 bg-muted/20 text-xs text-muted-foreground">
       {label}
     </div>
   );
@@ -475,10 +475,10 @@ function StatStrip({ data }: { data: number[] }) {
       {items.map(([lbl, v]) => (
         <div
           key={lbl}
-          className="rounded-md border border-border/40 bg-muted/30 px-1.5 py-1 text-center"
+          className="rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-center"
         >
-          <div className="text-[9px] text-muted-foreground">{lbl}</div>
-          <div className="text-[11px] font-mono font-semibold tabular-nums text-primary">{v}</div>
+          <div className="text-2xs text-muted-foreground">{lbl}</div>
+          <div className="text-xs font-mono font-semibold tabular-nums text-primary">{v}</div>
         </div>
       ))}
     </div>
@@ -756,7 +756,7 @@ function HistogramChart({ data, zoomed = false, binRule = 'sturges', density = f
         />
       )}
       {/* 图例 */}
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block w-3 h-0.5 bg-amber-500" /> 均值
         </span>
@@ -949,7 +949,7 @@ function BoxPlotChart({ data, vertical = false, showPoints = false, minHeight = 
         )}
       </svg>
       {/* 图例与说明 */}
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block w-3 h-1.5 bg-teal-600/40 border border-teal-600" /> IQR (Q1–Q3)
         </span>
@@ -1139,7 +1139,7 @@ function ScatterChart({ points, regressionLine, residuals = false, band = false,
         <line x1={CHART_PAD.l} y1={CHART_PAD.t + plotH} x2={W - CHART_PAD.r} y2={CHART_PAD.t + plotH} stroke="currentColor" strokeOpacity={0.3} />
       </svg>
       {/* 说明：相关系数 / 点数量 */}
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
         <span>共 {n} 个点</span>
         {Number.isFinite(r) && (
           <span className="inline-flex items-center gap-1">
@@ -1263,7 +1263,7 @@ function QQPlotChart({ data }: { data: number[] }) {
         <line x1={CHART_PAD.l} y1={CHART_PAD.t} x2={CHART_PAD.l} y2={CHART_PAD.t + plotH} stroke="currentColor" strokeOpacity={0.3} />
         <line x1={CHART_PAD.l} y1={CHART_PAD.t + plotH} x2={W - CHART_PAD.r} y2={CHART_PAD.t + plotH} stroke="currentColor" strokeOpacity={0.3} />
       </svg>
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
         <span>共 {n} 个点</span>
         {Number.isFinite(r) && (
           <span className="inline-flex items-center gap-1">
@@ -1314,7 +1314,7 @@ function DataPreviewTable({ data }: { data: number[] }) {
       type="button"
       onClick={() => setSortMode(mode)}
       className={cn(
-        'h-5 px-1.5 rounded text-[10px] font-medium transition-colors',
+        'h-5 px-1.5 rounded text-2xs font-medium transition-colors',
         sortMode === mode
           ? 'bg-primary/15 text-primary'
           : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
@@ -1325,27 +1325,27 @@ function DataPreviewTable({ data }: { data: number[] }) {
   );
 
   return (
-    <div className="rounded-md border border-border/40 bg-muted/20 overflow-hidden">
-      <div className="flex items-center gap-1.5 flex-wrap px-2 py-1.5 border-b border-border/40">
+    <div className="rounded-md border border-border/60 bg-muted/20 overflow-hidden">
+      <div className="flex items-center gap-1.5 flex-wrap px-2 py-1.5 border-b border-border/60">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-1.5 text-[11px] font-medium text-foreground/85 hover:text-foreground"
+          className="flex items-center gap-1.5 text-xs font-medium text-foreground/85 hover:text-foreground"
         >
           <Table2 className="size-3.5 text-primary" />
           数据预览 ({data.length})
           <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
         </button>
         <div className="ml-auto flex items-center gap-1">
-          <span className="text-[9.5px] text-muted-foreground">排序</span>
+          <span className="text-2xs text-muted-foreground">排序</span>
           {sortBtn('original', '原序')}
           {sortBtn('asc', '升序')}
           {sortBtn('desc', '降序')}
-          <span className="text-[9.5px] text-muted-foreground ml-1">列数</span>
+          <span className="text-2xs text-muted-foreground ml-1">列数</span>
           <select
             value={cols}
             onChange={(e) => setCols(parseInt(e.target.value, 10) || 10)}
-            className="h-5 rounded bg-muted/50 border border-border/50 text-[10px] px-1 outline-none"
+            className="h-5 rounded bg-muted/50 border border-border/60 text-2xs px-1 outline-none"
           >
             {[5, 8, 10, 12, 16, 20].map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -1356,16 +1356,16 @@ function DataPreviewTable({ data }: { data: number[] }) {
 
       {open && (
         <div className="overflow-auto max-h-[240px]">
-          <table className="w-full border-collapse text-[10.5px] font-mono tabular-nums">
+          <table className="w-full border-collapse text-xs font-mono tabular-nums">
             <thead className="sticky top-0 z-10">
               <tr>
-                <th className="sticky left-0 z-20 bg-muted px-1.5 py-1 border border-border/40 text-left text-[9.5px] text-muted-foreground font-medium">
+                <th className="sticky left-0 z-20 bg-muted px-1.5 py-1 border border-border/60 text-left text-2xs text-muted-foreground font-medium">
                   #
                 </th>
                 {Array.from({ length: cols }).map((_, c) => (
                   <th
                     key={c}
-                    className="bg-muted px-1.5 py-1 border border-border/40 text-center text-[9.5px] text-muted-foreground font-medium"
+                    className="bg-muted px-1.5 py-1 border border-border/60 text-center text-2xs text-muted-foreground font-medium"
                   >
                     {c + 1}
                   </th>
@@ -1375,13 +1375,13 @@ function DataPreviewTable({ data }: { data: number[] }) {
             <tbody>
               {Array.from({ length: rows }).map((_, r) => (
                 <tr key={r}>
-                  <td className="sticky left-0 bg-muted px-1.5 py-1 border border-border/40 text-right text-[9.5px] text-muted-foreground">
+                  <td className="sticky left-0 bg-muted px-1.5 py-1 border border-border/60 text-right text-2xs text-muted-foreground">
                     {r * cols + 1}
                   </td>
                   {Array.from({ length: cols }).map((_, c) => {
                     const v = cells[r * cols + c];
                     if (v === null) {
-                      return <td key={c} className="px-1.5 py-1 border border-border/40" />;
+                      return <td key={c} className="px-1.5 py-1 border border-border/60" />;
                     }
                     const isMin = data.length > 1 && v === min;
                     const isMax = data.length > 1 && v === max;
@@ -1389,7 +1389,7 @@ function DataPreviewTable({ data }: { data: number[] }) {
                       <td
                         key={c}
                         className={cn(
-                          'px-1 py-1 border border-border/30 text-center',
+                          'px-1 py-1 border border-border/60 text-center',
                           isMin && 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold shadow-[inset_0_0_0_1px_rgba(16,185,129,0.5)]',
                           isMax && 'bg-rose-500/25 text-rose-700 dark:text-rose-300 font-semibold shadow-[inset_0_0_0_1px_rgba(244,63,94,0.5)]',
                         )}
@@ -1469,20 +1469,20 @@ export function StatisticsPanel() {
     <div className="h-full flex flex-col bg-card/30">
       <Tabs defaultValue="descriptive" className="flex-1 flex flex-col min-h-0 gap-0">
         <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-border/60">
-          <TabsList className="grid grid-cols-4 w-full h-7 text-[10.5px]">
-            <TabsTrigger value="descriptive" className="text-[10.5px] gap-1">
+          <TabsList className="grid grid-cols-4 w-full h-7 text-xs">
+            <TabsTrigger value="descriptive" className="text-xs gap-1">
               <Sigma className="size-3" />
               描述统计
             </TabsTrigger>
-            <TabsTrigger value="distribution" className="text-[10.5px] gap-1">
+            <TabsTrigger value="distribution" className="text-xs gap-1">
               <BarChart3 className="size-3" />
               概率分布
             </TabsTrigger>
-            <TabsTrigger value="hypothesis" className="text-[10.5px] gap-1">
+            <TabsTrigger value="hypothesis" className="text-xs gap-1">
               <FlaskConical className="size-3" />
               假设检验
             </TabsTrigger>
-            <TabsTrigger value="regression" className="text-[10.5px] gap-1">
+            <TabsTrigger value="regression" className="text-xs gap-1">
               <TrendingUp className="size-3" />
               回归分析
             </TabsTrigger>
@@ -1854,7 +1854,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             key={t}
             variant={chartType === t ? 'default' : 'outline'}
             size="sm"
-            className="flex-1 h-7 text-[10.5px] gap-1"
+            className="flex-1 h-7 text-xs gap-1"
             onClick={() => setChartType(chartType === t ? null : t)}
           >
             <Icon className="size-3" />
@@ -1869,13 +1869,13 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-md border border-border/40 bg-background/30 p-1.5 text-foreground space-y-2"
+            className="rounded-md border border-border/60 bg-background/30 p-1.5 text-foreground space-y-2"
           >
             {chartType === 'histogram' && (
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-2 lg:max-w-[820px]">
                 <div className="relative">
                   <div className="flex items-center justify-between mb-1 px-1">
-                    <div className="text-[10.5px] text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       {density ? '概率密度直方图' : '频数直方图'}
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
@@ -1885,7 +1885,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                           const v = e.target.value;
                           setBinRule(v === 'sturges' ? 'sturges' : v === 'sqrt' ? 'sqrt' : v === 'fd' ? 'fd' : 'sturges');
                         }}
-                        className="h-5 rounded border border-border/50 bg-muted/40 px-1 text-[10px] outline-none"
+                        className="h-5 rounded border border-border/60 bg-muted/40 px-1 text-2xs outline-none"
                         title="箱数规则"
                       >
                         <option value="sturges">Sturges</option>
@@ -1896,8 +1896,8 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                         type="button"
                         onClick={() => setDensity((v) => !v)}
                         className={cn(
-                          'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                          density ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                          'h-5 px-1.5 rounded text-2xs border transition-colors',
+                          density ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                         )}
                         title="切换频数 / 概率密度"
                       >
@@ -1907,8 +1907,8 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                         type="button"
                         onClick={() => setCumulative((v) => !v)}
                         className={cn(
-                          'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                          cumulative ? 'border-violet-500/50 bg-violet-500/10 text-violet-500' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                          'h-5 px-1.5 rounded text-2xs border transition-colors',
+                          cumulative ? 'border-violet-500/50 bg-violet-500/10 text-violet-500' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                         )}
                         title="叠加累计分布 (ECDF)"
                       >
@@ -1918,8 +1918,8 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                         type="button"
                         onClick={() => setShowHistPoints((v) => !v)}
                         className={cn(
-                          'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                          showHistPoints ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                          'h-5 px-1.5 rounded text-2xs border transition-colors',
+                          showHistPoints ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                         )}
                         title="在底部叠加每个数据点 (rug)"
                       >
@@ -1928,7 +1928,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-5 text-[10px] px-1.5 gap-0.5"
+                        className="h-5 text-2xs px-1.5 gap-0.5"
                         onClick={() => setHistZoomed((z) => !z)}
                         title="缩放到合适范围 (y 轴 × 1.15)"
                       >
@@ -1948,20 +1948,20 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                   />
                 </div>
                 {distSummary && (
-                  <div className="grid grid-cols-1 gap-2 text-xs rounded-md border border-border/40 bg-muted/20 p-2 lg:w-[220px]">
-                    <div className="text-[10.5px] font-medium text-muted-foreground">分布摘要</div>
+                  <div className="grid grid-cols-1 gap-2 text-xs rounded-md border border-border/60 bg-muted/20 p-2 lg:w-[220px]">
+                    <div className="text-xs font-medium text-muted-foreground">分布摘要</div>
                     <div className="space-y-1">
                       <div className="rounded bg-background/40 px-2 py-1.5">
-                        <div className="text-[10px] text-muted-foreground">偏态</div>
-                        <div className="text-[11px] font-medium tabular-nums">{distSummary.skewLabel}</div>
+                        <div className="text-2xs text-muted-foreground">偏态</div>
+                        <div className="text-xs font-medium tabular-nums">{distSummary.skewLabel}</div>
                       </div>
                       <div className="rounded bg-background/40 px-2 py-1.5">
-                        <div className="text-[10px] text-muted-foreground">离散度 CV</div>
-                        <div className="text-[11px] font-medium tabular-nums">{distSummary.cvLabel}</div>
+                        <div className="text-2xs text-muted-foreground">离散度 CV</div>
+                        <div className="text-xs font-medium tabular-nums">{distSummary.cvLabel}</div>
                       </div>
                       <div className="rounded bg-background/40 px-2 py-1.5">
-                        <div className="text-[10px] text-muted-foreground">粗略正态性 (JB)</div>
-                        <div className="text-[11px] font-medium tabular-nums">{distSummary.jbLabel}</div>
+                        <div className="text-2xs text-muted-foreground">粗略正态性 (JB)</div>
+                        <div className="text-xs font-medium tabular-nums">{distSummary.jbLabel}</div>
                       </div>
                     </div>
                   </div>
@@ -1972,13 +1972,13 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             {chartType === 'boxplot' && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between px-1">
-                  <div className="text-[10.5px] text-muted-foreground">箱线图</div>
+                  <div className="text-xs text-muted-foreground">箱线图</div>
                   <button
                     type="button"
                     onClick={() => setBoxVertical((v) => !v)}
                     className={cn(
-                      'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                      boxVertical ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                      'h-5 px-1.5 rounded text-2xs border transition-colors',
+                      boxVertical ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                     )}
                     title="切换水平 / 垂直方向"
                   >
@@ -1988,8 +1988,8 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                     type="button"
                     onClick={() => setShowBoxPoints((v) => !v)}
                     className={cn(
-                      'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                      showBoxPoints ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                      'h-5 px-1.5 rounded text-2xs border transition-colors',
+                      showBoxPoints ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-500' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                     )}
                     title="叠加每个数据点 (strip)"
                   >
@@ -2009,16 +2009,16 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                       ].map(([lbl, v]) => (
                         <div
                           key={lbl}
-                          className="rounded-md border border-border/40 bg-muted/30 px-1.5 py-1.5"
+                          className="rounded-md border border-border/60 bg-muted/30 px-1.5 py-1.5"
                         >
-                          <div className="text-[9.5px] text-muted-foreground">{lbl}</div>
-                          <div className="text-[11px] font-mono font-semibold tabular-nums text-primary">
+                          <div className="text-2xs text-muted-foreground">{lbl}</div>
+                          <div className="text-xs font-mono font-semibold tabular-nums text-primary">
                             {fmt(v as number, 4)}
                           </div>
                         </div>
                       ))}
                     </div>
-                    <div className="text-[10.5px] px-1">
+                    <div className="text-xs px-1">
                       {five.outliers.length > 0 ? (
                         <div className="text-rose-600 dark:text-rose-400">
                           离群点：
@@ -2050,10 +2050,10 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
 
             {/* G1-S2：分组直方图 — 多数据集在同一轴上并排比较分布 */}
             {chartType === 'charts' && datasets.length >= 2 && (
-              <div className="rounded-lg border border-border/40 bg-card/50 p-2 space-y-1.5 min-w-0">
+              <div className="rounded-lg border border-border/60 bg-card/50 p-2 space-y-1.5 min-w-0">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-semibold text-muted-foreground px-1">分组直方图（{datasets.length} 个数据集并排比较）</span>
-                  <span className="text-[10px] text-muted-foreground">密度模式可跨样本量比较</span>
+                  <span className="text-xs font-semibold text-muted-foreground px-1">分组直方图（{datasets.length} 个数据集并排比较）</span>
+                  <span className="text-2xs text-muted-foreground">密度模式可跨样本量比较</span>
                 </div>
                 <GroupedHistogramChart
                   series={datasets.map((d) => ({ name: d.name, data: d.data }))}
@@ -2073,24 +2073,24 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
       <div className="space-y-3 min-w-0">
       {/* ===== Task 10a: 实时预览徽章 ===== */}
       <div className="flex flex-wrap gap-1.5 items-center">
-        <Badge variant="secondary" className="text-[10.5px] gap-1">
+        <Badge variant="secondary" className="text-xs gap-1">
           <span className="text-emerald-600 dark:text-emerald-400">●</span>
           已识别 {data.length}
         </Badge>
         {invalidItems.length > 0 ? (
           <Popover>
             <PopoverTrigger asChild>
-              <Badge variant="destructive" className="text-[10.5px] cursor-pointer gap-1">
+              <Badge variant="destructive" className="text-xs cursor-pointer gap-1">
                 跳过 {invalidItems.length} 项非法
               </Badge>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-2 text-[11px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1">非法项列表：</div>
+            <PopoverContent className="w-64 p-2 text-xs">
+              <div className="text-xs text-muted-foreground mb-1">非法项列表：</div>
               <div className="flex flex-wrap gap-1 max-h-[120px] overflow-auto">
                 {invalidItems.map((it, i) => (
                   <span
                     key={i}
-                    className="bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded px-1.5 py-0.5 text-[10px] font-mono"
+                    className="bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded px-1.5 py-0.5 text-2xs font-mono"
                   >
                     {it}
                   </span>
@@ -2099,12 +2099,12 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             </PopoverContent>
           </Popover>
         ) : (
-          <Badge variant="outline" className="text-[10.5px] opacity-70">
+          <Badge variant="outline" className="text-xs opacity-70">
             跳过 0 非法
           </Badge>
         )}
         {rangeBadge && (
-          <Badge variant="outline" className="text-[10.5px] font-mono tabular-nums">
+          <Badge variant="outline" className="text-xs font-mono tabular-nums">
             范围 {rangeBadge}
           </Badge>
         )}
@@ -2112,14 +2112,14 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
 
       {/* ===== 数据输入区 ===== */}
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           数据（逗号/空格/换行/分号/Tab 分隔）
         </label>
         <Textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="例如: 1.2, 2.3, 3.1, 4.5 或粘贴 Excel 列"
-          className="min-h-[80px] text-[12px] font-mono resize-y focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-[80px] text-sm font-mono resize-y focus-visible:ring-2 focus-visible:ring-ring"
         />
 
         {/* ===== Task 10a: 按钮行 ===== */}
@@ -2127,7 +2127,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
           <Button
             variant="outline"
             size="sm"
-            className="h-7 text-[10.5px] gap-1 px-2"
+            className="h-7 text-xs gap-1 px-2"
             onClick={handleParsePaste}
           >
             <ClipboardList className="size-3.5" />
@@ -2139,7 +2139,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
               <Button
                 variant="outline"
                 size="sm"
-                className="h-7 text-[10.5px] gap-1 px-2"
+                className="h-7 text-xs gap-1 px-2"
               >
                 <Sparkles className="size-3.5" />
                 示例数据
@@ -2150,7 +2150,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
               {(['height', 'exam', 'dice', 'normal'] as PresetKey[]).map((k) => (
                 <DropdownMenuItem
                   key={k}
-                  className="text-[11.5px]"
+                  className="text-sm"
                   onClick={() => handlePreset(k)}
                 >
                   {PRESET_LABELS[k]}
@@ -2162,7 +2162,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-[10.5px] gap-1 px-2 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400"
+            className="h-7 text-xs gap-1 px-2 text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400"
             onClick={handleClear}
           >
             <Trash2 className="size-3.5" />
@@ -2172,9 +2172,9 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
       </div>
 
       {/* Dataset recording section (Task 10) */}
-      <div className="rounded-md border border-border/40 bg-muted/20 p-2 space-y-1.5">
+      <div className="rounded-md border border-border/60 bg-muted/20 p-2 space-y-1.5">
         <div className="flex items-center justify-between gap-1">
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+          <span className="text-xs text-muted-foreground flex items-center gap-1.5">
             <Save className="size-3" />
             数据集 ({datasets.length})
           </span>
@@ -2182,7 +2182,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             <Button
               variant="outline"
               size="sm"
-              className="h-6 text-[10px] gap-1 px-1.5"
+              className="h-6 text-2xs gap-1 px-1.5"
               onClick={handleSaveDataset}
             >
               <Save className="size-3" />
@@ -2191,7 +2191,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             <Button
               variant="outline"
               size="sm"
-              className="h-6 text-[10px] gap-1 px-1.5"
+              className="h-6 text-2xs gap-1 px-1.5"
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload className="size-3" />
@@ -2200,7 +2200,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 text-[10px] px-1.5"
+              className="h-6 text-2xs px-1.5"
               onClick={() => setShowDatasets((s) => !s)}
             >
               {showDatasets ? '收起' : '展开'}
@@ -2222,7 +2222,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
               exit={{ opacity: 0 }}
             >
               {datasets.length === 0 ? (
-                <div className="text-[10.5px] text-muted-foreground py-2 text-center">
+                <div className="text-xs text-muted-foreground py-2 text-center">
                   暂无保存的数据集
                 </div>
               ) : (
@@ -2233,8 +2233,8 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                       className="flex items-center justify-between gap-1 rounded bg-background/40 px-1.5 py-1"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10.5px] font-medium truncate">{ds.name}</div>
-                        <div className="text-[9.5px] text-muted-foreground">
+                        <div className="text-xs font-medium truncate">{ds.name}</div>
+                        <div className="text-2xs text-muted-foreground">
                           {ds.data.length} 个 · {new Date(ds.createdAt).toLocaleDateString()}
                         </div>
                       </div>
@@ -2242,7 +2242,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-1.5 text-[10px]"
+                          className="h-6 px-1.5 text-2xs"
                           onClick={() => handleLoadDataset(ds)}
                         >
                           载入
@@ -2250,7 +2250,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-1.5 text-[10px]"
+                          className="h-6 px-1.5 text-2xs"
                           onClick={() => handleExportDataset(ds)}
                         >
                           <Download className="size-3" />
@@ -2258,7 +2258,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-1.5 text-[10px] text-rose-500"
+                          className="h-6 px-1.5 text-2xs text-rose-500"
                           onClick={() => handleDeleteDataset(ds.name)}
                         >
                           <Trash2 className="size-3" />
@@ -2289,13 +2289,13 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             exit={{ opacity: 0 }}
             className="rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal"
           >
-            <div className="text-[11px] text-muted-foreground mb-2 flex items-center gap-1.5">
+            <div className="text-xs text-muted-foreground mb-2 flex items-center gap-1.5">
               <Calculator className="size-3" />
               统计结果 ({result.count} 个数据点)
               <Button
                 variant="outline"
                 size="sm"
-                className="ml-auto h-5 px-1.5 text-[10px] gap-1"
+                className="ml-auto h-5 px-1.5 text-2xs gap-1"
                 onClick={handleCopyStats}
               >
                 {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
@@ -2304,11 +2304,11 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             </div>
             {highlights.length > 0 && (
               <div className="rounded-md border border-border/60 bg-muted/30 p-2 mb-2 space-y-1">
-                <div className="text-[10.5px] text-muted-foreground flex items-center gap-1.5">
+                <div className="text-xs text-muted-foreground flex items-center gap-1.5">
                   <Sparkles className="size-3" />
                   摘要亮点
                 </div>
-                <ul className="space-y-0.5 text-[11px] text-foreground/85">
+                <ul className="space-y-0.5 text-xs text-foreground/85">
                   {highlights.map((h, i) => (
                     <li key={i} className="flex items-start gap-1.5">
                       <span className="text-primary mt-0.5 shrink-0">•</span>
@@ -2322,10 +2322,10 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
               {stats.map((s) => (
                 <div
                   key={s.label}
-                  className="flex items-center justify-between rounded-md bg-muted/30 border border-border/40 px-2 py-1.5"
+                  className="flex items-center justify-between rounded-md bg-muted/30 border border-border/60 px-2 py-1.5"
                 >
-                  <span className="text-[10.5px] text-muted-foreground">{s.label}</span>
-                  <span className="text-[11.5px] font-mono font-semibold tabular-nums text-primary">
+                  <span className="text-xs text-muted-foreground">{s.label}</span>
+                  <span className="text-sm font-mono font-semibold tabular-nums text-primary">
                     {fmt(s.value ?? 0)}
                   </span>
                 </div>
@@ -2333,21 +2333,21 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             </div>
             <div className="rounded-md border border-border/60 bg-muted/30 p-2 mt-2 space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="text-[10.5px] text-muted-foreground shrink-0">众数</span>
-                <span className="text-[11px] font-mono tabular-nums text-primary truncate">{mode ?? '—'}</span>
+                <span className="text-xs text-muted-foreground shrink-0">众数</span>
+                <span className="text-xs font-mono tabular-nums text-primary truncate">{mode ?? '—'}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10.5px] text-muted-foreground shrink-0">分位数</span>
+                <span className="text-xs text-muted-foreground shrink-0">分位数</span>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={quantileP}
                   onChange={(e) => setQuantileP(parseFloat(e.target.value) || 0)}
-                  className="h-5 w-14 rounded border border-border/50 bg-background/40 px-1 text-[10.5px] font-mono tabular-nums outline-none"
+                  className="h-5 w-14 rounded border border-border/60 bg-background/40 px-1 text-xs font-mono tabular-nums outline-none"
                 />
-                <span className="text-[10.5px] text-muted-foreground">% →</span>
-                <span className="text-[11px] font-mono font-semibold tabular-nums text-primary">
+                <span className="text-xs text-muted-foreground">% →</span>
+                <span className="text-xs font-mono font-semibold tabular-nums text-primary">
                   {quantileValue === null ? '—' : fmt(quantileValue, 4)}
                 </span>
               </div>
@@ -2358,7 +2358,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             key="empty"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="rounded-md border border-border/40 bg-muted/20 p-6 text-center text-[11.5px] text-muted-foreground"
+            className="rounded-md border border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground"
           >
             请输入至少一个有效数字
           </motion.div>
@@ -2984,22 +2984,22 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
       <div className="space-y-3 min-w-0">
       {/* Distribution selector */}
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">分布类型</label>
+        <label className="text-xs text-muted-foreground mb-1 block">分布类型</label>
         <Select value={distType} onValueChange={handleDistChange}>
-          <SelectTrigger className="h-8 text-[12px]">
+          <SelectTrigger className="h-8 text-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="normal" className="text-[12px]">正态分布 N(μ, σ²)</SelectItem>
-            <SelectItem value="poisson" className="text-[12px]">泊松分布 Po(λ)</SelectItem>
-            <SelectItem value="binomial" className="text-[12px]">二项分布 B(n, p)</SelectItem>
-            <SelectItem value="exponential" className="text-[12px]">指数分布 Exp(λ)</SelectItem>
-            <SelectItem value="uniform" className="text-[12px]">均匀分布 U(a, b)</SelectItem>
-            <SelectItem value="chisquare" className="text-[12px]">卡方分布 χ²(df)</SelectItem>
-            <SelectItem value="tdist" className="text-[12px]">t 分布 t(df)</SelectItem>
-            <SelectItem value="fdist" className="text-[12px]">F 分布 F(d1, d2)</SelectItem>
-            <SelectItem value="geometric" className="text-[12px]">几何分布 Geo(p)</SelectItem>
-            <SelectItem value="negbinomial" className="text-[12px]">负二项分布 NB(r, p)</SelectItem>
+            <SelectItem value="normal" className="text-sm">正态分布 N(μ, σ²)</SelectItem>
+            <SelectItem value="poisson" className="text-sm">泊松分布 Po(λ)</SelectItem>
+            <SelectItem value="binomial" className="text-sm">二项分布 B(n, p)</SelectItem>
+            <SelectItem value="exponential" className="text-sm">指数分布 Exp(λ)</SelectItem>
+            <SelectItem value="uniform" className="text-sm">均匀分布 U(a, b)</SelectItem>
+            <SelectItem value="chisquare" className="text-sm">卡方分布 χ²(df)</SelectItem>
+            <SelectItem value="tdist" className="text-sm">t 分布 t(df)</SelectItem>
+            <SelectItem value="fdist" className="text-sm">F 分布 F(d1, d2)</SelectItem>
+            <SelectItem value="geometric" className="text-sm">几何分布 Geo(p)</SelectItem>
+            <SelectItem value="negbinomial" className="text-sm">负二项分布 NB(r, p)</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -3007,7 +3007,7 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
       {/* Parameters */}
       {params.map((p) => (
         <div key={p.key}>
-          <label className="text-[11px] text-muted-foreground mb-1 block">{p.label}</label>
+          <label className="text-xs text-muted-foreground mb-1 block">{p.label}</label>
           <Input
             type="number"
             value={getParam(p.key)}
@@ -3015,14 +3015,14 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
             min={p.min}
             max={p.max}
             onChange={(e) => setParam(p.key, parseFloat(e.target.value) || 0)}
-            className="h-8 text-[12px] font-mono"
+            className="h-8 text-sm font-mono"
           />
         </div>
       ))}
 
       {/* x value */}
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           x {isDiscrete ? '(取整数 k)' : ''}
         </label>
         <Input
@@ -3030,11 +3030,11 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
           value={xValue}
           step="any"
           onChange={(e) => setXValue(parseFloat(e.target.value) || 0)}
-          className="h-8 text-[12px] font-mono"
+          className="h-8 text-sm font-mono"
         />
       </div>
 
-      <Button onClick={handleCompute} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handleCompute} size="sm" className="w-full h-8 text-sm gap-1.5">
         <Calculator className="size-3.5" />
         计算
       </Button>
@@ -3051,16 +3051,16 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
           >
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal">
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] text-muted-foreground">{pdfLabel}</span>
-                <span className="text-[12px] font-mono font-semibold text-primary tabular-nums">
+                <span className="text-xs text-muted-foreground">{pdfLabel}</span>
+                <span className="text-sm font-mono font-semibold text-primary tabular-nums">
                   {fmt(pdfResult)}
                 </span>
               </div>
             </div>
             <div className="rounded-md border border-border/60 bg-muted/30 p-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] text-muted-foreground">{cdfLabel}</span>
-                <span className="text-[12px] font-mono font-semibold tabular-nums">
+                <span className="text-xs text-muted-foreground">{cdfLabel}</span>
+                <span className="text-sm font-mono font-semibold tabular-nums">
                   {fmt(cdfResult)}
                 </span>
               </div>
@@ -3074,7 +3074,7 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
         <Button
           variant="outline"
           size="sm"
-          className="flex-1 h-8 text-[11px] gap-1.5"
+          className="flex-1 h-8 text-xs gap-1.5"
           onClick={generateRandom}
         >
           <Dices className="size-3.5" />
@@ -3086,7 +3086,7 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
               <Button
                 variant="outline"
                 size="sm"
-                className="flex-1 h-8 text-[11px] gap-1.5"
+                className="flex-1 h-8 text-xs gap-1.5"
                 onClick={handleSendToPlot}
               >
                 <Send className="size-3.5" />
@@ -3109,11 +3109,11 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
             className="rounded-md border border-border/60 bg-muted/20 p-2.5"
           >
             <div className="flex items-center justify-between mb-1.5">
-              <div className="text-[10.5px] text-muted-foreground">随机数</div>
+              <div className="text-xs text-muted-foreground">随机数</div>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-5 px-1.5 text-[10px] gap-1"
+                className="h-5 px-1.5 text-2xs gap-1"
                 onClick={handleCopyRandom}
               >
                 {randCopied ? <Check className="size-3" /> : <Copy className="size-3" />}
@@ -3125,7 +3125,7 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
                 <Badge
                   key={i}
                   variant="outline"
-                  className="text-[10px] font-mono tabular-nums px-1.5 py-0"
+                  className="text-2xs font-mono tabular-nums px-1.5 py-0"
                 >
                   {fmt(n, 4)}
                 </Badge>
@@ -3136,10 +3136,10 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
       </AnimatePresence>
 
       {/* 分布预览（放在左列下方） */}
-      <div className={cn('rounded-md border border-border/40 bg-background/30 p-3', fullscreen && 'sticky top-0')}>
+      <div className={cn('rounded-md border border-border/60 bg-background/30 p-3', fullscreen && 'sticky top-0')}>
         <div className="flex items-center justify-between mb-2">
-          <div className="text-[10.5px] font-medium text-muted-foreground">分布预览</div>
-          <div className="text-[10px] text-primary/70">{distTypeLabel[distType]}</div>
+          <div className="text-xs font-medium text-muted-foreground">分布预览</div>
+          <div className="text-2xs text-primary/70">{distTypeLabel[distType]}</div>
         </div>
         <DistributionPreview distType={distType} params={paramValues} />
       </div>
@@ -3147,15 +3147,15 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
 
       {/* 右侧栏 — 交互式探索器 + 分布拟合 */}
       <div className="space-y-3 min-w-0 max-w-[720px]">
-        <div className="rounded-md border border-border/40 bg-background/30 p-2">
-          <div className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground mb-1.5 px-0.5">
+        <div className="rounded-md border border-border/60 bg-background/30 p-2">
+          <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
             <Sparkles className="size-3" />
             交互式分布探索器（滑块实时重绘 PDF/CDF）
           </div>
           <DistributionExplorer />
         </div>
-        <div className="rounded-md border border-border/40 bg-background/30 p-2">
-          <div className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground mb-1.5 px-0.5">
+        <div className="rounded-md border border-border/60 bg-background/30 p-2">
+          <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground mb-1.5 px-0.5">
             <PieChart className="size-3" />
             分布拟合（多候选 MLE · AIC/BIC 对比）
           </div>
@@ -3178,10 +3178,10 @@ function DistributionFitterBlock() {
           value={dataInput}
           onChange={(e) => setDataInput(e.target.value)}
           placeholder="样本数据，逗号/空格/换行分隔，例如：5.1, 4.8, 6.2, 5.5"
-          className="h-14 min-h-0 flex-1 text-[11px] font-mono"
+          className="h-14 min-h-0 flex-1 text-xs font-mono"
         />
       </div>
-      <div className="text-[10px] text-muted-foreground px-0.5">
+      <div className="text-2xs text-muted-foreground px-0.5">
         解析到 {data.length} 个数值点，按 AIC 升序对比候选分布。
       </div>
       <DistributionFitter data={data} minHeight={220} />
@@ -3207,19 +3207,19 @@ export function HypothesisTab() {
   return (
     <div className="p-3 space-y-3 lg:max-w-lg">
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">检验类型</label>
+        <label className="text-xs text-muted-foreground mb-1 block">检验类型</label>
         <Select value={testType} onValueChange={(v) => setTestType(v as TestType)}>
-          <SelectTrigger className="h-8 text-[12px]">
+          <SelectTrigger className="h-8 text-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ttest" className="text-[12px]">单样本 t 检验</SelectItem>
-            <SelectItem value="chisquare" className="text-[12px]">卡方拟合优度检验</SelectItem>
-            <SelectItem value="shapiro" className="text-[12px]">Shapiro-Wilk 正态性检验</SelectItem>
-            <SelectItem value="ad" className="text-[12px]">Anderson-Darling 正态性检验</SelectItem>
-            <SelectItem value="lilliefors" className="text-[12px]">Lilliefors 正态性检验</SelectItem>
-            <SelectItem value="ks" className="text-[12px]">单样本 Kolmogorov-Smirnov 检验</SelectItem>
-            <SelectItem value="bootstrap" className="text-[12px]">Bootstrap 置信区间</SelectItem>
+            <SelectItem value="ttest" className="text-sm">单样本 t 检验</SelectItem>
+            <SelectItem value="chisquare" className="text-sm">卡方拟合优度检验</SelectItem>
+            <SelectItem value="shapiro" className="text-sm">Shapiro-Wilk 正态性检验</SelectItem>
+            <SelectItem value="ad" className="text-sm">Anderson-Darling 正态性检验</SelectItem>
+            <SelectItem value="lilliefors" className="text-sm">Lilliefors 正态性检验</SelectItem>
+            <SelectItem value="ks" className="text-sm">单样本 Kolmogorov-Smirnov 检验</SelectItem>
+            <SelectItem value="bootstrap" className="text-sm">Bootstrap 置信区间</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -3278,44 +3278,44 @@ function TTestForm() {
   return (
     <>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           样本数据（逗号/空格分隔）
         </label>
         <Textarea
           value={dataInput}
           onChange={(e) => setDataInput(e.target.value)}
           placeholder="例如: 5.1, 4.8, 6.2, ..."
-          className="min-h-[50px] text-[12px] font-mono resize-y"
+          className="min-h-[50px] text-sm font-mono resize-y"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[11px] text-muted-foreground mb-1 block">μ₀ (假设均值)</label>
+          <label className="text-xs text-muted-foreground mb-1 block">μ₀ (假设均值)</label>
           <Input
             type="number"
             value={mu0}
             step="any"
             onChange={(e) => setMu0(parseFloat(e.target.value) || 0)}
-            className="h-8 text-[12px] font-mono"
+            className="h-8 text-sm font-mono"
           />
         </div>
         <div>
-          <label className="text-[11px] text-muted-foreground mb-1 block">α (显著性水平)</label>
+          <label className="text-xs text-muted-foreground mb-1 block">α (显著性水平)</label>
           <Select value={String(alpha)} onValueChange={(v) => setAlpha(parseFloat(v))}>
-            <SelectTrigger className="h-8 text-[12px] font-mono">
+            <SelectTrigger className="h-8 text-sm font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0.1" className="text-[12px]">0.10</SelectItem>
-              <SelectItem value="0.05" className="text-[12px]">0.05</SelectItem>
-              <SelectItem value="0.01" className="text-[12px]">0.01</SelectItem>
+              <SelectItem value="0.1" className="text-sm">0.10</SelectItem>
+              <SelectItem value="0.05" className="text-sm">0.05</SelectItem>
+              <SelectItem value="0.01" className="text-sm">0.01</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      <Button onClick={handleTest} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handleTest} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         检验 H₀: μ = {fmt(mu0)}
       </Button>
@@ -3327,7 +3327,7 @@ function TTestForm() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
           >
             <div className="flex items-start gap-1.5">
               <X className="size-3.5 mt-0.5 shrink-0" />
@@ -3345,22 +3345,22 @@ function TTestForm() {
             className="space-y-2"
           >
             <div className="rounded-md border border-border/60 bg-muted/30 p-2.5 space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">样本均值 x̄</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.mean)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">样本标准差 s</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.std)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">样本数 n</span>
                 <span className="font-mono font-semibold tabular-nums">{result.n}</span>
               </div>
             </div>
 
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 formula-card-glow min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">检验统计量</div>
+              <div className="text-xs text-muted-foreground mb-1.5">检验统计量</div>
               <div className="overflow-x-auto">
                 <FormulaRenderer
                   latex={`t = \\frac{\\bar{x} - \\mu_0}{s / \\sqrt{n}} = \\frac{${fmt(result.mean)} - ${fmt(mu0)}}{${fmt(result.std)} / \\sqrt{${result.n}}} = ${fmt(result.t)}`}
@@ -3368,11 +3368,11 @@ function TTestForm() {
                   fitToContainer={true}
                 />
               </div>
-              <div className="mt-2 flex justify-between text-[11px]">
+              <div className="mt-2 flex justify-between text-xs">
                 <span className="text-muted-foreground">自由度 df</span>
                 <span className="font-mono font-semibold tabular-nums">{result.df}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">p 值 (双侧)</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">
                   {fmt(result.pValue, 4)}
@@ -3382,7 +3382,7 @@ function TTestForm() {
 
             <div
               className={cn(
-                'rounded-md border px-3 py-2 text-[11.5px] font-medium',
+                'rounded-md border px-3 py-2 text-sm font-medium',
                 result.reject
                   ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
                   : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -3454,44 +3454,44 @@ function ChiSquareForm() {
   return (
     <>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           观察频数 O（逗号分隔）
         </label>
         <Textarea
           value={observedInput}
           onChange={(e) => setObservedInput(e.target.value)}
           placeholder="例如: 30, 25, 20, 15, 10"
-          className="min-h-[40px] text-[12px] font-mono resize-y"
+          className="min-h-[40px] text-sm font-mono resize-y"
         />
       </div>
 
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           期望频数 E（留空则均匀分布）
         </label>
         <Textarea
           value={expectedInput}
           onChange={(e) => setExpectedInput(e.target.value)}
           placeholder="例如: 20, 20, 20, 20, 20"
-          className="min-h-[40px] text-[12px] font-mono resize-y"
+          className="min-h-[40px] text-sm font-mono resize-y"
         />
       </div>
 
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">α (显著性水平)</label>
+        <label className="text-xs text-muted-foreground mb-1 block">α (显著性水平)</label>
         <Select value={String(alpha)} onValueChange={(v) => setAlpha(parseFloat(v))}>
-          <SelectTrigger className="h-8 text-[12px] font-mono">
+          <SelectTrigger className="h-8 text-sm font-mono">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="0.1" className="text-[12px]">0.10</SelectItem>
-            <SelectItem value="0.05" className="text-[12px]">0.05</SelectItem>
-            <SelectItem value="0.01" className="text-[12px]">0.01</SelectItem>
+            <SelectItem value="0.1" className="text-sm">0.10</SelectItem>
+            <SelectItem value="0.05" className="text-sm">0.05</SelectItem>
+            <SelectItem value="0.01" className="text-sm">0.01</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      <Button onClick={handleTest} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handleTest} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         检验 χ² = Σ (O-E)²/E
       </Button>
@@ -3503,7 +3503,7 @@ function ChiSquareForm() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
           >
             <div className="flex items-start gap-1.5">
               <X className="size-3.5 mt-0.5 shrink-0" />
@@ -3522,10 +3522,10 @@ function ChiSquareForm() {
           >
             {/* Per-category breakdown */}
             <div className="rounded-md border border-border/60 bg-muted/30 p-2.5">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">各类别贡献</div>
+              <div className="text-xs text-muted-foreground mb-1.5">各类别贡献</div>
               <div className="space-y-1">
                 {result.categories.map((c, i) => (
-                  <div key={i} className="flex justify-between text-[10.5px] font-mono">
+                  <div key={i} className="flex justify-between text-xs font-mono">
                     <span className="text-muted-foreground">
                       #{i + 1}: O={fmt(c.observed)}, E={fmt(c.expected)}
                     </span>
@@ -3543,11 +3543,11 @@ function ChiSquareForm() {
                   fitToContainer={true}
                 />
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">自由度 df</span>
                 <span className="font-mono font-semibold tabular-nums">{result.df}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">p 值</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">
                   {fmt(result.pValue, 4)}
@@ -3557,7 +3557,7 @@ function ChiSquareForm() {
 
             <div
               className={cn(
-                'rounded-md border px-3 py-2 text-[11.5px] font-medium',
+                'rounded-md border px-3 py-2 text-sm font-medium',
                 result.reject
                   ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
                   : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -3595,26 +3595,26 @@ function NormalityTestInputs({
   return (
     <>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           样本数据（逗号/空格分隔）
         </label>
         <Textarea
           value={data}
           onChange={(e) => onData(e.target.value)}
           placeholder={placeholder ?? '例如: 5.1, 4.8, 6.2, ...'}
-          className="min-h-[50px] text-[12px] font-mono resize-y"
+          className="min-h-[50px] text-sm font-mono resize-y"
         />
       </div>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">α (显著性水平)</label>
+        <label className="text-xs text-muted-foreground mb-1 block">α (显著性水平)</label>
         <Select value={String(alpha)} onValueChange={(v) => onAlpha(parseFloat(v))}>
-          <SelectTrigger className="h-8 text-[12px] font-mono">
+          <SelectTrigger className="h-8 text-sm font-mono">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="0.1" className="text-[12px]">0.10</SelectItem>
-            <SelectItem value="0.05" className="text-[12px]">0.05</SelectItem>
-            <SelectItem value="0.01" className="text-[12px]">0.01</SelectItem>
+            <SelectItem value="0.1" className="text-sm">0.10</SelectItem>
+            <SelectItem value="0.05" className="text-sm">0.05</SelectItem>
+            <SelectItem value="0.01" className="text-sm">0.01</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -3637,7 +3637,7 @@ function VerdictBanner({
   return (
     <div
       className={cn(
-        'rounded-md border px-3 py-2 text-[11.5px] font-medium',
+        'rounded-md border px-3 py-2 text-sm font-medium',
         reject
           ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
           : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -3679,26 +3679,26 @@ function ShapiroWilkForm() {
         alpha={alpha}
         onAlpha={setAlpha}
       />
-      <Button onClick={handle} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handle} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         运行 Shapiro-Wilk 检验
       </Button>
       <AnimatePresence mode="wait">
         {error && (
           <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
             <div className="flex items-start gap-1.5"><X className="size-3.5 mt-0.5 shrink-0" /><span>{error}</span></div>
           </motion.div>
         )}
         {result && !error && (
           <motion.div key="res" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 formula-card-glow min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">检验统计量 W</div>
-              <div className="flex justify-between text-[11px]">
+              <div className="text-xs text-muted-foreground mb-1.5">检验统计量 W</div>
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">W</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.W, 5)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">p 值</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">{fmt(result.p, 4)}</span>
               </div>
@@ -3735,26 +3735,26 @@ function ADForm() {
   return (
     <>
       <NormalityTestInputs data={dataInput} onData={setDataInput} alpha={alpha} onAlpha={setAlpha} />
-      <Button onClick={handle} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handle} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         运行 Anderson-Darling 检验
       </Button>
       <AnimatePresence mode="wait">
         {error && (
           <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
             <div className="flex items-start gap-1.5"><X className="size-3.5 mt-0.5 shrink-0" /><span>{error}</span></div>
           </motion.div>
         )}
         {result && !error && (
           <motion.div key="res" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 formula-card-glow min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">检验统计量 A²</div>
-              <div className="flex justify-between text-[11px]">
+              <div className="text-xs text-muted-foreground mb-1.5">检验统计量 A²</div>
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">A²</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.A2, 5)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">p 值</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">{fmt(result.p, 4)}</span>
               </div>
@@ -3791,26 +3791,26 @@ function LillieforsForm() {
   return (
     <>
       <NormalityTestInputs data={dataInput} onData={setDataInput} alpha={alpha} onAlpha={setAlpha} />
-      <Button onClick={handle} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handle} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         运行 Lilliefors 检验
       </Button>
       <AnimatePresence mode="wait">
         {error && (
           <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
             <div className="flex items-start gap-1.5"><X className="size-3.5 mt-0.5 shrink-0" /><span>{error}</span></div>
           </motion.div>
         )}
         {result && !error && (
           <motion.div key="res" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 formula-card-glow min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">检验统计量 D</div>
-              <div className="flex justify-between text-[11px]">
+              <div className="text-xs text-muted-foreground mb-1.5">检验统计量 D</div>
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">D</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.D, 5)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">p 值</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">{fmt(result.p, 4)}</span>
               </div>
@@ -3852,36 +3852,36 @@ function KSForm() {
       <NormalityTestInputs data={dataInput} onData={setDataInput} alpha={alpha} onAlpha={setAlpha} />
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[11px] text-muted-foreground mb-1 block">μ₀ (理论均值)</label>
+          <label className="text-xs text-muted-foreground mb-1 block">μ₀ (理论均值)</label>
           <Input type="number" value={mu0} step="any" onChange={(e) => setMu0(parseFloat(e.target.value) || 0)}
-            className="h-8 text-[12px] font-mono" />
+            className="h-8 text-sm font-mono" />
         </div>
         <div>
-          <label className="text-[11px] text-muted-foreground mb-1 block">σ₀ (理论标准差)</label>
+          <label className="text-xs text-muted-foreground mb-1 block">σ₀ (理论标准差)</label>
           <Input type="number" value={sigma0} step="any" onChange={(e) => setSigma0(parseFloat(e.target.value) || 1)}
-            className="h-8 text-[12px] font-mono" />
+            className="h-8 text-sm font-mono" />
         </div>
       </div>
-      <Button onClick={handle} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handle} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         运行单样本 KS 检验 (vs N(μ₀, σ₀²))
       </Button>
       <AnimatePresence mode="wait">
         {error && (
           <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
             <div className="flex items-start gap-1.5"><X className="size-3.5 mt-0.5 shrink-0" /><span>{error}</span></div>
           </motion.div>
         )}
         {result && !error && (
           <motion.div key="res" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 formula-card-glow min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">检验统计量 D</div>
-              <div className="flex justify-between text-[11px]">
+              <div className="text-xs text-muted-foreground mb-1.5">检验统计量 D</div>
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">D</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.D, 5)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">p 值</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">{fmt(result.p, 4)}</span>
               </div>
@@ -3932,82 +3932,82 @@ function BootstrapForm() {
   return (
     <>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">
+        <label className="text-xs text-muted-foreground mb-1 block">
           样本数据（逗号/空格分隔）
         </label>
         <Textarea value={dataInput} onChange={(e) => setDataInput(e.target.value)}
-          placeholder="例如: 5.1, 4.8, 6.2, ..." className="min-h-[50px] text-[12px] font-mono resize-y" />
+          placeholder="例如: 5.1, 4.8, 6.2, ..." className="min-h-[50px] text-sm font-mono resize-y" />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-[11px] text-muted-foreground mb-1 block">统计量</label>
+          <label className="text-xs text-muted-foreground mb-1 block">统计量</label>
           <Select value={statKey} onValueChange={(v) => setStatKey(v as StatKey)}>
-            <SelectTrigger className="h-8 text-[12px]">
+            <SelectTrigger className="h-8 text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="mean" className="text-[12px]">均值</SelectItem>
-              <SelectItem value="median" className="text-[12px]">中位数</SelectItem>
-              <SelectItem value="std" className="text-[12px]">标准差</SelectItem>
+              <SelectItem value="mean" className="text-sm">均值</SelectItem>
+              <SelectItem value="median" className="text-sm">中位数</SelectItem>
+              <SelectItem value="std" className="text-sm">标准差</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
-          <label className="text-[11px] text-muted-foreground mb-1 block">重采样次数</label>
+          <label className="text-xs text-muted-foreground mb-1 block">重采样次数</label>
           <Input type="number" value={iterations} min={100} max={10000} step={100}
             onChange={(e) => setIterations(parseInt(e.target.value, 10) || 1000)}
-            className="h-8 text-[12px] font-mono" />
+            className="h-8 text-sm font-mono" />
         </div>
       </div>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">置信水平 1-α</label>
+        <label className="text-xs text-muted-foreground mb-1 block">置信水平 1-α</label>
         <Select value={String(alpha)} onValueChange={(v) => setAlpha(parseFloat(v))}>
-          <SelectTrigger className="h-8 text-[12px] font-mono">
+          <SelectTrigger className="h-8 text-sm font-mono">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="0.1" className="text-[12px]">90% (α=0.10)</SelectItem>
-            <SelectItem value="0.05" className="text-[12px]">95% (α=0.05)</SelectItem>
-            <SelectItem value="0.01" className="text-[12px]">99% (α=0.01)</SelectItem>
+            <SelectItem value="0.1" className="text-sm">90% (α=0.10)</SelectItem>
+            <SelectItem value="0.05" className="text-sm">95% (α=0.05)</SelectItem>
+            <SelectItem value="0.01" className="text-sm">99% (α=0.01)</SelectItem>
           </SelectContent>
         </Select>
       </div>
-      <Button onClick={handle} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handle} size="sm" className="w-full h-8 text-sm gap-1.5">
         <FlaskConical className="size-3.5" />
         计算 {statLabel[statKey]} 的自助置信区间
       </Button>
       <AnimatePresence mode="wait">
         {error && (
           <motion.div key="err" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
             <div className="flex items-start gap-1.5"><X className="size-3.5 mt-0.5 shrink-0" /><span>{error}</span></div>
           </motion.div>
         )}
         {result && !error && (
           <motion.div key="res" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-2">
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 formula-card-glow min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">
+              <div className="text-xs text-muted-foreground mb-1.5">
                 {statLabel[statKey]} 的 {(result.level * 100).toFixed(0)}% 百分位自助区间
               </div>
-              <div className="grid grid-cols-3 gap-2 text-[11px] mt-1">
-                <div className="rounded bg-background/60 border border-border/40 p-1.5 text-center">
-                  <div className="text-[10px] text-muted-foreground">下限</div>
+              <div className="grid grid-cols-3 gap-2 text-xs mt-1">
+                <div className="rounded bg-background/60 border border-border/60 p-1.5 text-center">
+                  <div className="text-2xs text-muted-foreground">下限</div>
                   <div className="font-mono font-semibold tabular-nums">{fmt(result.lo, 5)}</div>
                 </div>
-                <div className="rounded bg-background/60 border border-border/40 p-1.5 text-center">
-                  <div className="text-[10px] text-muted-foreground">点估计</div>
+                <div className="rounded bg-background/60 border border-border/60 p-1.5 text-center">
+                  <div className="text-2xs text-muted-foreground">点估计</div>
                   <div className="font-mono font-semibold tabular-nums text-primary">{fmt(result.point, 5)}</div>
                 </div>
-                <div className="rounded bg-background/60 border border-border/40 p-1.5 text-center">
-                  <div className="text-[10px] text-muted-foreground">上限</div>
+                <div className="rounded bg-background/60 border border-border/60 p-1.5 text-center">
+                  <div className="text-2xs text-muted-foreground">上限</div>
                   <div className="font-mono font-semibold tabular-nums">{fmt(result.hi, 5)}</div>
                 </div>
               </div>
-              <div className="flex justify-between text-[10.5px] mt-2">
+              <div className="flex justify-between text-xs mt-2">
                 <span className="text-muted-foreground">自助均值</span>
                 <span className="font-mono tabular-nums">{fmt(result.mean, 5)}</span>
               </div>
-              <div className="flex justify-between text-[10.5px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">标准误</span>
                 <span className="font-mono tabular-nums">{fmt(result.se, 5)}</span>
               </div>
@@ -4121,25 +4121,25 @@ export function RegressionTab() {
   return (
     <div className="p-3 space-y-3 lg:max-w-2xl">
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">X 数据（逗号/空格分隔）</label>
+        <label className="text-xs text-muted-foreground mb-1 block">X 数据（逗号/空格分隔）</label>
         <Textarea
           value={xInput}
           onChange={(e) => setXInput(e.target.value)}
           placeholder="例如: 1, 2, 3, 4, 5"
-          className="min-h-[44px] text-[12px] font-mono resize-y"
+          className="min-h-[44px] text-sm font-mono resize-y"
         />
       </div>
       <div>
-        <label className="text-[11px] text-muted-foreground mb-1 block">Y 数据（逗号/空格分隔）</label>
+        <label className="text-xs text-muted-foreground mb-1 block">Y 数据（逗号/空格分隔）</label>
         <Textarea
           value={yInput}
           onChange={(e) => setYInput(e.target.value)}
           placeholder="例如: 2.1, 3.9, 6.2, 7.8, 10.3"
-          className="min-h-[44px] text-[12px] font-mono resize-y"
+          className="min-h-[44px] text-sm font-mono resize-y"
         />
       </div>
 
-      <Button onClick={handleCompute} size="sm" className="w-full h-8 text-[12px] gap-1.5">
+      <Button onClick={handleCompute} size="sm" className="w-full h-8 text-sm gap-1.5">
         <TrendingUp className="size-3.5" />
         线性回归拟合
       </Button>
@@ -4151,7 +4151,7 @@ export function RegressionTab() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+            className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
           >
             <div className="flex items-start gap-1.5">
               <X className="size-3.5 mt-0.5 shrink-0" />
@@ -4169,33 +4169,33 @@ export function RegressionTab() {
             className="space-y-2"
           >
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 min-w-[260px]">
-              <div className="text-[10.5px] text-muted-foreground mb-1.5">回归方程</div>
+              <div className="text-xs text-muted-foreground mb-1.5">回归方程</div>
               <div className="overflow-x-auto">
                 <FormulaRenderer latex={eqLatex} displayMode fitToContainer={true} />
               </div>
             </div>
 
             <div className="rounded-md border border-border/60 bg-muted/30 p-2.5 space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">斜率 a</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.slope)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">截距 b</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.intercept)}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">样本数 n</span>
                 <span className="font-mono font-semibold tabular-nums">{result.n}</span>
               </div>
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">残差平方和 SSres</span>
                 <span className="font-mono font-semibold tabular-nums">{fmt(result.ssres)}</span>
               </div>
             </div>
 
             <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 min-w-[260px]">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">决定系数 R²</span>
                 <span className="font-mono font-semibold tabular-nums text-primary">
                   {fmt(result.rSquared)}
@@ -4212,7 +4212,7 @@ export function RegressionTab() {
 
             <div
               className={cn(
-                'rounded-md border px-3 py-2 text-[11.5px] font-medium',
+                'rounded-md border px-3 py-2 text-sm font-medium',
                 fitClass(result.rSquared),
               )}
             >
@@ -4224,16 +4224,16 @@ export function RegressionTab() {
 
       {/* Scatter plot with regression line overlay (reuses StatChart) */}
       {pairs.length >= 2 && (
-        <div className="rounded-md border border-border/40 bg-background/30 p-1.5 text-foreground">
+        <div className="rounded-md border border-border/60 bg-background/30 p-1.5 text-foreground">
           <div className="flex items-center justify-between mb-1 px-1">
-            <div className="text-[10.5px] text-muted-foreground">散点图 + 回归直线</div>
+            <div className="text-xs text-muted-foreground">散点图 + 回归直线</div>
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => setShowResiduals((v) => !v)}
                 className={cn(
-                  'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                  showResiduals ? 'border-rose-500/50 bg-rose-500/10 text-rose-500' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                  'h-5 px-1.5 rounded text-2xs border transition-colors',
+                  showResiduals ? 'border-rose-500/50 bg-rose-500/10 text-rose-500' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                 )}
                 title="显示每个点到回归线的残差"
               >
@@ -4243,8 +4243,8 @@ export function RegressionTab() {
                 type="button"
                 onClick={() => setShowBand((v) => !v)}
                 className={cn(
-                  'h-5 px-1.5 rounded text-[10px] border transition-colors',
-                  showBand ? 'border-amber-500/50 bg-amber-500/10 text-amber-500' : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                  'h-5 px-1.5 rounded text-2xs border transition-colors',
+                  showBand ? 'border-amber-500/50 bg-amber-500/10 text-amber-500' : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                 )}
                 title="显示 95% 置信带"
               >
@@ -4261,7 +4261,7 @@ export function RegressionTab() {
             minHeight={320}
           />
           {liveResult && (
-            <div className="mt-1 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground px-1">
+            <div className="mt-1 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground px-1">
               <span className="font-mono">
                 R² = <span className="font-semibold text-primary">{fmt(liveResult.rSquared, 4)}</span>
               </span>

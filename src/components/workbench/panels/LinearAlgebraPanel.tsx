@@ -393,10 +393,10 @@ export function LinearAlgebraPanel() {
       <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-border/60">
         <div className="flex items-center gap-1.5 mb-1">
           <Grid3x3 className="size-3.5 text-primary" />
-          <span className="text-[12.5px] font-semibold tracking-tight">
+          <span className="text-base font-semibold tracking-tight">
             {t('linalgTitle')}
           </span>
-          <Badge variant="outline" className="h-4 px-1.5 text-[9.5px] ml-auto">
+          <Badge variant="outline" className="h-4 px-1.5 text-2xs ml-auto">
             {matrices.length}
           </Badge>
         </div>
@@ -408,28 +408,28 @@ export function LinearAlgebraPanel() {
         onValueChange={setActiveTab}
         className="flex-1 min-h-0 flex flex-col gap-2 px-2 pt-2"
       >
-        <TabsList className="h-7 grid grid-cols-6 w-full text-[10.5px]">
-          <TabsTrigger value="edit" className="text-[10.5px] px-1 py-0.5 gap-1">
+        <TabsList className="h-7 grid grid-cols-6 w-full text-xs">
+          <TabsTrigger value="edit" className="text-xs px-1 py-0.5 gap-1">
             <Grid3x3 className="size-3" />
             <span className="hidden sm:inline">{t('linalgTabEdit')}</span>
           </TabsTrigger>
-          <TabsTrigger value="ops" className="text-[10.5px] px-1 py-0.5 gap-1">
+          <TabsTrigger value="ops" className="text-xs px-1 py-0.5 gap-1">
             <Cog className="size-3" />
             <span className="hidden sm:inline">{t('linalgTabOps')}</span>
           </TabsTrigger>
-          <TabsTrigger value="decomp" className="text-[10.5px] px-1 py-0.5 gap-1">
+          <TabsTrigger value="decomp" className="text-xs px-1 py-0.5 gap-1">
             <Split className="size-3" />
             <span className="hidden sm:inline">{t('linalgTabDecomp')}</span>
           </TabsTrigger>
-          <TabsTrigger value="system" className="text-[10.5px] px-1 py-0.5 gap-1">
+          <TabsTrigger value="system" className="text-xs px-1 py-0.5 gap-1">
             <Equal className="size-3" />
             <span className="hidden sm:inline">{t('linalgTabSystem')}</span>
           </TabsTrigger>
-          <TabsTrigger value="vector" className="text-[10.5px] px-1 py-0.5 gap-1">
+          <TabsTrigger value="vector" className="text-xs px-1 py-0.5 gap-1">
             <ArrowRight className="size-3" />
             <span className="hidden sm:inline">{t('linalgTabVector')}</span>
           </TabsTrigger>
-          <TabsTrigger value="transform" className="text-[10.5px] px-1 py-0.5 gap-1">
+          <TabsTrigger value="transform" className="text-xs px-1 py-0.5 gap-1">
             <Activity className="size-3" />
             <span className="hidden sm:inline">{t('linalgTabTransform')}</span>
           </TabsTrigger>
@@ -566,12 +566,12 @@ function MatrixEditorTab({
         {/* Matrix selector */}
         <div className="flex items-center gap-1.5">
           <Select value={name} onValueChange={onSelect}>
-            <SelectTrigger className="h-7 flex-1 text-[11.5px]">
+            <SelectTrigger className="h-7 flex-1 text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {matrices.map((m) => (
-                <SelectItem key={m.name} value={m.name} className="text-[11.5px]">
+                <SelectItem key={m.name} value={m.name} className="text-sm">
                   <span className="font-mono font-semibold text-primary">{m.name}</span>
                   <span className="text-muted-foreground ml-1.5">
                     ({m.data.length}×{m.data[0]?.length ?? 0})
@@ -617,7 +617,7 @@ function MatrixEditorTab({
               autoFocus
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
-              className="h-7 text-[11.5px] font-mono"
+              className="h-7 text-sm font-mono"
               placeholder="A"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -643,7 +643,7 @@ function MatrixEditorTab({
           <div className="flex items-center gap-1.5">
             <Badge
               variant="outline"
-              className="h-5 px-2 text-[11px] font-mono font-semibold text-primary bg-primary/5 border-primary/30 cursor-pointer hover:bg-primary/10"
+              className="h-5 px-2 text-xs font-mono font-semibold text-primary bg-primary/5 border-primary/30 cursor-pointer hover:bg-primary/10"
               onClick={() => {
                 setRenameValue(name);
                 setRenaming(true);
@@ -651,7 +651,7 @@ function MatrixEditorTab({
             >
               {name}
             </Badge>
-            <span className="text-[10.5px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {t('linalgMatrixSize')}: {matrix.length}×{matrix[0]?.length ?? 0}
             </span>
           </div>
@@ -676,7 +676,7 @@ function MatrixEditorTab({
                         )
                       }
                       className={cn(
-                        'w-12 h-8 px-1 text-[11.5px] font-mono tabular-nums text-center',
+                        'w-12 h-8 px-1 text-sm font-mono tabular-nums text-center',
                         'bg-background/60 border border-border/60 rounded',
                         'focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40',
                         'hover:border-primary/40 transition-colors',
@@ -691,51 +691,51 @@ function MatrixEditorTab({
 
         {/* Row/col controls */}
         <div className="flex flex-wrap gap-1">
-          <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={addRow}>
+          <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={addRow}>
             <Plus className="size-3 mr-0.5" /> {t('matrixAddRow')}
           </Button>
-          <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={delRow}>
+          <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={delRow}>
             <Minus className="size-3 mr-0.5" /> {t('matrixDelRow')}
           </Button>
-          <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={addCol}>
+          <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={addCol}>
             <Plus className="size-3 mr-0.5" /> {t('matrixAddCol')}
           </Button>
-          <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={delCol}>
+          <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={delCol}>
             <Minus className="size-3 mr-0.5" /> {t('matrixDelCol')}
           </Button>
         </div>
 
         {/* Quick fill */}
         <div>
-          <div className="text-[10.5px] text-muted-foreground mb-1">{t('linalgQuickFill')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('linalgQuickFill')}</div>
           <div className="flex flex-wrap gap-1">
-            <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={fillIdentity}>
+            <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={fillIdentity}>
               <Sigma className="size-3 mr-0.5" /> {t('linalgIdentity')}
             </Button>
-            <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={fillZeros}>
+            <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={fillZeros}>
               {t('linalgZeros')}
             </Button>
-            <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={fillRandom}>
+            <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={fillRandom}>
               {t('linalgRandom')}
             </Button>
-            <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={fillTranspose}>
+            <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={fillTranspose}>
               <RotateCcw className="size-3 mr-0.5" /> {t('linalgTranspose')}
             </Button>
-            <Button variant="outline" size="sm" className="h-6 px-2 text-[10.5px]" onClick={() => setPasteOpen(true)}>
+            <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={() => setPasteOpen(true)}>
               <ClipboardPaste className="size-3 mr-0.5" /> {t('linalgPaste')}
             </Button>
           </div>
         </div>
 
         {/* Save */}
-        <Button onClick={handleSave} className="w-full h-8 text-[11.5px] gap-1.5" size="sm">
+        <Button onClick={handleSave} className="w-full h-8 text-sm gap-1.5" size="sm">
           <Save className="size-3.5" />
           {t('linalgSave')} → <span className="font-mono font-semibold">{name}</span>
         </Button>
 
         {/* Live KaTeX preview */}
         <div>
-          <div className="text-[10.5px] text-muted-foreground mb-1">{t('linalgPreview')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('linalgPreview')}</div>
           <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal overflow-x-auto">
             <FormulaRenderer latex={name + ' = ' + matrixToLatex(matrix)} displayMode />
           </div>
@@ -746,9 +746,9 @@ function MatrixEditorTab({
       <Dialog open={pasteOpen} onOpenChange={setPasteOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-[13px]">{t('linalgPaste')}</DialogTitle>
+            <DialogTitle className="text-base">{t('linalgPaste')}</DialogTitle>
           </DialogHeader>
-          <p className="text-[11.5px] text-muted-foreground whitespace-pre-line">
+          <p className="text-sm text-muted-foreground whitespace-pre-line">
             {t('linalgPasteHint')}
           </p>
           <textarea
@@ -756,7 +756,7 @@ function MatrixEditorTab({
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             className={cn(
-              'min-h-[120px] w-full p-2.5 text-[12px] font-mono',
+              'min-h-[120px] w-full p-2.5 text-sm font-mono',
               'bg-muted/40 border border-border/60 rounded-md',
               'focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40',
               'resize-y',
@@ -839,7 +839,7 @@ function MatrixGridView({
                   key={ci}
                   style={cellStyle(v)}
                   className={cn(
-                    'min-w-[2.5rem] h-7 px-1 text-[11px] font-mono tabular-nums text-center',
+                    'min-w-[2.5rem] h-7 px-1 text-xs font-mono tabular-nums text-center',
                     'border border-border/60 rounded flex items-center justify-center',
                   )}
                 >
@@ -1093,14 +1093,14 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
       <div className="p-2 space-y-2.5">
         {/* Operand A */}
         <div>
-          <label className="text-[10.5px] text-muted-foreground">{t('linalgOpsA')}</label>
+          <label className="text-xs text-muted-foreground">{t('linalgOpsA')}</label>
           <Select value={opA} onValueChange={setOpA}>
-            <SelectTrigger className="h-7 text-[11.5px] mt-0.5">
+            <SelectTrigger className="h-7 text-sm mt-0.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {matrices.map((m) => (
-                <SelectItem key={m.name} value={m.name} className="text-[11.5px]">
+                <SelectItem key={m.name} value={m.name} className="text-sm">
                   <span className="font-mono font-semibold text-primary">{m.name}</span>
                   <span className="text-muted-foreground ml-1.5">
                     ({m.data.length}×{m.data[0]?.length ?? 0})
@@ -1114,14 +1114,14 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
         {/* Operand B */}
         {isBinary && (
           <div>
-            <label className="text-[10.5px] text-muted-foreground">{t('linalgOpsB')}</label>
+            <label className="text-xs text-muted-foreground">{t('linalgOpsB')}</label>
             <Select value={opB} onValueChange={setOpB}>
-              <SelectTrigger className="h-7 text-[11.5px] mt-0.5">
+              <SelectTrigger className="h-7 text-sm mt-0.5">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {matrices.map((m) => (
-                  <SelectItem key={m.name} value={m.name} className="text-[11.5px]">
+                  <SelectItem key={m.name} value={m.name} className="text-sm">
                     <span className="font-mono font-semibold text-primary">{m.name}</span>
                     <span className="text-muted-foreground ml-1.5">
                       ({m.data.length}×{m.data[0]?.length ?? 0})
@@ -1136,13 +1136,13 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
         {/* Scalar input */}
         {isScalar && (
           <div>
-            <label className="text-[10.5px] text-muted-foreground">{t('linalgScalar')}</label>
+            <label className="text-xs text-muted-foreground">{t('linalgScalar')}</label>
             <Input
               type="number"
               value={scalar}
               step="any"
               onChange={(e) => setScalar(parseFloat(e.target.value) || 0)}
-              className="h-7 text-[11.5px] mt-0.5"
+              className="h-7 text-sm mt-0.5"
             />
           </div>
         )}
@@ -1150,38 +1150,38 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
         {/* Power input */}
         {isPower && (
           <div>
-            <label className="text-[10.5px] text-muted-foreground">{t('linalgPower')}</label>
+            <label className="text-xs text-muted-foreground">{t('linalgPower')}</label>
             <Input
               type="number"
               value={power}
               step="1"
               onChange={(e) => setPower(parseInt(e.target.value, 10) || 0)}
-              className="h-7 text-[11.5px] mt-0.5"
+              className="h-7 text-sm mt-0.5"
             />
           </div>
         )}
 
         {/* Operation selector */}
         <div>
-          <label className="text-[10.5px] text-muted-foreground">{t('linalgOperation')}</label>
+          <label className="text-xs text-muted-foreground">{t('linalgOperation')}</label>
           <Select value={opKind} onValueChange={(v) => setOpKind(v as OpKind)}>
-            <SelectTrigger className="h-7 text-[11.5px] mt-0.5 font-mono">
+            <SelectTrigger className="h-7 text-sm mt-0.5 font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="mul" className="text-[11.5px] font-mono">A × B</SelectItem>
-              <SelectItem value="add" className="text-[11.5px] font-mono">A + B</SelectItem>
-              <SelectItem value="sub" className="text-[11.5px] font-mono">A − B</SelectItem>
-              <SelectItem value="emul" className="text-[11.5px] font-mono">A .* B</SelectItem>
-              <SelectItem value="ediv" className="text-[11.5px] font-mono">A ./ B</SelectItem>
-              <SelectItem value="scalar" className="text-[11.5px] font-mono">k · A</SelectItem>
-              <SelectItem value="pow" className="text-[11.5px] font-mono">A^k</SelectItem>
-              <SelectItem value="transpose" className="text-[11.5px] font-mono">A^T</SelectItem>
-              <SelectItem value="inv" className="text-[11.5px] font-mono">A^(−1)</SelectItem>
-              <SelectItem value="det" className="text-[11.5px] font-mono">det(A)</SelectItem>
-              <SelectItem value="rank" className="text-[11.5px] font-mono">rank(A)</SelectItem>
-              <SelectItem value="trace" className="text-[11.5px] font-mono">tr(A)</SelectItem>
-              <SelectItem value="adj" className="text-[11.5px] font-mono">adj(A)</SelectItem>
+              <SelectItem value="mul" className="text-sm font-mono">A × B</SelectItem>
+              <SelectItem value="add" className="text-sm font-mono">A + B</SelectItem>
+              <SelectItem value="sub" className="text-sm font-mono">A − B</SelectItem>
+              <SelectItem value="emul" className="text-sm font-mono">A .* B</SelectItem>
+              <SelectItem value="ediv" className="text-sm font-mono">A ./ B</SelectItem>
+              <SelectItem value="scalar" className="text-sm font-mono">k · A</SelectItem>
+              <SelectItem value="pow" className="text-sm font-mono">A^k</SelectItem>
+              <SelectItem value="transpose" className="text-sm font-mono">A^T</SelectItem>
+              <SelectItem value="inv" className="text-sm font-mono">A^(−1)</SelectItem>
+              <SelectItem value="det" className="text-sm font-mono">det(A)</SelectItem>
+              <SelectItem value="rank" className="text-sm font-mono">rank(A)</SelectItem>
+              <SelectItem value="trace" className="text-sm font-mono">tr(A)</SelectItem>
+              <SelectItem value="adj" className="text-sm font-mono">adj(A)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -1190,7 +1190,7 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
         <Button
           onClick={handleCompute}
           disabled={working}
-          className="w-full h-8 text-[11.5px] gap-1.5"
+          className="w-full h-8 text-sm gap-1.5"
           size="sm"
         >
           <Cog className="size-3.5" />
@@ -1205,7 +1205,7 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
             >
               <div className="flex items-start gap-1.5">
                 <X className="size-3.5 mt-0.5 shrink-0" />
@@ -1222,7 +1222,7 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
               exit={{ opacity: 0 }}
               className="rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal"
             >
-              <div className="text-[10.5px] text-muted-foreground mb-1">{t('linalgResult')}</div>
+              <div className="text-xs text-muted-foreground mb-1">{t('linalgResult')}</div>
               <div className="overflow-x-auto">
                 <FormulaRenderer latex={result.latex} displayMode />
               </div>
@@ -1232,7 +1232,7 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
                     <Button
                       variant={viewMode === 'table' ? 'default' : 'outline'}
                       size="sm"
-                      className="h-6 px-2 text-[10.5px]"
+                      className="h-6 px-2 text-xs"
                       onClick={() => setViewMode('table')}
                     >
                       表格
@@ -1240,7 +1240,7 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
                     <Button
                       variant={viewMode === 'heatmap' ? 'default' : 'outline'}
                       size="sm"
-                      className="h-6 px-2 text-[10.5px]"
+                      className="h-6 px-2 text-xs"
                       onClick={() => setViewMode('heatmap')}
                     >
                       热力图
@@ -1253,12 +1253,12 @@ function OperationsTab({ matrices }: { matrices: MatrixEntry[] }) {
               )}
               {result.steps && result.steps.length > 0 && (
                 <details className="mt-2 group">
-                  <summary className="cursor-pointer text-[10.5px] text-muted-foreground hover:text-foreground select-none">
+                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none">
                     {t('linalgSteps')} ({result.steps.length})
                   </summary>
                   <div className="mt-1.5 space-y-1 overflow-x-auto">
                     {result.steps.map((s, i) => (
-                      <div key={i} className="text-[11px] text-foreground/80">
+                      <div key={i} className="text-xs text-foreground/80">
                         <FormulaRenderer latex={s} displayMode />
                       </div>
                     ))}
@@ -1406,7 +1406,7 @@ function MatrixNormsSection({
 
   if (!matrix || matrix.length === 0 || !norms) {
     return (
-      <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 text-[11.5px] text-muted-foreground">
+      <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 text-sm text-muted-foreground">
         {t('linalgNormsProps')} — {t('linalgEmpty')}
       </div>
     );
@@ -1428,10 +1428,10 @@ function MatrixNormsSection({
 
   return (
     <div className="rounded-md border border-border/60 bg-card/30 p-2.5">
-      <div className="text-[11.5px] font-semibold text-foreground/80 mb-1.5 flex items-center gap-1.5">
+      <div className="text-sm font-semibold text-foreground/80 mb-1.5 flex items-center gap-1.5">
         <Ruler className="size-3 text-primary" />
         {t('linalgNormsProps')}
-        <span className="text-[10px] text-muted-foreground font-normal font-mono">
+        <span className="text-2xs text-muted-foreground font-normal font-mono">
           ({matrixName}, {matrix.length}×{matrix[0]?.length ?? 0})
         </span>
       </div>
@@ -1441,7 +1441,7 @@ function MatrixNormsSection({
           {normRows.map((row) => (
             <div
               key={row.label}
-              className="flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded border border-border/40 bg-muted/20 text-[10.5px]"
+              className="flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded border border-border/60 bg-muted/20 text-xs"
             >
               <span className="text-muted-foreground">{t(row.label)}</span>
               <span className="font-mono font-medium tabular-nums">
@@ -1457,7 +1457,7 @@ function MatrixNormsSection({
             <div
               key={row.label}
               className={cn(
-                'flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded border text-[10.5px]',
+                'flex items-center justify-between gap-1.5 px-1.5 py-0.5 rounded border text-xs',
                 row.value
                   ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
                   : 'border-rose-500/30 bg-rose-500/5 text-rose-700 dark:text-rose-300',
@@ -1655,14 +1655,14 @@ function DecompositionTab({
       <div className="p-2 space-y-2.5">
         {/* Matrix selector */}
         <div>
-          <label className="text-[10.5px] text-muted-foreground">{t('linalgOpsA')}</label>
+          <label className="text-xs text-muted-foreground">{t('linalgOpsA')}</label>
           <Select value={matrixName} onValueChange={setMatrixName}>
-            <SelectTrigger className="h-7 text-[11.5px] mt-0.5">
+            <SelectTrigger className="h-7 text-sm mt-0.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {matrices.map((m) => (
-                <SelectItem key={m.name} value={m.name} className="text-[11.5px]">
+                <SelectItem key={m.name} value={m.name} className="text-sm">
                   <span className="font-mono font-semibold text-primary">{m.name}</span>
                   <span className="text-muted-foreground ml-1.5">
                     ({m.data.length}×{m.data[0]?.length ?? 0})
@@ -1675,19 +1675,19 @@ function DecompositionTab({
 
         {/* Decomp type */}
         <div>
-          <label className="text-[10.5px] text-muted-foreground">{t('linalgDecompType')}</label>
+          <label className="text-xs text-muted-foreground">{t('linalgDecompType')}</label>
           <Select value={decompKind} onValueChange={(v) => setDecompKind(v as DecompKind)}>
-            <SelectTrigger className="h-7 text-[11.5px] mt-0.5">
+            <SelectTrigger className="h-7 text-sm mt-0.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="lu" className="text-[11.5px]">{t('linalgLu')}</SelectItem>
-              <SelectItem value="qr" className="text-[11.5px]">{t('linalgQr')}</SelectItem>
-              <SelectItem value="eigen" className="text-[11.5px]">{t('linalgEigenvalues')}</SelectItem>
-              <SelectItem value="cholesky" className="text-[11.5px]">{t('linalgCholesky')}</SelectItem>
-              <SelectItem value="svd" className="text-[11.5px]">SVD</SelectItem>
-              <SelectItem value="schur" className="text-[11.5px]">{t('linalgSchur')}</SelectItem>
-              <SelectItem value="jordan" className="text-[11.5px]">{t('linalgJordan')}</SelectItem>
+              <SelectItem value="lu" className="text-sm">{t('linalgLu')}</SelectItem>
+              <SelectItem value="qr" className="text-sm">{t('linalgQr')}</SelectItem>
+              <SelectItem value="eigen" className="text-sm">{t('linalgEigenvalues')}</SelectItem>
+              <SelectItem value="cholesky" className="text-sm">{t('linalgCholesky')}</SelectItem>
+              <SelectItem value="svd" className="text-sm">SVD</SelectItem>
+              <SelectItem value="schur" className="text-sm">{t('linalgSchur')}</SelectItem>
+              <SelectItem value="jordan" className="text-sm">{t('linalgJordan')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -1695,7 +1695,7 @@ function DecompositionTab({
         <Button
           onClick={handleDecompose}
           disabled={working}
-          className="w-full h-8 text-[11.5px] gap-1.5"
+          className="w-full h-8 text-sm gap-1.5"
           size="sm"
         >
           <Split className="size-3.5" />
@@ -1709,7 +1709,7 @@ function DecompositionTab({
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
             >
               <div className="flex items-start gap-1.5">
                 <X className="size-3.5 mt-0.5 shrink-0" />
@@ -1727,7 +1727,7 @@ function DecompositionTab({
               className="space-y-2"
             >
               {result.note && (
-                <div className="text-[11px] text-primary/90 bg-primary/5 border border-primary/20 rounded-md px-2 py-1.5">
+                <div className="text-xs text-primary/90 bg-primary/5 border border-primary/20 rounded-md px-2 py-1.5">
                   {result.note}
                 </div>
               )}
@@ -1740,7 +1740,7 @@ function DecompositionTab({
                     transition={{ delay: i * 0.04 }}
                     className="rounded-md border border-border/60 bg-muted/30 p-2"
                   >
-                    <div className="text-[10.5px] text-muted-foreground mb-1 overflow-x-auto">
+                    <div className="text-xs text-muted-foreground mb-1 overflow-x-auto">
                       <FormulaRenderer latex={part.label} displayMode={false} />
                     </div>
                     <div className="overflow-x-auto">
@@ -1749,7 +1749,7 @@ function DecompositionTab({
                   </motion.div>
                 ))}
                 {result.parts.length === 0 && (
-                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11.5px] text-amber-700 dark:text-amber-300">
+                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-sm text-amber-700 dark:text-amber-300">
                     {result.note || t('linalgNotSupported')}
                   </div>
                 )}
@@ -1968,7 +1968,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
         {/* Coefficient matrix editor */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="text-[10.5px] text-muted-foreground">{t('linalgMatrixA')}</label>
+            <label className="text-xs text-muted-foreground">{t('linalgMatrixA')}</label>
             <div className="flex gap-0.5">
               <Button variant="outline" size="sm" className="h-5 w-5 p-0" onClick={addRow}>
                 <Plus className="size-3" />
@@ -1998,7 +1998,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
                         step="any"
                         onChange={(e) => updateCell(ri, ci, e.target.value)}
                         onPaste={(e) => handleGridPaste(e, ri, ci, setMatrix)}
-                        className="w-11 h-7 px-1 text-[11px] font-mono tabular-nums text-center bg-background/60 border border-border/60 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40"
+                        className="w-11 h-7 px-1 text-xs font-mono tabular-nums text-center bg-background/60 border border-border/60 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40"
                       />
                     ))}
                   </div>
@@ -2006,7 +2006,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
               </div>
               {/* Vector b */}
               <div className="flex flex-col gap-1">
-                <div className="text-[9.5px] text-muted-foreground text-center mb-0.5">b</div>
+                <div className="text-2xs text-muted-foreground text-center mb-0.5">b</div>
                 {vector.map((v, i) => (
                   <input
                     key={i}
@@ -2014,7 +2014,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
                     value={v}
                     step="any"
                     onChange={(e) => updateB(i, e.target.value)}
-                    className="w-11 h-7 px-1 text-[11px] font-mono tabular-nums text-center bg-primary/5 border border-primary/30 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40"
+                    className="w-11 h-7 px-1 text-xs font-mono tabular-nums text-center bg-primary/5 border border-primary/30 rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40"
                   />
                 ))}
               </div>
@@ -2025,7 +2025,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
         <Button
           onClick={handleSolve}
           disabled={working}
-          className="w-full h-8 text-[11.5px] gap-1.5"
+          className="w-full h-8 text-sm gap-1.5"
           size="sm"
         >
           <Equal className="size-3.5" />
@@ -2039,7 +2039,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
             >
               <div className="flex items-start gap-1.5">
                 <X className="size-3.5 mt-0.5 shrink-0" />
@@ -2058,7 +2058,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
             >
               {/* Augmented matrix */}
               <div className="rounded-md border border-border/60 bg-muted/30 p-2 overflow-x-auto">
-                <div className="text-[10.5px] text-muted-foreground mb-1">{t('linalgAugmented')}</div>
+                <div className="text-xs text-muted-foreground mb-1">{t('linalgAugmented')}</div>
                 <FormulaRenderer latex={solution.augmentedLatex} displayMode />
               </div>
 
@@ -2066,7 +2066,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
               <div className="flex flex-wrap items-center gap-1.5">
                 <div
                   className={cn(
-                    'rounded-md border px-2 py-1 text-[11px] font-medium',
+                    'rounded-md border px-2 py-1 text-xs font-medium',
                     solution.isHomogeneous
                       ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300'
                       : 'border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
@@ -2078,7 +2078,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
                 </div>
                 <div
                   className={cn(
-                    'rounded-md border px-2 py-1 text-[11px] font-medium',
+                    'rounded-md border px-2 py-1 text-xs font-medium',
                     solution.kind === 'unique' &&
                       'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
                     solution.kind === 'none' &&
@@ -2095,7 +2095,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
 
               {/* Rank info — justifies the classification above */}
               {solution.rankA !== undefined && solution.rankAug !== undefined && (
-                <div className="text-[10.5px] text-muted-foreground bg-muted/30 border border-border/40 rounded px-2 py-1.5 font-mono">
+                <div className="text-xs text-muted-foreground bg-muted/30 border border-border/60 rounded px-2 py-1.5 font-mono">
                   rank(A) = {solution.rankA}，rank([A|b]) = {solution.rankAug}
                   {solution.nUnknowns !== undefined && (
                     <>
@@ -2112,7 +2112,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
               {solution.kind === 'infinite' &&
                 solution.freeCols &&
                 solution.freeCols.length > 0 && (
-                  <div className="text-[10.5px] text-amber-700 dark:text-amber-300 bg-amber-500/5 border border-amber-500/30 rounded px-2 py-1.5">
+                  <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/5 border border-amber-500/30 rounded px-2 py-1.5">
                     <span className="font-medium">{t('linalgFreeVars')}：</span>
                     <span className="font-mono">
                       {' '}
@@ -2127,7 +2127,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
 
               {/* Solution LaTeX */}
               <div className="rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal overflow-x-auto">
-                <div className="text-[10.5px] text-muted-foreground mb-1">
+                <div className="text-xs text-muted-foreground mb-1">
                   {solution.kind === 'infinite'
                     ? t('linalgGeneralSolution')
                     : t('linalgResult')}
@@ -2145,7 +2145,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
                         so we hide it and just show the fundamental solution system. */}
                     {!solution.isHomogeneous && (
                       <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2 overflow-x-auto">
-                        <div className="text-[10.5px] text-emerald-700 dark:text-emerald-300 mb-1 font-medium">
+                        <div className="text-xs text-emerald-700 dark:text-emerald-300 mb-1 font-medium">
                           {t('linalgParticularSolution')} η*
                         </div>
                         <FormulaRenderer
@@ -2155,7 +2155,7 @@ function LinearSystemTab({ defaultMatrix }: { defaultMatrix: Matrix | undefined 
                       </div>
                     )}
                     <div className="rounded-md border border-violet-500/30 bg-violet-500/5 p-2 overflow-x-auto">
-                      <div className="text-[10.5px] text-violet-700 dark:text-violet-300 mb-1 font-medium">
+                      <div className="text-xs text-violet-700 dark:text-violet-300 mb-1 font-medium">
                         {t('linalgFundamentalSystem')}
                         {solution.isHomogeneous && ` (${t('linalgHomogeneousSystem')})`}
                       </div>
@@ -2601,46 +2601,46 @@ function VectorOpsTab() {
   return (
     <ScrollArea className="h-full">
       <div className="p-2 space-y-3">
-        <div className="text-[11.5px] font-semibold text-foreground/80 flex items-center gap-1.5">
+        <div className="text-sm font-semibold text-foreground/80 flex items-center gap-1.5">
           <ArrowRight className="size-3 text-primary" />
           {t('linalgTabVector')}
         </div>
 
         <div>
-          <label className="text-[10.5px] text-muted-foreground">
+          <label className="text-xs text-muted-foreground">
             {t('linalgVectorA')} ({t('linalgVectorInputHint')})
           </label>
           <Input
             value={vecAText}
             onChange={(e) => setVecAText(e.target.value)}
-            className="h-7 text-[11.5px] font-mono mt-0.5"
+            className="h-7 text-sm font-mono mt-0.5"
             placeholder="1, 2, 3"
           />
         </div>
 
         {needsB && (
           <div>
-            <label className="text-[10.5px] text-muted-foreground">
+            <label className="text-xs text-muted-foreground">
               {t('linalgVectorB')} ({t('linalgVectorInputHint')})
             </label>
             <Input
               value={vecBText}
               onChange={(e) => setVecBText(e.target.value)}
-              className="h-7 text-[11.5px] font-mono mt-0.5"
+              className="h-7 text-sm font-mono mt-0.5"
               placeholder="4, 5, 6"
             />
           </div>
         )}
 
         <div>
-          <label className="text-[10.5px] text-muted-foreground">{t('linalgOperation')}</label>
+          <label className="text-xs text-muted-foreground">{t('linalgOperation')}</label>
           <Select value={op} onValueChange={(v) => setOp(v as VectorOp)}>
-            <SelectTrigger className="h-7 text-[11.5px] mt-0.5">
+            <SelectTrigger className="h-7 text-sm mt-0.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {(Object.keys(VECTOR_OP_LABELS) as VectorOp[]).map((k) => (
-                <SelectItem key={k} value={k} className="text-[11.5px]">
+                <SelectItem key={k} value={k} className="text-sm">
                   {t(VECTOR_OP_LABELS[k])}
                 </SelectItem>
               ))}
@@ -2651,7 +2651,7 @@ function VectorOpsTab() {
         <Button
           onClick={handleCompute}
           disabled={working}
-          className="w-full h-8 text-[11.5px] gap-1.5"
+          className="w-full h-8 text-sm gap-1.5"
           size="sm"
         >
           <Cog className="size-3.5" />
@@ -2665,7 +2665,7 @@ function VectorOpsTab() {
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+              className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
             >
               <div className="flex items-start gap-1.5">
                 <X className="size-3.5 mt-0.5 shrink-0" />
@@ -2682,18 +2682,18 @@ function VectorOpsTab() {
               exit={{ opacity: 0 }}
               className="rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal"
             >
-              <div className="text-[10.5px] text-muted-foreground mb-1">{t('linalgResult')}</div>
+              <div className="text-xs text-muted-foreground mb-1">{t('linalgResult')}</div>
               <div className="overflow-x-auto">
                 <FormulaRenderer latex={result.latex} displayMode />
               </div>
               {result.steps && result.steps.length > 0 && (
                 <details className="mt-2 group">
-                  <summary className="cursor-pointer text-[10.5px] text-muted-foreground hover:text-foreground select-none">
+                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none">
                     {t('linalgSteps')} ({result.steps.length})
                   </summary>
                   <div className="mt-1.5 space-y-1 overflow-x-auto">
                     {result.steps.map((s, i) => (
-                      <div key={i} className="text-[11px] text-foreground/80">
+                      <div key={i} className="text-xs text-foreground/80">
                         <FormulaRenderer latex={s} displayMode />
                       </div>
                     ))}
@@ -2705,21 +2705,21 @@ function VectorOpsTab() {
         </AnimatePresence>
 
         {/* Gram-Schmidt section */}
-        <div className="pt-2 border-t border-border/40">
-          <div className="text-[11.5px] font-semibold text-foreground/80 mb-1.5 flex items-center gap-1.5">
+        <div className="pt-2 border-t border-border/60">
+          <div className="text-sm font-semibold text-foreground/80 mb-1.5 flex items-center gap-1.5">
             <Ruler className="size-3 text-primary" />
             {t('linalgGramSchmidt')}
           </div>
 
           <div>
-            <label className="text-[10.5px] text-muted-foreground">
+            <label className="text-xs text-muted-foreground">
               {t('linalgGramSchmidtHint')}
             </label>
             <textarea
               value={gsText}
               onChange={(e) => setGsText(e.target.value)}
               className={cn(
-                'min-h-[72px] w-full p-2 text-[11.5px] font-mono mt-0.5',
+                'min-h-[72px] w-full p-2 text-sm font-mono mt-0.5',
                 'bg-muted/40 border border-border/60 rounded-md',
                 'focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40',
                 'resize-y',
@@ -2730,7 +2730,7 @@ function VectorOpsTab() {
 
           <Button
             onClick={handleGramSchmidt}
-            className="w-full h-8 text-[11.5px] gap-1.5 mt-1.5"
+            className="w-full h-8 text-sm gap-1.5 mt-1.5"
             size="sm"
           >
             <Ruler className="size-3.5" />
@@ -2744,7 +2744,7 @@ function VectorOpsTab() {
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300"
+                className="mt-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300"
               >
                 <div className="flex items-start gap-1.5">
                   <X className="size-3.5 mt-0.5 shrink-0" />
@@ -2761,7 +2761,7 @@ function VectorOpsTab() {
                 exit={{ opacity: 0 }}
                 className="mt-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5 glow-card-teal space-y-1.5"
               >
-                <div className="text-[10.5px] text-muted-foreground">{t('linalgOrthogonalized')}</div>
+                <div className="text-xs text-muted-foreground">{t('linalgOrthogonalized')}</div>
                 {gsResult.vectors.map((v, i) => (
                   <div key={i} className="overflow-x-auto">
                     <FormulaRenderer
@@ -2772,12 +2772,12 @@ function VectorOpsTab() {
                 ))}
                 {gsResult.steps.length > 0 && (
                   <details className="mt-1.5 group">
-                    <summary className="cursor-pointer text-[10.5px] text-muted-foreground hover:text-foreground select-none">
+                    <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground select-none">
                       {t('linalgGramSchmidtSteps')} ({gsResult.steps.length})
                     </summary>
                     <div className="mt-1.5 space-y-1 overflow-x-auto">
                       {gsResult.steps.map((s, i) => (
-                        <div key={i} className="text-[11px] text-foreground/80">
+                        <div key={i} className="text-xs text-foreground/80">
                           <FormulaRenderer latex={s} displayMode />
                         </div>
                       ))}
@@ -2989,7 +2989,7 @@ function LinearTransformAnimation() {
       <div className="shrink-0 flex items-center gap-2 px-1 py-1 flex-wrap">
         {/* Matrix inputs */}
         <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-muted/40 border border-border/60">
-          <span className="text-[10px] text-muted-foreground font-mono">[[</span>
+          <span className="text-2xs text-muted-foreground font-mono">[[</span>
           {matrix.map((v, i) => (
             <input
               key={i}
@@ -2997,10 +2997,10 @@ function LinearTransformAnimation() {
               step="0.1"
               value={v}
               onChange={(e) => updateCell(i, e.target.value)}
-              className="w-12 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
+              className="w-12 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
             />
           ))}
-          <span className="text-[10px] text-muted-foreground font-mono">]]</span>
+          <span className="text-2xs text-muted-foreground font-mono">]]</span>
         </div>
 
         {/* Play / Reset / Step mode toggle */}
@@ -3011,7 +3011,7 @@ function LinearTransformAnimation() {
               variant="default"
               onClick={handlePlay}
               disabled={playing}
-              className="h-6 px-2 text-[10.5px] gap-1"
+              className="h-6 px-2 text-xs gap-1"
             >
               {playing ? <Pause className="size-3" /> : <Play className="size-3" />}
               {playing ? '播放中' : '播放'}
@@ -3021,7 +3021,7 @@ function LinearTransformAnimation() {
             size="sm"
             variant="outline"
             onClick={handleReset}
-            className="h-6 px-2 text-[10.5px] gap-1"
+            className="h-6 px-2 text-xs gap-1"
           >
             <RotateCcw className="size-3" />
             重置
@@ -3030,7 +3030,7 @@ function LinearTransformAnimation() {
             size="sm"
             variant={stepMode ? 'default' : 'outline'}
             onClick={() => { setStepMode(!stepMode); setPlaying(false); }}
-            className="h-6 px-2 text-[10.5px] gap-1"
+            className="h-6 px-2 text-xs gap-1"
             title="切换分步/连续动画模式"
           >
             {stepMode ? '分步' : '连续'}
@@ -3051,7 +3051,7 @@ function LinearTransformAnimation() {
         )}
 
         {/* Toggles */}
-        <div className="flex items-center gap-1 text-[10px]">
+        <div className="flex items-center gap-1 text-2xs">
           <label className="flex items-center gap-0.5 cursor-pointer">
             <input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} className="accent-primary" />
             网格
@@ -3069,13 +3069,13 @@ function LinearTransformAnimation() {
 
       {/* Presets */}
       <div className="shrink-0 flex items-center gap-1 px-1 flex-wrap">
-        <span className="text-[10px] text-muted-foreground">预设:</span>
+        <span className="text-2xs text-muted-foreground">预设:</span>
         {presets.map((p) => (
           <button
             key={p.hint}
             type="button"
             onClick={() => { setMatrix(p.m); setProgress(0); setPlaying(true); }}
-            className="px-2 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
+            className="px-2 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
             title={p.hint}
           >
             {p.label}
@@ -3085,7 +3085,7 @@ function LinearTransformAnimation() {
 
       {/* SVG canvas + info */}
       <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
-        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/40">
+        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/60">
           <svg
             width={TFORM_SIZE}
             height={TFORM_SIZE}
@@ -3156,7 +3156,7 @@ function LinearTransformAnimation() {
         </div>
 
         {/* Info panel */}
-        <div className="shrink-0 w-36 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/40 text-[10.5px]">
+        <div className="shrink-0 w-36 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/60 text-xs">
           <div className="font-medium text-foreground/80">变换信息</div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">det</span>
@@ -3181,11 +3181,11 @@ function LinearTransformAnimation() {
             <span className="font-mono">{Math.round(effectiveProgress * 100)}%</span>
           </div>
           {Math.abs(det) < 0.01 && (
-            <div className="mt-1 px-1.5 py-1 rounded bg-destructive/10 text-destructive text-[9.5px] leading-tight">
+            <div className="mt-1 px-1.5 py-1 rounded bg-destructive/10 text-destructive text-2xs leading-tight">
               det = 0：变换将平面压缩到一条直线（降维）
             </div>
           )}
-          <div className="mt-1 text-[9px] text-muted-foreground/70 leading-tight">
+          <div className="mt-1 text-2xs text-muted-foreground/70 leading-tight">
             <div className="font-medium text-muted-foreground mb-0.5">提示</div>
             红色箭头 = î（原 e₁ 方向）<br />
             绿色箭头 = ĵ（原 e₂ 方向）<br />
@@ -3205,7 +3205,7 @@ function LinearTransformAnimation() {
             defaultCollapsed={false}
           >
             {({ step }) => (
-              <div className="text-[10px] text-muted-foreground text-center py-1">
+              <div className="text-2xs text-muted-foreground text-center py-1">
                 {step.description}
               </div>
             )}

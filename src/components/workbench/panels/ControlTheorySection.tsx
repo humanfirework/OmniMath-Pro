@@ -146,11 +146,11 @@ function stepMetrics(pts: StepPointLike[]): {
 /** 小型指标卡：标题 + 数值，用于阶跃性能指标展示。 */
 function MetricCard({ label, value, tone = 'default' }: { label: string; value: string; tone?: 'default' | 'ok' | 'warn' }) {
   return (
-    <div className="rounded-md border border-border/40 bg-background/30 px-2 py-1.5">
-      <div className="text-[9.5px] text-muted-foreground">{label}</div>
+    <div className="rounded-md border border-border/60 bg-background/30 px-2 py-1.5">
+      <div className="text-2xs text-muted-foreground">{label}</div>
       <div
         className={cn(
-          'font-mono text-[12px] tabular-nums',
+          'font-mono text-sm tabular-nums',
           tone === 'ok' ? 'text-emerald-400' : tone === 'warn' ? 'text-amber-400' : 'text-primary',
         )}
       >
@@ -256,26 +256,26 @@ export function ControlTheorySection() {
   return (
     <div className="space-y-3">
       {/* 传递函数输入 */}
-      <div className="rounded-md border border-border/40 bg-background/30 p-3 space-y-2">
-        <div className="text-[10.5px] font-medium text-muted-foreground">
+      <div className="rounded-md border border-border/60 bg-background/30 p-3 space-y-2">
+        <div className="text-xs font-medium text-muted-foreground">
           传递函数 G(s) = N(s) / D(s)（s 为变量）
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             分子 N(s)
             <Input
               value={num}
               onChange={(e) => setNum(e.target.value)}
-              className="mt-0.5 h-8 font-mono text-[12px]"
+              className="mt-0.5 h-8 font-mono text-sm"
               placeholder="例：1 或 s+1"
             />
           </label>
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             分母 D(s)
             <Input
               value={den}
               onChange={(e) => setDen(e.target.value)}
-              className="mt-0.5 h-8 font-mono text-[12px]"
+              className="mt-0.5 h-8 font-mono text-sm"
               placeholder="例：s^2+3s+2"
             />
           </label>
@@ -283,7 +283,7 @@ export function ControlTheorySection() {
 
         {/* 示例库：一键载入 num + den（下拉整理，不摊开） */}
         <div className="pt-0.5">
-          <div className="text-[10px] text-muted-foreground mb-1">示例库</div>
+          <div className="text-2xs text-muted-foreground mb-1">示例库</div>
           <div className="flex flex-wrap items-center gap-1.5">
             <select
               value="-1"
@@ -294,7 +294,7 @@ export function ControlTheorySection() {
                   setDen(PRESETS[idx].den);
                 }
               }}
-              className="h-7 flex-1 min-w-[140px] rounded-md border border-border/60 bg-background px-2 text-[11.5px] outline-none"
+              className="h-7 flex-1 min-w-[140px] rounded-md border border-border/60 bg-background px-2 text-sm outline-none"
             >
               <option value="-1">选择系统示例…</option>
               {PRESETS.map((ex, i) => (
@@ -307,7 +307,7 @@ export function ControlTheorySection() {
               <button
                 type="button"
                 onClick={() => { setNum(''); setDen(''); }}
-                className="h-7 px-2 rounded text-[10px] border border-border/50 text-muted-foreground hover:bg-accent/60"
+                className="h-7 px-2 rounded text-2xs border border-border/60 text-muted-foreground hover:bg-accent/60"
               >
                 清除
               </button>
@@ -319,8 +319,8 @@ export function ControlTheorySection() {
       {/* 公式预览 + 系统信息 */}
       {d && (
         <div className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="rounded-md border border-border/40 bg-background/30 p-2.5">
-            <div className="text-[10px] text-muted-foreground mb-1">传递函数</div>
+          <div className="rounded-md border border-border/60 bg-background/30 p-2.5">
+            <div className="text-2xs text-muted-foreground mb-1">传递函数</div>
             <div className="overflow-x-auto">
               <FormulaRenderer
                 latex={`G(s)=\\frac{${polyToLatex(d.num)}}{${polyToLatex(d.den)}}`}
@@ -328,8 +328,8 @@ export function ControlTheorySection() {
               />
             </div>
           </div>
-          <div className="rounded-md border border-border/40 bg-background/30 p-2.5">
-            <div className="text-[10px] text-muted-foreground mb-1.5">系统信息</div>
+          <div className="rounded-md border border-border/60 bg-background/30 p-2.5">
+            <div className="text-2xs text-muted-foreground mb-1.5">系统信息</div>
             <div className="grid grid-cols-2 gap-1.5">
               {[
                 { label: '阶数', value: String(sysInfo?.order ?? '—') },
@@ -341,11 +341,11 @@ export function ControlTheorySection() {
                 ...(margins && margins.pm !== null ? [{ label: '相位裕度 PM', value: `${margins.pm.toFixed(1)}°`, tone: margins.pm > 0 ? ('ok' as const) : ('warn' as const) }] : []),
                 ...(margins && margins.gm !== null ? [{ label: '增益裕度 GM', value: `${margins.gm.toFixed(1)} dB`, tone: margins.gm > 0 ? ('ok' as const) : ('warn' as const) }] : []),
               ].map((f) => (
-                <div key={f.label} className="rounded border border-border/40 bg-muted/20 px-1.5 py-1">
-                  <div className="text-[9px] text-muted-foreground leading-none">{f.label}</div>
+                <div key={f.label} className="rounded border border-border/60 bg-muted/20 px-1.5 py-1">
+                  <div className="text-2xs text-muted-foreground leading-none">{f.label}</div>
                   <div
                     className={cn(
-                      'mt-0.5 font-mono text-[11.5px] tabular-nums leading-none',
+                      'mt-0.5 font-mono text-sm tabular-nums leading-none',
                       f.tone === 'ok' ? 'text-emerald-400' : f.tone === 'warn' ? 'text-rose-400' : 'text-foreground',
                     )}
                   >
@@ -360,7 +360,7 @@ export function ControlTheorySection() {
 
       {/* 极点 / 零点信息 */}
       {d && (
-        <div className="rounded-md border border-border/40 bg-background/30 p-2 text-[11px]">
+        <div className="rounded-md border border-border/60 bg-background/30 p-2 text-xs">
           <div>
             <span className="text-muted-foreground">
               极点（{stableCount}/{d.poles.length} 个稳定）：
@@ -398,10 +398,10 @@ export function ControlTheorySection() {
             key={tb.id}
             onClick={() => setTab(tb.id)}
             className={cn(
-              'h-7 px-3 rounded-md text-[11.5px] border transition-colors',
+              'h-7 px-3 rounded-md text-sm border transition-colors',
               tab === tb.id
                 ? 'border-primary/50 bg-primary/10 text-primary'
-                : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                : 'border-border/60 text-muted-foreground hover:bg-accent/60',
             )}
           >
             {tb.label}
@@ -414,9 +414,9 @@ export function ControlTheorySection() {
         {tab === 'bode' && (
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10.5px] text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                 <span>幅值（dB）</span>
-                <span className="text-[9.5px] opacity-70">频率 f（Hz，对数刻度）</span>
+                <span className="text-2xs opacity-70">频率 f（Hz，对数刻度）</span>
               </div>
               <StatsChart
                 compute={() => bodeData}
@@ -429,9 +429,9 @@ export function ControlTheorySection() {
               />
             </div>
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10.5px] text-muted-foreground">
+              <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                 <span>相位（度）</span>
-                <span className="text-[9.5px] opacity-70">频率 f（Hz，对数刻度）</span>
+                <span className="text-2xs opacity-70">频率 f（Hz，对数刻度）</span>
               </div>
               <StatsChart
                 compute={() => bodeData}
@@ -447,15 +447,15 @@ export function ControlTheorySection() {
         {tab === 'step' && (
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-[10.5px] text-muted-foreground">单位阶跃响应</span>
+              <span className="text-xs text-muted-foreground">单位阶跃响应</span>
               <button
                 type="button"
                 onClick={() => setShowClosedLoop((v) => !v)}
                 className={cn(
-                  'h-5 px-1.5 rounded text-[10px] border transition-colors',
+                  'h-5 px-1.5 rounded text-2xs border transition-colors',
                   showClosedLoop
                     ? 'border-pink-500/50 bg-pink-500/10 text-pink-500'
-                    : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                    : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                 )}
                 title="叠加闭环 T(s)=G/(1+G) 响应对比"
               >
@@ -496,9 +496,9 @@ export function ControlTheorySection() {
 
         {tab === 'rlocus' && (
           <div>
-            <div className="mb-1 flex items-center justify-between text-[10.5px] text-muted-foreground">
+            <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
               <span>根轨迹（K∈[0.01,100]）</span>
-              <span className="text-[9.5px] opacity-70">Re — 实部 / Im — 虚部</span>
+              <span className="text-2xs opacity-70">Re — 实部 / Im — 虚部</span>
             </div>
             <StatsChart
               compute={() => rlocusData}
@@ -516,9 +516,9 @@ export function ControlTheorySection() {
 
         {tab === 'nyquist' && (
           <div>
-            <div className="mb-1 flex items-center justify-between text-[10.5px] text-muted-foreground">
+            <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
               <span>奈奎斯特曲线（ω 从 0→∞）</span>
-              <span className="text-[9.5px] opacity-70">-1 点为稳定性判据参考</span>
+              <span className="text-2xs opacity-70">-1 点为稳定性判据参考</span>
             </div>
             <StatsChart
               compute={() => nyquistData}
@@ -535,16 +535,16 @@ export function ControlTheorySection() {
         {tab === 'pid' && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-muted-foreground">整定方法</span>
+              <span className="text-xs text-muted-foreground">整定方法</span>
               {(['p', 'pi', 'pid'] as const).map((m) => (
                 <button
                   key={m}
                   onClick={() => setPidMethod(m)}
                   className={cn(
-                    'h-6 px-2.5 rounded text-[10.5px] border transition-colors',
+                    'h-6 px-2.5 rounded text-xs border transition-colors',
                     pidMethod === m
                       ? 'border-primary/50 bg-primary/10 text-primary'
-                      : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                      : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                   )}
                 >
                   {m.toUpperCase()}
@@ -552,7 +552,7 @@ export function ControlTheorySection() {
               ))}
             </div>
             {('error' in pidResult) ? (
-              <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+              <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
                 {pidResult.error}
               </div>
             ) : (
@@ -563,14 +563,14 @@ export function ControlTheorySection() {
                     ['Ki', pidResult.gains.Ki],
                     ['Kd', pidResult.gains.Kd],
                   ].map(([lbl, v]) => (
-                    <div key={lbl} className="rounded-md border border-border/40 bg-muted/30 px-2 py-1.5 text-center">
-                      <div className="text-[9.5px] text-muted-foreground">{lbl}</div>
-                      <div className="font-mono text-[12px] text-primary tabular-nums">{Number(v).toPrecision(4)}</div>
+                    <div key={lbl} className="rounded-md border border-border/60 bg-muted/30 px-2 py-1.5 text-center">
+                      <div className="text-2xs text-muted-foreground">{lbl}</div>
+                      <div className="font-mono text-sm text-primary tabular-nums">{Number(v).toPrecision(4)}</div>
                     </div>
                   ))}
                 </div>
                 <div>
-                  <div className="mb-1 text-[10.5px] text-muted-foreground">闭环阶跃响应（{pidMethod.toUpperCase()} 整定后）</div>
+                  <div className="mb-1 text-xs text-muted-foreground">闭环阶跃响应（{pidMethod.toUpperCase()} 整定后）</div>
                   <StatsChart
                     compute={() => pidResult.step}
                     draw={renderStep}

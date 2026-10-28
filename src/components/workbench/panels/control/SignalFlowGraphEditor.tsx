@@ -458,24 +458,24 @@ export function SignalFlowGraphEditor() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-border/40 bg-background/30 p-3">
+      <div className="rounded-md border border-border/60 bg-background/30 p-3">
         <div className="flex flex-wrap items-center gap-1.5 mb-2">
-          <span className="text-[11px] font-medium text-muted-foreground mr-1">信号流图建模</span>
-          <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => addNode(W / 2 - 20, H / 2)}>
+          <span className="text-xs font-medium text-muted-foreground mr-1">信号流图建模</span>
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => addNode(W / 2 - 20, H / 2)}>
             + 节点
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 text-[11px] text-rose-500" onClick={removeSelected} disabled={selectedNode === null && selectedEdge === null}>
+          <Button variant="ghost" size="sm" className="h-7 text-xs text-rose-500" onClick={removeSelected} disabled={selectedNode === null && selectedEdge === null}>
             删除所选
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 text-[11px]" onClick={clearAll}>
+          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={clearAll}>
             清空
           </Button>
-          <span className="mx-1 text-[10px] text-muted-foreground">双击空白加节点 · 拖拽移动 · 先点节点再点另一节点连线</span>
+          <span className="mx-1 text-2xs text-muted-foreground">双击空白加节点 · 拖拽移动 · 先点节点再点另一节点连线</span>
           {pendingFrom !== null && (
             <button
               type="button"
               onClick={() => setPendingFrom(null)}
-              className="h-7 px-3 rounded-md text-[11px] font-medium border border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300 animate-pulse pointer-events-auto"
+              className="h-7 px-3 rounded-md text-xs font-medium border border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300 animate-pulse pointer-events-auto"
             >
               🔗 连线中：从「{pendingFrom === sourceId ? 'R' : pendingFrom === sinkId ? 'Y' : 'x' + pendingFrom}」出发 → 点击目标节点完成（点此取消）
             </button>
@@ -485,7 +485,7 @@ export function SignalFlowGraphEditor() {
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-96 w-full rounded-md border border-border/50 bg-grid bg-background/40 touch-none select-none"
+          className="h-96 w-full rounded-md border border-border/60 bg-grid bg-background/40 touch-none select-none"
           onDoubleClick={handleSvgDoubleClick}
           onPointerMove={handleSvgPointerMove}
           onPointerUp={handlePointerUp}
@@ -610,12 +610,12 @@ export function SignalFlowGraphEditor() {
 
         {/* 输入输出 / 编辑区 */}
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             输入节点（source）
             <select
               value={sourceId}
               onChange={(e) => setSourceId(Number(e.target.value))}
-              className="mt-0.5 h-8 w-full rounded-md border border-border/60 bg-background px-2 text-[12px]"
+              className="mt-0.5 h-8 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
             >
               <option value={-1}>— 未指定 —</option>
               {nodes.map((n) => (
@@ -623,12 +623,12 @@ export function SignalFlowGraphEditor() {
               ))}
             </select>
           </label>
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             输出节点（sink）
             <select
               value={sinkId}
               onChange={(e) => setSinkId(Number(e.target.value))}
-              className="mt-0.5 h-8 w-full rounded-md border border-border/60 bg-background px-2 text-[12px]"
+              className="mt-0.5 h-8 w-full rounded-md border border-border/60 bg-background px-2 text-sm"
             >
               <option value={-1}>— 未指定 —</option>
               {nodes.map((n) => (
@@ -636,20 +636,20 @@ export function SignalFlowGraphEditor() {
               ))}
             </select>
           </label>
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             选中边增益（如 1、s、-2、1/(s+1)）
             <Input
               value={selEdge?.gain ?? ''}
               disabled={!selEdge}
               onChange={(e) => selEdge && updateEdgeGain(selEdge.id, e.target.value)}
-              className="mt-0.5 h-8 font-mono text-[12px]"
+              className="mt-0.5 h-8 font-mono text-sm"
               placeholder={selEdge ? '输入增益' : '先点击一条边'}
             />
           </label>
         </div>
 
         {/* 图例：边/节点颜色说明 */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <span className="inline-block w-5 h-0.5" style={{ background: '#94a3b8' }} /> 正向边
           </span>
@@ -670,7 +670,7 @@ export function SignalFlowGraphEditor() {
 
         {/* 示例 */}
         <div className="mt-2 flex flex-wrap items-center gap-1">
-          <span className="text-[10px] text-muted-foreground mr-1">示例：</span>
+          <span className="text-2xs text-muted-foreground mr-1">示例：</span>
           {EXAMPLES.map((ex) => (
             <button
               key={ex.label}
@@ -683,13 +683,13 @@ export function SignalFlowGraphEditor() {
                 setSelectedEdge(null);
                 setPendingFrom(null);
               }}
-              className="h-6 px-2 rounded text-[10px] border border-border/50 text-muted-foreground hover:bg-accent/60"
+              className="h-6 px-2 rounded text-2xs border border-border/60 text-muted-foreground hover:bg-accent/60"
             >
               {ex.label}
             </button>
           ))}
           <button
-            className="h-6 px-2 rounded text-[10px] border border-border/50 text-muted-foreground hover:bg-accent/60"
+            className="h-6 px-2 rounded text-2xs border border-border/60 text-muted-foreground hover:bg-accent/60"
             onClick={() => setPendingFrom(null)}
           >
             取消连线
@@ -697,32 +697,32 @@ export function SignalFlowGraphEditor() {
         </div>
 
         {/* 传递函数 → 信号流图 */}
-        <div className="mt-2 rounded-md border border-border/40 bg-background/40 p-2.5">
-          <div className="text-[10px] font-medium text-muted-foreground mb-1.5">
+        <div className="mt-2 rounded-md border border-border/60 bg-background/40 p-2.5">
+          <div className="text-2xs font-medium text-muted-foreground mb-1.5">
             传递函数 → 信号流图（直接 II 型可控标准型）
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
-            <label className="text-[10px] text-muted-foreground block">
+            <label className="text-2xs text-muted-foreground block">
               分子 N(s)
-              <Input value={tfNum} onChange={(e) => setTfNum(e.target.value)} className="mt-0.5 h-8 font-mono text-[12px]" placeholder="例：1" />
+              <Input value={tfNum} onChange={(e) => setTfNum(e.target.value)} className="mt-0.5 h-8 font-mono text-sm" placeholder="例：1" />
             </label>
-            <label className="text-[10px] text-muted-foreground block">
+            <label className="text-2xs text-muted-foreground block">
               分母 D(s)
-              <Input value={tfDen} onChange={(e) => setTfDen(e.target.value)} className="mt-0.5 h-8 font-mono text-[12px]" placeholder="例：s^2+3s+2" />
+              <Input value={tfDen} onChange={(e) => setTfDen(e.target.value)} className="mt-0.5 h-8 font-mono text-sm" placeholder="例：s^2+3s+2" />
             </label>
-            <Button variant="outline" size="sm" className="h-8 self-end text-[11px]" onClick={buildFromTF}>
+            <Button variant="outline" size="sm" className="h-8 self-end text-xs" onClick={buildFromTF}>
               生成信号流图
             </Button>
           </div>
           <div className="flex flex-wrap gap-1 mt-1.5">
-            <span className="text-[10px] text-muted-foreground mr-1">预设：</span>
+            <span className="text-2xs text-muted-foreground mr-1">预设：</span>
             {(['1/s+1', '1/s^2+3s+2', 's+2/s^2+2s+1', '5/s^3+3s^2+2s'] as const).map((preset) => {
               const [numP, denP] = preset.split('/');
               return (
                 <button
                   key={preset}
                   onClick={() => { setTfNum(numP); setTfDen(denP); }}
-                  className="h-6 px-2 rounded text-[10px] border border-border/50 text-muted-foreground hover:bg-accent/60"
+                  className="h-6 px-2 rounded text-2xs border border-border/60 text-muted-foreground hover:bg-accent/60"
                 >
                   {preset}
                 </button>
@@ -730,7 +730,7 @@ export function SignalFlowGraphEditor() {
             })}
           </div>
           {tfError && (
-            <div className="mt-1.5 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-600 dark:text-rose-300">
+            <div className="mt-1.5 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-xs text-rose-600 dark:text-rose-300">
               {tfError}
             </div>
           )}
@@ -739,12 +739,12 @@ export function SignalFlowGraphEditor() {
 
       {/* 结果 */}
       {result === null && (
-        <div className="rounded-md border border-border/40 bg-background/30 p-3 text-[11.5px] text-muted-foreground">
+        <div className="rounded-md border border-border/60 bg-background/30 p-3 text-sm text-muted-foreground">
           添加节点、连线并指定输入/输出后，自动计算梅逊增益与传递函数。
         </div>
       )}
       {isError && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
           {'error' in result ? result.error : '计算失败'}
         </div>
       )}
@@ -752,24 +752,24 @@ export function SignalFlowGraphEditor() {
         <div className="space-y-3">
           {/* 传递函数 + 稳定判据 */}
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            <div className="rounded-md border border-border/40 bg-background/30 p-2.5">
-              <div className="text-[10px] text-muted-foreground mb-1">总传递函数 T(s) = ΣPₖΔₖ / Δ</div>
+            <div className="rounded-md border border-border/60 bg-background/30 p-2.5">
+              <div className="text-2xs text-muted-foreground mb-1">总传递函数 T(s) = ΣPₖΔₖ / Δ</div>
               <FormulaRenderer
                 latex={`T(s) = ${polyToLatexFrac(result.num, result.den)}`}
                 displayMode
                 fitToContainer
                 className="text-sm"
               />
-              <div className="mt-1 text-[10px] text-muted-foreground">
+              <div className="mt-1 text-2xs text-muted-foreground">
                 特征式 Δ = {polyToLatex(result.deltaNum)} / {polyToLatex(result.deltaDen)}
               </div>
             </div>
-            <div className="rounded-md border border-border/40 bg-background/30 p-2.5">
-              <div className="text-[10px] text-muted-foreground mb-1">极点与稳定性</div>
-              <div className={cn('text-[11.5px] font-mono', result.stable ? 'text-emerald-400' : 'text-rose-400')}>
+            <div className="rounded-md border border-border/60 bg-background/30 p-2.5">
+              <div className="text-2xs text-muted-foreground mb-1">极点与稳定性</div>
+              <div className={cn('text-sm font-mono', result.stable ? 'text-emerald-400' : 'text-rose-400')}>
                 {result.stable ? '稳定（全部极点 Re < 0）' : '不稳定（存在右半平面极点）'}
               </div>
-              <div className="mt-1 flex flex-wrap gap-x-2 font-mono text-[11px] text-foreground">
+              <div className="mt-1 flex flex-wrap gap-x-2 font-mono text-xs text-foreground">
                 {result.poles.map((p, i) => (
                   <span key={i} className={p.re < 0 ? 'text-emerald-400' : 'text-rose-400'}>
                     {fmtComplex(p.re, p.im)}
@@ -781,31 +781,31 @@ export function SignalFlowGraphEditor() {
 
           {/* 前向通路 / 回路 */}
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            <div className="rounded-md border border-border/40 bg-background/30 p-2.5 text-[11px]">
+            <div className="rounded-md border border-border/60 bg-background/30 p-2.5 text-xs">
               <div className="text-muted-foreground mb-1">前向通路（{result.forwardPaths.length}）</div>
               <div className="space-y-1">
                 {result.forwardPaths.map((p, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] text-muted-foreground">P{i + 1}:</span>
+                    <span className="font-mono text-2xs text-muted-foreground">P{i + 1}:</span>
                     <span className="font-mono text-primary">{p.nodes.join('→')}</span>
                     <FormulaRenderer
                       latex={`= ${polyToLatexFrac(p.num, p.den)}`}
-                      className="text-[11px] leading-none"
+                      className="text-xs leading-none"
                     />
                   </div>
                 ))}
               </div>
             </div>
-            <div className="rounded-md border border-border/40 bg-background/30 p-2.5 text-[11px]">
+            <div className="rounded-md border border-border/60 bg-background/30 p-2.5 text-xs">
               <div className="text-muted-foreground mb-1">回路（{result.loops.length}）{result.nonTouchingPairs.length > 0 ? ` · 不相交对 ${result.nonTouchingPairs.length}` : ''}{result.nonTouchingTriples.length > 0 ? ` · 三元组 ${result.nonTouchingTriples.length}` : ''}</div>
               <div className="space-y-1">
                 {result.loops.map((l, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] text-muted-foreground">L{i + 1}:</span>
+                    <span className="font-mono text-2xs text-muted-foreground">L{i + 1}:</span>
                     <span className="font-mono text-primary">{l.nodes.join('→') + '→' + l.nodes[0]}</span>
                     <FormulaRenderer
                       latex={`= ${polyToLatexFrac(l.num, l.den)}`}
-                      className="text-[11px] leading-none"
+                      className="text-xs leading-none"
                     />
                   </div>
                 ))}
@@ -817,7 +817,7 @@ export function SignalFlowGraphEditor() {
           {/* 闭环阶跃响应 */}
           {stepData.length > 0 && (
             <div>
-              <div className="mb-1 text-[10.5px] text-muted-foreground">闭环单位阶跃响应</div>
+              <div className="mb-1 text-xs text-muted-foreground">闭环单位阶跃响应</div>
               <StatsChart
                 compute={() => stepData}
                 draw={renderStep}

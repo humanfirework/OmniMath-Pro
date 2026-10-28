@@ -448,8 +448,8 @@ export function Plot3DPanel() {
               (via inputToLatex) so they can confirm the parsing before
               adding the surface. The container is horizontally scrollable
               for long expressions and shows a placeholder when empty. */}
-          <div className="flex min-h-6 items-center gap-1.5 overflow-x-auto rounded-md border border-border/40 bg-background/40 px-2 py-0.5">
-            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+          <div className="flex min-h-6 items-center gap-1.5 overflow-x-auto rounded-md border border-border/60 bg-background/40 px-2 py-0.5">
+            <span className="shrink-0 font-mono text-2xs text-muted-foreground">
               {t('plot3dPreview')}
             </span>
             {exprLatex ? (
@@ -459,7 +459,7 @@ export function Plot3DPanel() {
                 className="min-w-0 flex-1"
               />
             ) : (
-              <span className="shrink-0 text-[11px] italic text-muted-foreground/60">
+              <span className="shrink-0 text-xs italic text-muted-foreground/60">
                 {t('plot3dPreviewHint')}
               </span>
             )}
@@ -467,7 +467,7 @@ export function Plot3DPanel() {
 
           {/* ---------- Collapsible controls panel ---------- */}
           {showControls && (
-            <div className="glass mt-0.5 grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border/50 p-2 text-xs sm:grid-cols-3 lg:grid-cols-4">
+            <div className="glass mt-0.5 grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border/60 p-2 text-xs sm:grid-cols-3 lg:grid-cols-4">
               {/* Wireframe toggle */}
               <ToggleRow
                 label={t('plot3dWireframe')}
@@ -493,10 +493,10 @@ export function Plot3DPanel() {
               {/* Resolution slider */}
               <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[11px] text-muted-foreground">
+                  <Label className="text-xs text-muted-foreground">
                     {t('plot3dResolution')}
                   </Label>
-                  <span className="font-mono text-[11px] tabular-nums text-foreground/80">
+                  <span className="font-mono text-xs tabular-nums text-foreground/80">
                     {resolution}
                   </span>
                 </div>
@@ -513,7 +513,7 @@ export function Plot3DPanel() {
 
               {/* X range */}
               <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
-                <Label className="text-[11px] text-muted-foreground">x</Label>
+                <Label className="text-xs text-muted-foreground">x</Label>
                 <CompactNumberInput
                   value={xRange[0]}
                   onChange={setXMin}
@@ -529,7 +529,7 @@ export function Plot3DPanel() {
 
               {/* Y range */}
               <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
-                <Label className="text-[11px] text-muted-foreground">y</Label>
+                <Label className="text-xs text-muted-foreground">y</Label>
                 <CompactNumberInput
                   value={yRange[0]}
                   onChange={setYMin}
@@ -545,7 +545,7 @@ export function Plot3DPanel() {
 
               {/* Color mode */}
               <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-                <Label className="text-[11px] text-muted-foreground">
+                <Label className="text-xs text-muted-foreground">
                   {t('plot3dColorScheme')}
                 </Label>
                 <ToggleGroup
@@ -559,14 +559,14 @@ export function Plot3DPanel() {
                 >
                   <ToggleGroupItem
                     value="height"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xs"
                     aria-label={t('plot3dSchemeHeightAria')}
                   >
                     {t('plot3dSchemeHeight')}
                   </ToggleGroupItem>
                   <ToggleGroupItem
                     value="solid"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xs"
                     aria-label={t('plot3dSchemeMonoAria')}
                   >
                     {t('plot3dSchemeMono')}
@@ -576,7 +576,7 @@ export function Plot3DPanel() {
 
               {/* Up-axis mode */}
               <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-                <Label className="text-[11px] text-muted-foreground">
+                <Label className="text-xs text-muted-foreground">
                   {t('plot3dUpAxis')}
                 </Label>
                 <ToggleGroup
@@ -590,14 +590,14 @@ export function Plot3DPanel() {
                 >
                   <ToggleGroupItem
                     value="y"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xs"
                     aria-label={t('plot3dYUpAria')}
                   >
                     {t('plot3dYUp')}
                   </ToggleGroupItem>
                   <ToggleGroupItem
                     value="z"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-xs"
                     aria-label={t('plot3dZUpAria')}
                   >
                     {t('plot3dZUp')}
@@ -615,7 +615,7 @@ export function Plot3DPanel() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-1 rounded-md border border-border/60 bg-background/40 px-2 py-0.5 text-[10px] text-foreground/80 transition-theme hover:border-primary/60 hover:text-primary"
+                  className="flex items-center gap-1 rounded-md border border-border/60 bg-background/40 px-2 py-0.5 text-2xs text-foreground/80 transition-theme hover:border-primary/60 hover:text-primary"
                   aria-label={t('plot3dOpenExamplesAria')}
                 >
                   <Sparkles className="h-3 w-3" />
@@ -626,18 +626,18 @@ export function Plot3DPanel() {
                 {EXAMPLE_GROUPS.map((group, gi) => (
                   <div key={group.titleKey}>
                     {gi > 0 && <DropdownMenuSeparator />}
-                    <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <DropdownMenuLabel className="text-2xs uppercase tracking-wide text-muted-foreground">
                       {t(group.titleKey)}
                     </DropdownMenuLabel>
                     {group.items.map((ex) => (
                       <DropdownMenuItem
                         key={ex.expr}
                         onClick={() => handleAddExample(ex.expr)}
-                        className="cursor-pointer font-mono text-[11px]"
+                        className="cursor-pointer font-mono text-xs"
                       >
                         <div className="flex flex-col gap-0.5">
                           <span>{ex.label}</span>
-                          <span className="text-[9px] text-muted-foreground">{t(ex.hintKey)}</span>
+                          <span className="text-2xs text-muted-foreground">{t(ex.hintKey)}</span>
                         </div>
                       </DropdownMenuItem>
                     ))}
@@ -775,8 +775,8 @@ export function Plot3DPanel() {
             const [lo, hi] = s.zRange;
             if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi - lo < 1e-12) return null;
             return (
-              <div className="pointer-events-none absolute bottom-8 left-2 z-10 flex items-center gap-2 rounded-md border border-border/40 bg-background/75 px-2 py-1 backdrop-blur-sm">
-                <span className="font-mono text-[10px] tabular-nums text-foreground/70">
+              <div className="pointer-events-none absolute bottom-8 left-2 z-10 flex items-center gap-2 rounded-md border border-border/60 bg-background/75 px-2 py-1 backdrop-blur-sm">
+                <span className="font-mono text-2xs tabular-nums text-foreground/70">
                   {lo.toFixed(2)}
                 </span>
                 <span
@@ -784,10 +784,10 @@ export function Plot3DPanel() {
                   style={{ background: heightColorGradient() }}
                   aria-hidden
                 />
-                <span className="font-mono text-[10px] tabular-nums text-foreground/70">
+                <span className="font-mono text-2xs tabular-nums text-foreground/70">
                   {hi.toFixed(2)}
                 </span>
-                <span className="ml-0.5 text-[10px] text-muted-foreground">z</span>
+                <span className="ml-0.5 text-2xs text-muted-foreground">z</span>
               </div>
             );
           })()}
@@ -796,7 +796,7 @@ export function Plot3DPanel() {
               参考的数学软件把视角当成一等公民 —— 一张 3D 图从哪个方向看，
               决定了它能不能讲清楚。 */}
           {surfaces.length > 0 && !expandOpen && (
-            <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border/50 bg-background/85 p-0.5 backdrop-blur-sm">
+            <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border/60 bg-background/85 p-0.5 backdrop-blur-sm">
               {([
                 ['iso', 'plot3dViewIso'],
                 ['top', 'plot3dViewTop'],
@@ -812,7 +812,7 @@ export function Plot3DPanel() {
                     setResetSignal((v) => v + 1);
                   }}
                   className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px] transition-colors',
+                    'rounded px-1.5 py-0.5 text-2xs transition-colors',
                     cameraPreset === preset
                       ? 'bg-primary/15 text-primary'
                       : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
@@ -826,7 +826,7 @@ export function Plot3DPanel() {
                 type="button"
                 onClick={() => setShowMeshLines((v) => !v)}
                 className={cn(
-                  'rounded px-1.5 py-0.5 text-[10px] transition-colors',
+                  'rounded px-1.5 py-0.5 text-2xs transition-colors',
                   showMeshLines
                     ? 'bg-primary/15 text-primary'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
@@ -840,7 +840,7 @@ export function Plot3DPanel() {
 
           {/* Hint overlay (bottom-left) when surfaces exist */}
           {surfaces.length > 0 && (
-            <div className="pointer-events-none absolute bottom-2 left-2 z-10 select-none rounded-md border border-border/40 bg-background/70 px-2 py-1 text-[10px] text-foreground/70 backdrop-blur-sm">
+            <div className="pointer-events-none absolute bottom-2 left-2 z-10 select-none rounded-md border border-border/60 bg-background/70 px-2 py-1 text-2xs text-foreground/70 backdrop-blur-sm">
               <span className="flex items-center gap-1">
                 <Settings2 className="h-2.5 w-2.5" />
                 {t('plot3dControlsHint')}
@@ -948,7 +948,7 @@ function ToggleRow({
       />
       <Label
         htmlFor={`toggle-${label}`}
-        className="cursor-pointer text-[11px] text-muted-foreground"
+        className="cursor-pointer text-xs text-muted-foreground"
       >
         {label}
       </Label>
@@ -975,7 +975,7 @@ function CompactNumberInput({
         const v = parseFloat(e.target.value);
         if (Number.isFinite(v)) onChange(v);
       }}
-      className="h-6 w-14 rounded border-border/60 bg-background/40 px-1.5 font-mono text-[11px] tabular-nums"
+      className="h-6 w-14 rounded border-border/60 bg-background/40 px-1.5 font-mono text-xs tabular-nums"
     />
   );
 }
@@ -1009,16 +1009,16 @@ function SurfaceErrorState({ errors }: { errors: SurfaceError[] }) {
             key={e.plotId}
             className="rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-left"
           >
-            <div className="truncate font-mono text-[11px] text-rose-600 dark:text-rose-400">
+            <div className="truncate font-mono text-xs text-rose-600 dark:text-rose-400">
               {e.expression}
             </div>
-            <div className="mt-0.5 break-words text-[11px] text-foreground/70">
+            <div className="mt-0.5 break-words text-xs text-foreground/70">
               {e.message}
             </div>
           </div>
         ))}
       </div>
-      <p className="max-w-xs text-[11px] text-muted-foreground">
+      <p className="max-w-xs text-xs text-muted-foreground">
         {t('plot3dSampleFailedHint')}
       </p>
     </div>
@@ -1034,16 +1034,16 @@ function SurfaceErrorOverlay({ errors }: { errors: SurfaceError[] }) {
   const t = useT();
   return (
     <div className="absolute left-2 top-2 z-20 flex max-w-xs flex-col gap-1 rounded-md border border-rose-500/50 bg-background/90 p-1.5 text-left shadow-lg backdrop-blur-sm">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-rose-500">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-rose-500">
         <AlertTriangle className="h-3 w-3" />
         <span>{tf('plot3dSurfacesFailed', { n: errors.length })}</span>
       </div>
       {errors.map((e) => (
         <div key={e.plotId} className="min-w-0">
-          <div className="truncate font-mono text-[10px] text-rose-600 dark:text-rose-400">
+          <div className="truncate font-mono text-2xs text-rose-600 dark:text-rose-400">
             {e.expression}
           </div>
-          <div className="break-words text-[10px] text-foreground/70">
+          <div className="break-words text-2xs text-foreground/70">
             {e.message}
           </div>
         </div>
@@ -1090,10 +1090,10 @@ function EmptyState3D() {
         </p>
         <p className="max-w-xs text-xs text-muted-foreground">
           {t('plot3dWorkspaceHintPre')}{' '}
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[10px]">z = f(x, y)</code>{' '}
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-2xs">z = f(x, y)</code>{' '}
           {t('plot3dWorkspaceHintPost')}
         </p>
-        <p className="mt-1 max-w-xs text-[11px] text-muted-foreground/80">
+        <p className="mt-1 max-w-xs text-xs text-muted-foreground/80">
           {t('plot3dWorkspaceSupported')}
         </p>
       </div>

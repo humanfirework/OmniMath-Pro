@@ -20,6 +20,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { SidePanelTab } from '@/lib/store/workbench';
@@ -63,9 +64,11 @@ const PANEL_ICON: Record<SidePanelTab, typeof Clock> = {
 
 /** 懒加载面板切换时的轻量占位，避免白屏闪烁。 */
 function PanelLoading() {
+  // 结构可预期的区域用骨架屏，而不是转圈 —— 转圈不告诉用户「马上会出现什么」。
   return (
-    <div className="flex h-full w-full items-center justify-center">
-      <div className="size-4 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+    <div className="h-full w-full space-y-2 p-3">
+      <Skeleton className="h-4 w-24" />
+      <SkeletonLines lines={5} />
     </div>
   );
 }
@@ -126,7 +129,7 @@ export function SidePanel() {
             const Icon = PANEL_ICON[activeSidePanel];
             return <Icon className="size-3.5 text-primary shrink-0" />;
           })()}
-          <span className="text-[11.5px] font-semibold tracking-tight text-foreground/85">
+          <span className="text-sm font-semibold tracking-tight text-foreground/85">
             {t(PANEL_TITLE_KEY[activeSidePanel])}
           </span>
         </div>

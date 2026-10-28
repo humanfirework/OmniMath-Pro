@@ -353,7 +353,7 @@ export function ParameterSliders({
   if (params.length === 0) {
     const hasVisiblePlot = plots.some((p) => p.visible && p.plotType !== 'surface3d');
     return (
-      <div className="border-t border-border/60 bg-background/40 px-3 py-2 text-[11px] text-muted-foreground">
+      <div className="border-t border-border/60 bg-background/40 px-3 py-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5 font-medium">
           <SlidersHorizontal className="size-3" />
           <span>参数滑块</span>
@@ -374,13 +374,13 @@ export function ParameterSliders({
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="flex h-7 flex-1 items-center gap-1.5 px-1.5 text-[11px] font-medium text-muted-foreground hover:bg-accent/40 hover:text-foreground transition-colors rounded"
+            className="flex h-7 flex-1 items-center gap-1.5 px-1.5 text-xs font-medium text-muted-foreground hover:bg-accent/40 hover:text-foreground transition-colors rounded"
             aria-label={slidersCollapsed ? '展开参数滑块' : '折叠参数滑块'}
           >
             {!slidersCollapsed ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
             <SlidersHorizontal className="size-3" />
             <span>参数滑块</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px]">
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs">
               {params.length}
             </span>
           </button>
@@ -389,7 +389,7 @@ export function ParameterSliders({
           size="sm"
           variant="ghost"
           onClick={handleResetAll}
-          className="h-7 px-2 text-[11px]"
+          className="h-7 px-2 text-xs"
         >
           ↺ 重置全部
         </Button>
@@ -443,7 +443,7 @@ function ParamRow({
       title={isPlaying ? '动画播放中，点击 ⏸ 暂停' : undefined}
     >
       {/* 参数名：等宽斜体，对齐数学排版习惯 */}
-      <code className="w-7 shrink-0 truncate font-mono text-[12px] italic font-semibold text-primary">
+      <code className="w-7 shrink-0 truncate font-mono text-sm italic font-semibold text-primary">
         {name}
       </code>
       {/* 播放/暂停：点击在 [min, max] 间按正弦波动画参数值 */}
@@ -478,7 +478,7 @@ function ParamRow({
         value={value}
         onCommit={onValueChange}
         className={
-          'h-6 w-16 shrink-0 rounded border border-border/60 bg-muted/40 px-1.5 text-right font-mono text-[12px] tabular-nums focus:border-primary/60 focus:outline-none ' +
+          'h-6 w-16 shrink-0 rounded border border-border/60 bg-muted/40 px-1.5 text-right font-mono text-sm tabular-nums focus:border-primary/60 focus:outline-none ' +
           (isPlaying ? 'text-green-400' : 'text-foreground')
         }
         ariaLabel={`参数 ${name} 的值`}
@@ -495,7 +495,7 @@ function ParamRow({
         </PopoverTrigger>
         <PopoverContent align="end" className="w-64 p-2.5">
           <div className="flex flex-col gap-2">
-            <p className="font-mono text-[10px] text-muted-foreground">
+            <p className="font-mono text-2xs text-muted-foreground">
               参数 <span className="italic text-primary">{name}</span> 的范围与步长
             </p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -521,11 +521,11 @@ function ParamRow({
                 }}
               />
             </div>
-            <p className="text-[9px] text-muted-foreground/80">
+            <p className="text-2xs text-muted-foreground/80">
               min 必须小于 max，step 必须大于 0。
             </p>
             <div className="border-t border-border/60 pt-1.5 flex flex-col gap-1.5">
-              <p className="font-mono text-[10px] text-muted-foreground">播放模式</p>
+              <p className="font-mono text-2xs text-muted-foreground">播放模式</p>
               <div className="grid grid-cols-2 gap-1">
                 {(Object.keys(PLAY_MODE_LABELS) as ParamPlayMode[]).map((m) => (
                   <button
@@ -533,7 +533,7 @@ function ParamRow({
                     type="button"
                     onClick={() => onConfigChange({ playMode: m })}
                     className={
-                      'h-6 rounded border px-1.5 text-[10px] font-medium transition-colors ' +
+                      'h-6 rounded border px-1.5 text-2xs font-medium transition-colors ' +
                       (playMode === m
                         ? 'border-primary/50 bg-primary/15 text-primary'
                         : 'border-border/60 text-muted-foreground hover:bg-accent hover:text-foreground')
@@ -544,14 +544,14 @@ function ParamRow({
                 ))}
               </div>
               <div className="flex items-center justify-between gap-2">
-                <Label className="font-mono text-[9px] text-muted-foreground shrink-0">
+                <Label className="font-mono text-2xs text-muted-foreground shrink-0">
                   速度 {speed}×
                 </Label>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => onConfigChange({ speed: Math.max(0.1, Math.round((speed / 2) * 10) / 10) })}
-                    className="grid size-5 place-items-center rounded border border-border/60 text-[11px] text-muted-foreground hover:bg-accent"
+                    className="grid size-5 place-items-center rounded border border-border/60 text-xs text-muted-foreground hover:bg-accent"
                     aria-label="放慢速度"
                   >
                     −
@@ -569,7 +569,7 @@ function ParamRow({
                   <button
                     type="button"
                     onClick={() => onConfigChange({ speed: Math.min(5, Math.round(speed * 2 * 10) / 10) })}
-                    className="grid size-5 place-items-center rounded border border-border/60 text-[11px] text-muted-foreground hover:bg-accent"
+                    className="grid size-5 place-items-center rounded border border-border/60 text-xs text-muted-foreground hover:bg-accent"
                     aria-label="加快速度"
                   >
                     +
@@ -705,11 +705,11 @@ function RangeField({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <Label className="font-mono text-[9px] text-muted-foreground">{label}</Label>
+      <Label className="font-mono text-2xs text-muted-foreground">{label}</Label>
       <NumberField
         value={value}
         onCommit={onCommit}
-        className="h-6 w-full rounded border border-border/60 bg-muted/40 px-1.5 font-mono text-[11px] tabular-nums focus:border-primary/60 focus:outline-none"
+        className="h-6 w-full rounded border border-border/60 bg-muted/40 px-1.5 font-mono text-xs tabular-nums focus:border-primary/60 focus:outline-none"
         ariaLabel={label}
       />
     </div>

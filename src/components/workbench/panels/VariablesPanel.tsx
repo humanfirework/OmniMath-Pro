@@ -105,11 +105,11 @@ export function VariablesPanel() {
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5">
             <VariableIcon className="size-3.5 text-primary" />
-            <span className="text-[12.5px] font-semibold tracking-tight">
+            <span className="text-base font-semibold tracking-tight">
               {t('varsTitle')}
             </span>
             {entries.length > 0 && (
-              <span className="text-[10px] text-muted-foreground bg-muted rounded-full px-1.5 py-0.5">
+              <span className="text-2xs text-muted-foreground bg-muted rounded-full px-1.5 py-0.5">
                 {entries.length}
               </span>
             )}
@@ -118,7 +118,7 @@ export function VariablesPanel() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+              className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
               onClick={clearVariables}
             >
               <Trash2 className="size-3 mr-1" />
@@ -146,11 +146,11 @@ export function VariablesPanel() {
                 >
                   <VariableIcon className="size-6 text-primary/70" />
                 </motion.div>
-                <p className="text-[12.5px] font-medium text-foreground/80 mb-1">
+                <p className="text-base font-medium text-foreground/80 mb-1">
                   {t('varsNoVars')}
                 </p>
-                <p className="text-[11px] text-muted-foreground">{t('varsNoVarsHint')}</p>
-                <pre className="mt-3 text-[10.5px] font-mono text-muted-foreground/80 bg-muted/40 rounded-md px-2 py-1.5">
+                <p className="text-xs text-muted-foreground">{t('varsNoVarsHint')}</p>
+                <pre className="mt-3 text-xs font-mono text-muted-foreground/80 bg-muted/40 rounded-md px-2 py-1.5">
                   x = 42{'\n'}A = [1, 2; 3, 4]
                 </pre>
               </motion.div>
@@ -224,13 +224,13 @@ function VariableRow({
             )}
           </button>
         )}
-        <code className="font-mono text-[12.5px] font-semibold text-primary flex-1 truncate">
+        <code className="font-mono text-base font-semibold text-primary flex-1 truncate">
           {name}
         </code>
         <Badge
           variant="outline"
           className={cn(
-            'h-4 px-1.5 text-[9.5px] font-mono uppercase tracking-wide',
+            'h-4 px-1.5 text-2xs font-mono uppercase tracking-wide',
             TYPE_COLORS[entry.type] ?? TYPE_COLORS.string,
           )}
         >
@@ -253,7 +253,7 @@ function VariableRow({
 
       {/* Value preview */}
       <div className="mt-1.5 ml-0.5">
-        <code className="font-mono text-[11.5px] text-foreground/80 break-all">
+        <code className="font-mono text-sm text-foreground/80 break-all">
           {previewValue(entry.value)}
         </code>
       </div>
@@ -276,7 +276,7 @@ function VariableRow({
               const v = parseFloat(e.target.value);
               if (!Number.isNaN(v)) onSliderChange(v);
             }}
-            className="w-16 h-6 px-1.5 text-[11px] font-mono bg-muted/40 border border-border/60 rounded text-right tabular-nums"
+            className="w-16 h-6 px-1.5 text-xs font-mono bg-muted/40 border border-border/60 rounded text-right tabular-nums"
           />
         </div>
       )}
@@ -289,14 +289,14 @@ function VariableRow({
           exit={{ opacity: 0, height: 0 }}
           className="mt-2 overflow-auto max-h-40 rounded border border-border/60 bg-muted/30 p-1.5"
         >
-          <table className="text-[10.5px] font-mono tabular-nums">
+          <table className="text-xs font-mono tabular-nums">
             <tbody>
               {(entry.value as number[][]).map((row, ri) => (
                 <tr key={ri}>
                   {row.map((cell, ci) => (
                     <td
                       key={ci}
-                      className="px-1.5 py-0.5 text-foreground/85 text-right border-r border-border/30 last:border-r-0"
+                      className="px-1.5 py-0.5 text-foreground/85 text-right border-r border-border/60 last:border-r-0"
                     >
                       {formatNum(cell)}
                     </td>

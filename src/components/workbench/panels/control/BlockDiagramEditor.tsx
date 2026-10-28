@@ -358,40 +358,40 @@ export function BlockDiagramEditor() {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-border/40 bg-background/30 p-3">
+      <div className="rounded-md border border-border/60 bg-background/30 p-3">
         <div className="flex flex-wrap items-center gap-1.5 mb-2">
-          <span className="text-[11px] font-medium text-muted-foreground mr-1">方框图建模</span>
-          <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => addNode('block', W / 2 - 20, H / 2)}>
+          <span className="text-xs font-medium text-muted-foreground mr-1">方框图建模</span>
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => addNode('block', W / 2 - 20, H / 2)}>
             + 方框
           </Button>
-          <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => addNode('sum', W / 2 - 80, H / 2)}>
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => addNode('sum', W / 2 - 80, H / 2)}>
             + 求和点
           </Button>
-          <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => addNode('pickoff', W / 2 + 40, H / 2)}>
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => addNode('pickoff', W / 2 + 40, H / 2)}>
             + 引出点
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 text-[11px] text-rose-500" onClick={removeSelected} disabled={selectedNode === null && selectedEdge === null}>
+          <Button variant="ghost" size="sm" className="h-7 text-xs text-rose-500" onClick={removeSelected} disabled={selectedNode === null && selectedEdge === null}>
             删除所选
           </Button>
-          <Button variant="ghost" size="sm" className="h-7 text-[11px]" onClick={clearAll}>
+          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={clearAll}>
             清空
           </Button>
           <select
             value="-1"
             onChange={(e) => loadExample(Number(e.target.value))}
-            className="h-7 rounded-md border border-border/60 bg-background px-2 text-[11px] outline-none"
+            className="h-7 rounded-md border border-border/60 bg-background px-2 text-xs outline-none"
           >
             <option value="-1">示例…</option>
             {EXAMPLES.map((ex, i) => (
               <option key={ex.label} value={i}>{ex.label}</option>
             ))}
           </select>
-          <span className="mx-1 text-[10px] text-muted-foreground">单击选中/编辑 · 拖拽移动 · 先点源再点目标连线</span>
+          <span className="mx-1 text-2xs text-muted-foreground">单击选中/编辑 · 拖拽移动 · 先点源再点目标连线</span>
           {pendingFrom !== null && (
             <button
               type="button"
               onClick={() => setPendingFrom(null)}
-              className="h-7 px-3 rounded-md text-[11px] font-medium border border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300 animate-pulse pointer-events-auto"
+              className="h-7 px-3 rounded-md text-xs font-medium border border-amber-500/60 bg-amber-500/15 text-amber-600 dark:text-amber-300 animate-pulse pointer-events-auto"
             >
               🔗 连线中 → 点击目标完成（点此取消）
             </button>
@@ -401,7 +401,7 @@ export function BlockDiagramEditor() {
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="h-96 w-full rounded-md border border-border/50 bg-grid bg-background/40 touch-none select-none"
+          className="h-96 w-full rounded-md border border-border/60 bg-grid bg-background/40 touch-none select-none"
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onClick={handleBackgroundClick}
@@ -529,22 +529,22 @@ export function BlockDiagramEditor() {
         {/* 选中块的传递函数编辑 */}
         {selNode && selNode.kind === 'block' && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="text-[11px] text-muted-foreground shrink-0">方框传递函数 G(s)</span>
+            <span className="text-xs text-muted-foreground shrink-0">方框传递函数 G(s)</span>
             <Input
               value={editTf}
               onChange={(e) => setEditTf(e.target.value)}
               onBlur={commitTf}
               onKeyDown={(e) => { if (e.key === 'Enter') { commitTf(); setSelectedNode(null); } }}
-              className="h-7 flex-1 font-mono text-[12px]"
+              className="h-7 flex-1 font-mono text-sm"
               placeholder="例：1/(s+1) 或 5 或 s+2"
             />
-            <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => { commitTf(); setSelectedNode(null); }}>
+            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => { commitTf(); setSelectedNode(null); }}>
               确定
             </Button>
           </div>
         )}
         {selEdge && selEdge !== null && selEdge.sign === -1 && (
-          <div className="mt-2 text-[11px] text-amber-500">
+          <div className="mt-2 text-xs text-amber-500">
             选中了反馈边（−1）：点击边上的「−」可切换正负反馈。
           </div>
         )}
@@ -552,31 +552,31 @@ export function BlockDiagramEditor() {
 
       {/* 结果 */}
       {ok && result && !('error' in result) && (
-        <div className="rounded-md border border-border/40 bg-background/30 p-3 space-y-2">
-          <div className="text-[11px] font-medium text-muted-foreground">闭环传递函数 T(s) = C(s)/R(s)</div>
+        <div className="rounded-md border border-border/60 bg-background/30 p-3 space-y-2">
+          <div className="text-xs font-medium text-muted-foreground">闭环传递函数 T(s) = C(s)/R(s)</div>
           <div className="overflow-x-auto">
             <FormulaRenderer
               latex={`T(s)=\\dfrac{${polyToLatex(result.num)}}{${polyToLatex(result.den)}}`}
               displayMode
             />
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]">
-            <div className="rounded border border-border/40 bg-muted/20 px-2 py-1">
-              <div className="text-[9.5px] text-muted-foreground">前向通路</div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+            <div className="rounded border border-border/60 bg-muted/20 px-2 py-1">
+              <div className="text-2xs text-muted-foreground">前向通路</div>
               <div className="font-mono text-primary">{result.forwardPaths.length}</div>
             </div>
-            <div className="rounded border border-border/40 bg-muted/20 px-2 py-1">
-              <div className="text-[9.5px] text-muted-foreground">回路</div>
+            <div className="rounded border border-border/60 bg-muted/20 px-2 py-1">
+              <div className="text-2xs text-muted-foreground">回路</div>
               <div className="font-mono text-primary">{result.loops.length}</div>
             </div>
-            <div className="rounded border border-border/40 bg-muted/20 px-2 py-1">
-              <div className="text-[9.5px] text-muted-foreground">极点</div>
+            <div className="rounded border border-border/60 bg-muted/20 px-2 py-1">
+              <div className="text-2xs text-muted-foreground">极点</div>
               <div className={cn('font-mono', result.stable ? 'text-emerald-400' : 'text-rose-400')}>
                 {result.stable ? '稳定' : '不稳定'}
               </div>
             </div>
-            <div className="rounded border border-border/40 bg-muted/20 px-2 py-1">
-              <div className="text-[9.5px] text-muted-foreground">阶跃稳态误差 ess</div>
+            <div className="rounded border border-border/60 bg-muted/20 px-2 py-1">
+              <div className="text-2xs text-muted-foreground">阶跃稳态误差 ess</div>
               <div className="font-mono text-primary">
                 {ess && Number.isFinite(ess.value) ? Number(ess.value).toPrecision(4) : '—'}
               </div>
@@ -584,7 +584,7 @@ export function BlockDiagramEditor() {
           </div>
           {stepData.length > 0 && (
             <div>
-              <div className="text-[10px] text-muted-foreground mb-1">闭环阶跃响应</div>
+              <div className="text-2xs text-muted-foreground mb-1">闭环阶跃响应</div>
               <StatsChart
                 compute={() => stepData}
                 draw={renderStep}
@@ -599,7 +599,7 @@ export function BlockDiagramEditor() {
 
       {/* 错误提示 */}
       {isError && result && 'error' in result && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-500">
+        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-500">
           无法求传递函数：{result.error}
         </div>
       )}

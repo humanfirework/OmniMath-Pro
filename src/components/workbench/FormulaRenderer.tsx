@@ -341,7 +341,7 @@ export function FormulaRenderer({
             <button
               type="button"
               onClick={() => setIsCollapsed((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               aria-label={isCollapsed ? t('commonExpand') : t('commonCollapse')}
             >
               {isCollapsed ? (
@@ -370,7 +370,7 @@ export function FormulaRenderer({
             <button
               type="button"
               onClick={handleResetZoom}
-              className="px-1.5 text-[10px] font-mono text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="px-1.5 text-2xs font-mono text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               aria-label={t('previewReset')}
             >
               {Math.round(scale * 100)}%
@@ -389,7 +389,7 @@ export function FormulaRenderer({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               aria-label={copied ? t('commonCopied') : t('commonCopy')}
             >
               {copied ? (
@@ -406,7 +406,7 @@ export function FormulaRenderer({
                 <button
                   type="button"
                   disabled={exporting}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-40"
                   aria-label={t('formulaExport')}
                 >
                   <Download className="size-3" />

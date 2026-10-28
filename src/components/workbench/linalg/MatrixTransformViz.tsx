@@ -132,7 +132,7 @@ export function MatrixTransformViz() {
       {/* 顶部工具栏：预设 + 当前矩阵 + 重置 */}
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/60 bg-card/40 p-2 backdrop-blur-sm">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-medium text-muted-foreground">预设:</span>
+          <span className="text-xs font-medium text-muted-foreground">预设:</span>
           <div className="flex flex-wrap gap-1">
             {currentPresets.map((p) => (
               <Tooltip key={p.label}>
@@ -140,7 +140,7 @@ export function MatrixTransformViz() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 px-2 text-[11px]"
+                    className="h-7 px-2 text-xs"
                     onClick={() => handlePreset(p.matrix)}
                   >
                     {p.label}
@@ -154,8 +154,8 @@ export function MatrixTransformViz() {
 
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden sm:flex items-center gap-1.5 rounded-md bg-muted/40 px-2 py-1">
-            <span className="text-[10px] text-muted-foreground">M =</span>
-            <FormulaRenderer latex={currentLatex} className="text-[11px]" />
+            <span className="text-2xs text-muted-foreground">M =</span>
+            <FormulaRenderer latex={currentLatex} className="text-xs" />
           </div>
           <Tooltip>
             <TooltipTrigger asChild>

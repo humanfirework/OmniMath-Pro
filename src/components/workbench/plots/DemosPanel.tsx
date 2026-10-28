@@ -292,15 +292,15 @@ export function DemosPanel() {
       {/* 标题 */}
       <div className="flex items-center gap-1.5">
         <FunctionSquare className="size-3.5 text-primary" />
-        <span className="text-[11.5px] font-semibold tracking-tight">Demos 绘图</span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-sm font-semibold tracking-tight">Demos 绘图</span>
+        <span className="text-2xs text-muted-foreground">
           直接输入数学表达式，自动识别坐标系与参数
         </span>
         <button
           type="button"
           onClick={loadMandalaLogo}
           title="载入曼陀罗 Logo：极坐标玫瑰曲线双层叠加（A/B/n/s 可调花瓣），变 θ 上限 t 可看花朵绽放动画"
-          className="ml-auto shrink-0 rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/15 transition-colors"
+          className="ml-auto shrink-0 rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 text-2xs font-medium text-primary hover:bg-primary/15 transition-colors"
         >
           ✿ 曼陀罗 Logo 动画
         </button>
@@ -315,13 +315,13 @@ export function DemosPanel() {
           onKeyDown={handleKeyDown}
           placeholder="例如：r = sin(6θ) 或 a*x^2 + b 或 sin(x)"
           spellCheck={false}
-          className="h-9 min-w-0 flex-1 rounded-md border border-border/60 bg-muted/30 px-2.5 font-mono text-[13px] text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/20"
+          className="h-9 min-w-0 flex-1 rounded-md border border-border/60 bg-muted/30 px-2.5 font-mono text-base text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/20"
         />
         <button
           type="button"
           onClick={() => void apply()}
           disabled={isApplying || !demosExpr.trim()}
-          className="flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-r from-primary to-primary/80 px-3 text-[12px] font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50 transition-all"
+          className="flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-r from-primary to-primary/80 px-3 text-sm font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50 transition-all"
         >
           {isApplying ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" fill="currentColor" />}
           绘图
@@ -340,7 +340,7 @@ export function DemosPanel() {
       {/* 实时识别提示 */}
       {analysis.latex && (
         <div className="flex flex-col gap-1 rounded-md border border-border/60 bg-muted/20 px-2.5 py-1.5">
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-2 text-2xs text-muted-foreground">
             <span className="shrink-0">识别为：</span>
             {analysis.plotType ? (
               <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary font-medium">
@@ -358,28 +358,28 @@ export function DemosPanel() {
               </span>
             )}
           </div>
-          <FormulaRenderer latex={analysis.latex} displayMode className="min-w-0 text-[13px]" />
+          <FormulaRenderer latex={analysis.latex} displayMode className="min-w-0 text-base" />
         </div>
       )}
 
       {/* 图像列表：多图管理（显隐 / 颜色 / 删除） */}
       {demosPlots.length > 0 && (
         <div className="flex flex-col gap-1 rounded-md border border-border/60 bg-muted/20 p-1.5">
-          <div className="flex items-center gap-1.5 px-1 text-[10px] font-medium text-muted-foreground">
+          <div className="flex items-center gap-1.5 px-1 text-2xs font-medium text-muted-foreground">
             <span>已添加图像</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px]">{demosPlots.length}</span>
-            <span className="ml-auto text-[9px] opacity-70">可继续输入新表达式添加更多</span>
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs">{demosPlots.length}</span>
+            <span className="ml-auto text-2xs opacity-70">可继续输入新表达式添加更多</span>
           </div>
           {demosPlots.map((p) => (
             <div
               key={p.id}
-              className="group flex items-center gap-2 rounded-md border border-border/40 bg-background/40 px-1.5 py-1"
+              className="group flex items-center gap-2 rounded-md border border-border/60 bg-background/40 px-1.5 py-1"
             >
               <span
                 className="h-3 w-3 shrink-0 rounded-full border border-border"
                 style={{ backgroundColor: p.color }}
               />
-              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground/90">
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground/90">
                 {p.expression}
               </span>
               <button
@@ -412,8 +412,8 @@ export function DemosPanel() {
         <div className="flex flex-col gap-1 rounded-md border border-border/60 bg-muted/20 p-1.5">
           <div className="flex items-center gap-1.5 px-1">
             <SlidersHorizontal className="size-3 text-primary" />
-            <span className="text-[10px] font-medium text-muted-foreground">变量</span>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px]">
+            <span className="text-2xs font-medium text-muted-foreground">变量</span>
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-2xs">
               {demosExtraVars.length + freeParamCount}
             </span>
             <div className="ml-auto flex items-center gap-1">
@@ -429,7 +429,7 @@ export function DemosPanel() {
                 }}
                 placeholder="添加变量（如 t）"
                 spellCheck={false}
-                className="h-6 w-24 rounded border border-border/60 bg-background/40 px-1.5 font-mono text-[10.5px] text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none"
+                className="h-6 w-24 rounded border border-border/60 bg-background/40 px-1.5 font-mono text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none"
               />
               <button
                 type="button"
@@ -449,7 +449,7 @@ export function DemosPanel() {
               {demosExtraVars.map((name) => (
                 <span
                   key={name}
-                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] italic text-primary"
+                  className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 font-mono text-2xs italic text-primary"
                 >
                   {name}
                   <button
@@ -474,7 +474,7 @@ export function DemosPanel() {
       )}
 
       {/* 使用提示 */}
-      <div className="mt-auto rounded-md border border-border/40 bg-muted/10 px-2.5 py-2 text-[10.5px] leading-relaxed text-muted-foreground">
+      <div className="mt-auto rounded-md border border-border/60 bg-muted/10 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
         <p className="font-medium text-foreground/80">使用提示</p>
         <p className="mt-0.5">· 输入 <code className="font-mono text-primary">r = sin(6θ)</code> 自动识别为极坐标玫瑰曲线</p>
         <p className="mt-0.5">· 含字母参数的表达式（如 <code className="font-mono text-primary">a*sin(x)</code>）自动生成下方参数滑块</p>

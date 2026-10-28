@@ -134,7 +134,7 @@ export function StatsChart<S>({ compute, draw, autoView, tooltip, className, min
   return (
     <div
       ref={boxRef}
-      className={'relative overflow-hidden rounded-md border border-border/40 bg-black/20 ' + (className ?? '')}
+      className={'relative overflow-hidden rounded-md border border-border/60 bg-black/20 ' + (className ?? '')}
       style={{ minHeight, touchAction: 'none' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -146,7 +146,7 @@ export function StatsChart<S>({ compute, draw, autoView, tooltip, className, min
       <canvas ref={canvasRef} className="block cursor-grab active:cursor-grabbing" />
       {tip && tooltip && (
         <div
-          className="pointer-events-none absolute z-10 rounded border border-border/50 bg-background/90 px-1.5 py-0.5 font-mono text-[10px] shadow-sm"
+          className="pointer-events-none absolute z-10 rounded border border-border/60 bg-background/90 px-1.5 py-0.5 font-mono text-2xs shadow-sm"
           style={{ left: Math.min(tip.sx + 12, (sizeRef.current.w || 0) - 120), top: tip.sy - 22 }}
         >
           {tip.text}

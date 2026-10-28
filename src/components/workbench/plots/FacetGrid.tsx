@@ -435,7 +435,7 @@ function FacetPlot({ plot, color, xRange, yRange, theme, spec }: FacetPlotProps)
   return (
     <div
       ref={containerRef}
-      className="relative min-h-[140px] overflow-hidden rounded-md border border-border/50 bg-background"
+      className="relative min-h-[140px] overflow-hidden rounded-md border border-border/60 bg-background"
     >
       {/* Title bar — expression label + Y range badge */}
       <div className="absolute left-1.5 top-1 z-10 flex items-center gap-1.5 rounded bg-muted/50 px-1.5 py-0.5 backdrop-blur-sm">
@@ -443,11 +443,11 @@ function FacetPlot({ plot, color, xRange, yRange, theme, spec }: FacetPlotProps)
           className="inline-block size-2 rounded-full"
           style={{ backgroundColor: color }}
         />
-        <span className="max-w-[180px] truncate font-mono text-[10px] text-foreground/80">
+        <span className="max-w-[180px] truncate font-mono text-2xs text-foreground/80">
           {plot.expression}
         </span>
       </div>
-      <div className="absolute right-1.5 top-1 z-10 rounded bg-muted/50 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground backdrop-blur-sm">
+      <div className="absolute right-1.5 top-1 z-10 rounded bg-muted/50 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground backdrop-blur-sm">
         y ∈ [{formatNum(yRange[0])}, {formatNum(yRange[1])}]
       </div>
       <canvas

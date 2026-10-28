@@ -151,13 +151,13 @@ export function CompensatorSection() {
   return (
     <div className="space-y-3">
       {/* 校正类型切换 */}
-      <div className="flex items-center gap-1 rounded-md border border-border/40 bg-background/30 p-1 w-fit flex-wrap">
+      <div className="flex items-center gap-1 rounded-md border border-border/60 bg-background/30 p-1 w-fit flex-wrap">
         {(Object.keys(KIND_LABEL) as CorrKind[]).map((k) => (
           <button
             key={k}
             onClick={() => setKind(k)}
             className={cn(
-              'h-7 px-3 rounded text-[11px] transition-colors',
+              'h-7 px-3 rounded text-xs transition-colors',
               kind === k ? 'bg-primary/15 text-primary font-medium' : 'text-muted-foreground hover:bg-accent/60',
             )}
           >
@@ -166,32 +166,32 @@ export function CompensatorSection() {
         ))}
       </div>
 
-      <div className="rounded-md border border-border/40 bg-background/30 p-3 space-y-2">
-        <div className="text-[10.5px] font-medium text-muted-foreground">
+      <div className="rounded-md border border-border/60 bg-background/30 p-3 space-y-2">
+        <div className="text-xs font-medium text-muted-foreground">
           {KIND_LABEL[kind]}：开环 G(s) = N(s) / D(s)
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             分子 N(s)
-            <Input value={num} onChange={(e) => setNum(e.target.value)} className="mt-0.5 h-8 font-mono text-[12px]" placeholder="例：5" />
+            <Input value={num} onChange={(e) => setNum(e.target.value)} className="mt-0.5 h-8 font-mono text-sm" placeholder="例：5" />
           </label>
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             分母 D(s)
-            <Input value={den} onChange={(e) => setDen(e.target.value)} className="mt-0.5 h-8 font-mono text-[12px]" placeholder="例：s^3+3s^2+2s" />
+            <Input value={den} onChange={(e) => setDen(e.target.value)} className="mt-0.5 h-8 font-mono text-sm" placeholder="例：s^3+3s^2+2s" />
           </label>
           {kind !== 'pid' ? (
-            <label className="text-[10px] text-muted-foreground block">
+            <label className="text-2xs text-muted-foreground block">
               目标相位裕度 (°)
-              <Input value={targetPM} onChange={(e) => setTargetPM(e.target.value)} className="mt-0.5 h-8 font-mono text-[12px]" placeholder="45" />
+              <Input value={targetPM} onChange={(e) => setTargetPM(e.target.value)} className="mt-0.5 h-8 font-mono text-sm" placeholder="45" />
             </label>
           ) : (
-            <div className="text-[10px] text-muted-foreground self-end pb-1">PID 用 Ziegler-Nichols 自动整定</div>
+            <div className="text-2xs text-muted-foreground self-end pb-1">PID 用 Ziegler-Nichols 自动整定</div>
           )}
         </div>
         {kind !== 'pid' && (
-          <label className="text-[10px] text-muted-foreground block">
+          <label className="text-2xs text-muted-foreground block">
             目标速度误差系数 Kv（可选，用于稳态误差约束）
-            <Input value={kv} onChange={(e) => setKv(e.target.value)} className="mt-0.5 h-8 font-mono text-[12px]" placeholder="例：10（留空则忽略）" />
+            <Input value={kv} onChange={(e) => setKv(e.target.value)} className="mt-0.5 h-8 font-mono text-sm" placeholder="例：10（留空则忽略）" />
           </label>
         )}
         <div className="flex flex-wrap gap-1">
@@ -201,10 +201,10 @@ export function CompensatorSection() {
               title={ex.desc}
               onClick={() => { setNum(ex.num); setDen(ex.den); }}
               className={cn(
-                'h-6 px-2 rounded text-[10px] border transition-colors',
+                'h-6 px-2 rounded text-2xs border transition-colors',
                 den === ex.den && num === ex.num
                   ? 'border-primary/50 bg-primary/10 text-primary'
-                  : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                  : 'border-border/60 text-muted-foreground hover:bg-accent/60',
               )}
             >
               {ex.name}
@@ -214,7 +214,7 @@ export function CompensatorSection() {
       </div>
 
       {origPM !== null && kind !== 'pid' && (
-        <div className="rounded-md border border-border/40 bg-background/30 p-2.5 text-[11.5px]">
+        <div className="rounded-md border border-border/60 bg-background/30 p-2.5 text-sm">
           原系统相位裕度 <span className={cn('font-mono', (origPM < Number(targetPM) ? 'text-rose-400' : 'text-emerald-400'))}>PM₀ = {origPM.toFixed(1)}°</span>
           {origPM < Number(targetPM) ? '（不满足目标，需要校正）' : `（已满足目标 ${targetPM}°，可无需${kind === 'lead' ? '超前' : '滞后'}校正）`}
         </div>
@@ -223,8 +223,8 @@ export function CompensatorSection() {
       {result && !('error' in result) && (
         <>
           {/* 校正器信息 + 公式预览 */}
-          <div className="rounded-md border border-border/40 bg-background/30 p-2.5 space-y-1.5 text-[11.5px]">
-            <div className="text-[10px] text-muted-foreground">校正器 C(s)（渲染预览 + 文本）</div>
+          <div className="rounded-md border border-border/60 bg-background/30 p-2.5 space-y-1.5 text-sm">
+            <div className="text-2xs text-muted-foreground">校正器 C(s)（渲染预览 + 文本）</div>
             {compLatex && (
               <FormulaRenderer latex={compLatex} displayMode fitToContainer className="text-sm" />
             )}
@@ -235,8 +235,8 @@ export function CompensatorSection() {
             </div>
             {/* 校正后开环传函预览 */}
             {openLoopLatex && (
-              <div className="pt-1 border-t border-border/40">
-                <div className="text-[10px] text-muted-foreground mb-1">校正后开环传函 L(s) = C(s)·G(s)</div>
+              <div className="pt-1 border-t border-border/60">
+                <div className="text-2xs text-muted-foreground mb-1">校正后开环传函 L(s) = C(s)·G(s)</div>
                 <div className="overflow-x-auto">
                   <FormulaRenderer latex={openLoopLatex} displayMode fitToContainer className="text-sm" />
                 </div>
@@ -249,12 +249,12 @@ export function CompensatorSection() {
               {result.kind === 'pid' && `Kp = ${Number(result.kp).toPrecision(4)} · Ki = ${Number(result.ki).toPrecision(4)} · Kd = ${Number(result.kd).toPrecision(4)}`}
               {' '}· 校正后 PM≈{result.pm?.toFixed(1) ?? '—'}°
             </div>
-            <div className="text-[10.5px] opacity-80">{result.note}</div>
+            <div className="text-xs opacity-80">{result.note}</div>
           </div>
 
           {/* 校正后闭环阶跃 */}
           <div>
-            <div className="mb-1 text-[10.5px] text-muted-foreground">校正后闭环阶跃响应</div>
+            <div className="mb-1 text-xs text-muted-foreground">校正后闭环阶跃响应</div>
             <StatsChart
               compute={() => result.step}
               draw={(ctx, view, size, data) => renderStep(ctx, view, size, data)}
@@ -267,7 +267,7 @@ export function CompensatorSection() {
           {/* 校正前后对比 */}
           {beforeClosed && (
             <div>
-              <div className="mb-1 text-[10.5px] text-muted-foreground">校正前后闭环响应对比</div>
+              <div className="mb-1 text-xs text-muted-foreground">校正前后闭环响应对比</div>
               <StatsChart
                 compute={() => ({ open: beforeClosed, closed: result.step })}
                 draw={(ctx, view, size, data) => renderStepBoth(ctx, view, size, data)}
@@ -286,7 +286,7 @@ export function CompensatorSection() {
       )}
 
       {result && 'error' in result && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-600 dark:text-rose-300">
+        <div className="rounded-md border border-rose-500/40 bg-rose-500/10 p-2.5 text-sm text-rose-600 dark:text-rose-300">
           {result.error}
         </div>
       )}

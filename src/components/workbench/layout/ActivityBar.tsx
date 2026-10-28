@@ -343,7 +343,7 @@ export function ActivityBar() {
             >
               <Icon className="size-[18px]" strokeWidth={2} />
               {id === 'whiteboard' && (
-                <span className="pointer-events-none absolute -right-0.5 -top-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-0.5 text-[7px] font-bold leading-3 text-amber-600 dark:text-amber-400">
+                <span className="pointer-events-none absolute -right-0.5 -top-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-0.5 text-2xs font-bold leading-3 text-amber-600 dark:text-amber-400">
                   β
                 </span>
               )}
@@ -464,20 +464,20 @@ export function ActivityBar() {
             <TooltipContent side={tooltipSide}>{t(reg.labelKey)}</TooltipContent>
           </Tooltip>
           <DropdownMenuContent side={tooltipSide} align="end" className="w-44">
-            <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <DropdownMenuLabel className="text-2xs uppercase tracking-wide text-muted-foreground">
               {t('abLayoutMenu')}
             </DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => setActivityBarPosition(isRight ? 'left' : 'right')}
               disabled={activityBarLocked}
-              className="text-[11.5px] gap-2"
+              className="text-sm gap-2"
             >
               {isRight ? <PanelLeft className="size-3.5" /> : <PanelRight className="size-3.5" />}
               <span>{isRight ? t('abMoveLeft') : t('abMoveRight')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={toggleActivityBarLock}
-              className="text-[11.5px] gap-2"
+              className="text-sm gap-2"
             >
               {activityBarLocked ? <Pin className="size-3.5" /> : <PinOff className="size-3.5" />}
               <span>{activityBarLocked ? t('abUnlockTaskbar') : t('abLockTaskbar')}</span>
@@ -485,7 +485,7 @@ export function ActivityBar() {
             <DropdownMenuItem
               onClick={() => setActivityBarAutoHide(!activityBarAutoHide)}
               disabled={activityBarLocked}
-              className="text-[11.5px] gap-2"
+              className="text-sm gap-2"
             >
               {activityBarAutoHide ? <PanelRightClose className="size-3.5" /> : <PanelRightOpen className="size-3.5" />}
               <span>{activityBarAutoHide ? t('abDisableAutoHide') : t('abAutoHide')}</span>
@@ -494,7 +494,7 @@ export function ActivityBar() {
             <DropdownMenuItem
               onClick={() => toggleActivityBarHidden()}
               disabled={activityBarLocked}
-              className="text-[11.5px] gap-2"
+              className="text-sm gap-2"
             >
               {isRight ? <PanelRightClose className="size-3.5" /> : <PanelLeftClose className="size-3.5" />}
               <span>{t('abHideTaskbar')}</span>
@@ -695,7 +695,7 @@ export function ActivityBar() {
         {renderGroup3(group3Ids)}
       </div>
       {/* Visual separator between the top navigation groups and the bottom utility group. */}
-      <div className="w-6 border-t border-border/40 my-2 mx-auto" />
+      <div className="w-6 border-t border-border/60 my-2 mx-auto" />
       <div className="flex flex-col items-center gap-1 w-full mt-auto">
         {renderBottomGroup(bottomUtilIds)}
       </div>

@@ -259,7 +259,7 @@ export function SymbolPalette() {
       initial={{ y: 24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="flex flex-col shrink-0 overflow-hidden border-t border-border/70 bg-background/95"
+      className="flex flex-col shrink-0 overflow-hidden border-t border-border/60 bg-background/95"
       style={{ height }}
     >
       {/* Top drag handle — drag up/down to resize the panel height */}
@@ -275,10 +275,10 @@ export function SymbolPalette() {
       {/* Header */}
       <div className="flex items-center gap-2 h-8 px-2 border-b border-border/60 bg-muted/30 select-none shrink-0">
         <Sigma className="size-3.5 text-primary" />
-        <span className="text-[11.5px] font-semibold tracking-tight text-foreground/90">
+        <span className="text-sm font-semibold tracking-tight text-foreground/90">
           {t('symbolPaletteTitle')}
         </span>
-        <span className="text-[10px] text-muted-foreground/70 font-mono hidden sm:inline">
+        <span className="text-2xs text-muted-foreground/70 font-mono hidden sm:inline">
           {totalCount}
         </span>
         <div className="ml-auto flex items-center gap-0.5">
@@ -317,7 +317,7 @@ export function SymbolPalette() {
       </div>
 
       {/* Search */}
-      <div className="shrink-0 px-2 py-1.5 border-b border-border/50">
+      <div className="shrink-0 px-2 py-1.5 border-b border-border/60">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
           <Input
@@ -325,7 +325,7 @@ export function SymbolPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('formulasSearch')}
-            className="h-6 pl-7 pr-2 text-[11px] bg-muted/40 border-border/60"
+            className="h-6 pl-7 pr-2 text-xs bg-muted/40 border-border/60"
           />
         </div>
       </div>
@@ -339,10 +339,10 @@ export function SymbolPalette() {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="overflow-hidden shrink-0 border-b border-border/50"
+            className="overflow-hidden shrink-0 border-b border-border/60"
           >
             <div className="px-2 py-1.5 space-y-1">
-              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <div className="flex items-center gap-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground/70">
                 <Lightbulb className="size-3 text-amber-400" />
                 使用提示 · 点击插入
               </div>
@@ -353,16 +353,16 @@ export function SymbolPalette() {
                       <button
                         type="button"
                         onClick={() => handleInsert(hint.code)}
-                        className="inline-flex items-center gap-1 px-1.5 h-5 rounded bg-muted/60 border border-border/60 text-[10px] font-mono text-foreground/80 hover:border-primary/50 hover:text-primary transition-colors"
+                        className="inline-flex items-center gap-1 px-1.5 h-5 rounded bg-muted/60 border border-border/60 text-2xs font-mono text-foreground/80 hover:border-primary/50 hover:text-primary transition-colors"
                       >
                         {hint.label}
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="top" className="max-w-[260px]">
-                      <code className="text-[11px] font-mono text-primary block mb-0.5 break-all">
+                      <code className="text-xs font-mono text-primary block mb-0.5 break-all">
                         {hint.code}
                       </code>
-                      <span className="text-[10px] text-muted-foreground">{hint.desc}</span>
+                      <span className="text-2xs text-muted-foreground">{hint.desc}</span>
                     </TooltipContent>
                   </Tooltip>
                 ))}
@@ -376,18 +376,18 @@ export function SymbolPalette() {
       <ScrollArea className="flex-1 min-h-0">
         <div className="px-2 py-2 space-y-2">
           {showEmpty ? (
-            <div className="text-center py-6 text-[12px] text-muted-foreground">
+            <div className="text-center py-6 text-sm text-muted-foreground">
               {t('cpNoResults')}
             </div>
           ) : (
             grouped.map((cat) => (
               <div key={cat.id} className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70 flex items-center gap-1">
+                  <div className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground/70 flex items-center gap-1">
                     <CategoryIcon id={cat.id} className="size-3 text-primary/70" />
                     {t(cat.labelKey)}
                   </div>
-                  <span className="text-[9px] text-muted-foreground/50 font-mono">
+                  <span className="text-2xs text-muted-foreground/50 font-mono">
                     {cat.items.length}
                   </span>
                 </div>
@@ -399,7 +399,7 @@ export function SymbolPalette() {
                           type="button"
                           onClick={() => handleInsert(entry.canonical)}
                           aria-label={t('ksInsertAtCursor')}
-                          className="inline-flex items-center justify-center h-7 min-w-6 px-1.5 rounded text-[11px] font-mono text-foreground/80 hover:bg-accent hover:text-foreground transition-colors"
+                          className="inline-flex items-center justify-center h-7 min-w-6 px-1.5 rounded text-xs font-mono text-foreground/80 hover:bg-accent hover:text-foreground transition-colors"
                         >
                           {entry.alias}
                         </button>
@@ -407,7 +407,7 @@ export function SymbolPalette() {
                       <TooltipContent side="top" className="max-w-[320px]">
                         <div className="space-y-2 text-left">
                           {/* 解释：符号功能说明 */}
-                          <div className="text-[12px] leading-snug text-foreground font-medium">
+                          <div className="text-sm leading-snug text-foreground font-medium">
                             {entry.description}
                           </div>
                           {/* 公式渲染（明确前景色，避免主题下发黄/看不清） */}
@@ -418,7 +418,7 @@ export function SymbolPalette() {
                             {entry.latex}
                           </div>
                           {/* 录入：输入别名 */}
-                          <div className="flex items-center gap-2 text-[11px] text-foreground/80">
+                          <div className="flex items-center gap-2 text-xs text-foreground/80">
                             <span className="text-muted-foreground">输入</span>
                             <code className="font-mono text-foreground bg-muted px-1.5 py-0.5 rounded">
                               {entry.alias}
@@ -428,7 +428,7 @@ export function SymbolPalette() {
                               {entry.canonical}
                             </code>
                           </div>
-                          <div className="text-[10px] text-foreground/60">
+                          <div className="text-2xs text-foreground/60">
                             点击插入到光标处 · 输入 &quot;{entry.alias}&quot; + 空格自动替换
                           </div>
                         </div>

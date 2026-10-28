@@ -54,7 +54,7 @@ function cleanNum(v: number): string {
 export function MatrixNodeView({ value, className }: MatrixNodeViewProps) {
   const matrix = useMemo(() => toNumberArray(value), [value]);
   if (matrix.length === 0) {
-    return <span className="text-[11px] text-muted-foreground">—</span>;
+    return <span className="text-xs text-muted-foreground">—</span>;
   }
 
   const rows = matrix.length;
@@ -84,7 +84,7 @@ export function MatrixNodeView({ value, className }: MatrixNodeViewProps) {
                   <td
                     key={j}
                     className={cn(
-                      'border border-border/40 text-center tabular-nums',
+                      'border border-border/60 text-center tabular-nums',
                       cellPad,
                       isZero ? 'text-muted-foreground/60' : 'text-foreground/90',
                     )}
@@ -111,7 +111,7 @@ export function MatrixNodeView({ value, className }: MatrixNodeViewProps) {
           )}
         </tbody>
       </table>
-      <div className="mt-0.5 text-[9px] text-muted-foreground/70 text-center">
+      <div className="mt-0.5 text-2xs text-muted-foreground/70 text-center">
         {rows}×{cols}
         {(truncatedRows || truncatedCols) && ' (截断显示)'}
       </div>

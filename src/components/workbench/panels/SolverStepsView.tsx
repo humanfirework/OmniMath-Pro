@@ -74,10 +74,10 @@ export function SolverStepsView({
     >
       {/* 标题栏（点击标题可整体展开/收起） */}
       <div
-        className="flex cursor-pointer select-none items-center justify-between px-3 py-2 border-b border-border/40 bg-background/40"
+        className="flex cursor-pointer select-none items-center justify-between px-3 py-2 border-b border-border/60 bg-background/40"
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground/85">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground/85">
           <ChevronDown className={cn('size-3.5 text-primary transition-transform', !open && '-rotate-90')} />
           <ListOrdered className="size-3.5 text-primary" />
           {title}
@@ -90,7 +90,7 @@ export function SolverStepsView({
               e.stopPropagation();
               setCollapsed((v) => !v);
             }}
-            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground transition-colors"
           >
             {collapsed ? (
               <>
@@ -121,7 +121,7 @@ export function SolverStepsView({
             >
               {/* 步骤编号 */}
               <div className="shrink-0 mt-0.5 grid place-items-center size-5 rounded-full bg-background/80 border border-border/60">
-                <span className="text-[9.5px] font-mono font-semibold text-muted-foreground">
+                <span className="text-2xs font-mono font-semibold text-muted-foreground">
                   {i + 1}
                 </span>
               </div>
@@ -129,7 +129,7 @@ export function SolverStepsView({
               <div className="flex-1 min-w-0 overflow-x-auto">
                 {/* 法则/方法标签 */}
                 {step.label && (
-                  <div className="text-[10px] font-medium text-primary/90 mb-0.5">
+                  <div className="text-2xs font-medium text-primary/90 mb-0.5">
                     {step.label}
                   </div>
                 )}
@@ -144,7 +144,7 @@ export function SolverStepsView({
                     latex={step.body}
                     displayMode
                     fitToContainer={true}
-                    className="text-[11px]"
+                    className="text-xs"
                   />
                 </div>
               </div>

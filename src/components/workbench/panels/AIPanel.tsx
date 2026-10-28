@@ -117,7 +117,7 @@ function renderAssistantContent(
 
   return (
     <>
-      <div className="leading-relaxed text-[13px] text-foreground/90 whitespace-pre-wrap break-words">
+      <div className="leading-relaxed text-base text-foreground/90 whitespace-pre-wrap break-words">
         {parts.map((p, i) => {
           if (p.startsWith('$$') && p.endsWith('$$')) {
             return (
@@ -143,14 +143,14 @@ function renderAssistantContent(
               key={i}
               className="rounded-lg border border-primary/20 bg-primary/5 p-2 group"
             >
-              <pre className="text-[11.5px] font-mono text-foreground/80 whitespace-pre-wrap break-all max-h-32 overflow-y-auto scrollbar-none">
+              <pre className="text-sm font-mono text-foreground/80 whitespace-pre-wrap break-all max-h-32 overflow-y-auto scrollbar-none">
                 {s}
               </pre>
               <div className="flex items-center justify-end gap-1 mt-1.5">
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-6 px-2 text-[10.5px] text-muted-foreground hover:text-foreground"
+                  className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                   onClick={() => navigator.clipboard.writeText(s).catch(() => {})}
                 >
                   <Copy className="size-3 mr-1" />
@@ -158,7 +158,7 @@ function renderAssistantContent(
                 </Button>
                 <Button
                   size="sm"
-                  className="h-6 px-2.5 text-[10.5px] bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="h-6 px-2.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => onInsert(s)}
                 >
                   <ArrowDownToLine className="size-3 mr-1" />
@@ -226,7 +226,7 @@ function ToolCallStrip({ record }: { record: AIToolCallRecord }) {
       }}
     >
       <CollapsibleTrigger
-        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-[11px] rounded-lg transition-colors"
+        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-xs rounded-lg transition-colors"
         style={{ color: 'var(--primary)' }}
         onMouseEnter={(e) => {
           e.currentTarget.style.backgroundColor =
@@ -242,7 +242,7 @@ function ToolCallStrip({ record }: { record: AIToolCallRecord }) {
         </span>
         {!record.ok && (
           <span
-            className="shrink-0 text-[9px] px-1 py-px rounded border"
+            className="shrink-0 text-2xs px-1 py-px rounded border"
             style={{
               backgroundColor: 'color-mix(in oklab, var(--destructive, #ef4444) 15%, transparent)',
               borderColor: 'color-mix(in oklab, var(--destructive, #ef4444) 20%, transparent)',
@@ -258,18 +258,18 @@ function ToolCallStrip({ record }: { record: AIToolCallRecord }) {
       </CollapsibleTrigger>
       <CollapsibleContent className="px-2 pb-2 space-y-1">
         <div>
-          <p className="text-[9.5px] text-muted-foreground/70 mb-0.5">
+          <p className="text-2xs text-muted-foreground/70 mb-0.5">
             {tAI('aiToolArgsLabel', '参数')}
           </p>
-          <pre className="text-[10.5px] font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-24 overflow-y-auto scrollbar-none rounded bg-background/60 border border-border/40 p-1.5">
+          <pre className="text-xs font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-24 overflow-y-auto scrollbar-none rounded bg-background/60 border border-border/60 p-1.5">
             {JSON.stringify(record.args, null, 2)}
           </pre>
         </div>
         <div>
-          <p className="text-[9.5px] text-muted-foreground/70 mb-0.5">
+          <p className="text-2xs text-muted-foreground/70 mb-0.5">
             {tAI('aiToolResultLabel', '结果')}
           </p>
-          <pre className="text-[10.5px] font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-32 overflow-y-auto scrollbar-none rounded bg-background/60 border border-border/40 p-1.5">
+          <pre className="text-xs font-mono text-foreground/70 whitespace-pre-wrap break-all max-h-32 overflow-y-auto scrollbar-none rounded bg-background/60 border border-border/60 p-1.5">
             {record.result}
           </pre>
         </div>
@@ -306,14 +306,14 @@ function ConfigCard({
     >
       <div className="flex items-center gap-2" style={{ color: 'var(--primary)' }}>
         <KeyRound className="size-3.5" />
-        <span className="text-[12px] font-medium">{t('aiConfig')}</span>
+        <span className="text-sm font-medium">{t('aiConfig')}</span>
       </div>
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="text-xs text-muted-foreground leading-relaxed">
         {t('aiConfigHint')}
       </p>
 
       <label className="block">
-        <span className="text-[10.5px] text-muted-foreground">API Key</span>
+        <span className="text-xs text-muted-foreground">API Key</span>
         <div className="flex items-center gap-1.5 mt-0.5">
           <input
             type={showKey ? 'text' : 'password'}
@@ -322,7 +322,7 @@ function ConfigCard({
             placeholder="sk-..."
             spellCheck={false}
             autoComplete="off"
-            className="flex-1 h-7 rounded-md border border-border/60 bg-background px-2 text-[11.5px] outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
+            className="flex-1 h-7 rounded-md border border-border/60 bg-background px-2 text-sm outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
           />
           <button
             type="button"
@@ -337,7 +337,7 @@ function ConfigCard({
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[10.5px] text-muted-foreground">Base URL</span>
+          <span className="text-xs text-muted-foreground">Base URL</span>
           <input
             type="text"
             value={baseURL}
@@ -345,11 +345,11 @@ function ConfigCard({
             placeholder={DEFAULT_BASE_URL}
             spellCheck={false}
             autoComplete="off"
-            className="mt-0.5 w-full h-7 rounded-md border border-border/60 bg-background px-2 text-[11.5px] outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
+            className="mt-0.5 w-full h-7 rounded-md border border-border/60 bg-background px-2 text-sm outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
           />
         </label>
         <label className="block">
-          <span className="text-[10.5px] text-muted-foreground">模型</span>
+          <span className="text-xs text-muted-foreground">模型</span>
           <input
             type="text"
             value={model}
@@ -357,7 +357,7 @@ function ConfigCard({
             placeholder={DEFAULT_MODEL}
             spellCheck={false}
             autoComplete="off"
-            className="mt-0.5 w-full h-7 rounded-md border border-border/60 bg-background px-2 text-[11.5px] outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
+            className="mt-0.5 w-full h-7 rounded-md border border-border/60 bg-background px-2 text-sm outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20"
           />
         </label>
       </div>
@@ -367,7 +367,7 @@ function ConfigCard({
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 px-2.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
             onClick={onCancel}
           >
             {t('aiCancel')}
@@ -375,7 +375,7 @@ function ConfigCard({
         )}
         <Button
           size="sm"
-          className="h-7 px-3 text-[11px] bg-primary text-primary-foreground hover:bg-primary/90"
+          className="h-7 px-3 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
           disabled={!apiKey.trim()}
           onClick={() =>
             onSave({
@@ -639,12 +639,12 @@ export function AIPanel() {
           >
             <Sparkles className="size-3.5" style={{ color: 'var(--primary)' }} />
           </motion.div>
-          <span className="text-[12px] font-medium text-foreground">
+          <span className="text-sm font-medium text-foreground">
             {t('aiTitle')}
           </span>
           {!config.apiKey && (
             <span
-              className="text-[9.5px] px-1.5 py-0.5 rounded-full border"
+              className="text-2xs px-1.5 py-0.5 rounded-full border"
               style={{
                 backgroundColor: 'color-mix(in oklab, var(--primary) 12%, transparent)',
                 borderColor: 'color-mix(in oklab, var(--primary) 22%, transparent)',
@@ -672,7 +672,7 @@ export function AIPanel() {
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-2 text-[10.5px] text-muted-foreground hover:text-foreground"
+              className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
               onClick={() => {
                 setMessages([]);
                 setError(null);
@@ -719,10 +719,10 @@ export function AIPanel() {
                   style={{ color: 'color-mix(in oklab, var(--primary) 80%, transparent)' }}
                 />
               </motion.div>
-              <p className="text-[12.5px] font-medium text-foreground/85 mb-1">
+              <p className="text-base font-medium text-foreground/85 mb-1">
                 {t('aiTitle')}
               </p>
-              <p className="text-[11px] text-muted-foreground max-w-[260px] mb-4">
+              <p className="text-xs text-muted-foreground max-w-[260px] mb-4">
                 {t('aiWelcomeHint')}
               </p>
               <div className="grid gap-1.5 w-full max-w-[280px]">
@@ -797,7 +797,7 @@ export function AIPanel() {
                   }
                 >
                   {m.role === 'user' ? (
-                    <p className="text-[12.5px] leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-base leading-relaxed whitespace-pre-wrap break-words">
                       {m.content}
                     </p>
                   ) : (
@@ -865,7 +865,7 @@ export function AIPanel() {
                 }}
               >
                 <Loader2 className="size-3.5 animate-spin text-primary" />
-                <span className="text-[11.5px]">{t('aiThinking')}</span>
+                <span className="text-sm">{t('aiThinking')}</span>
                 <span className="flex gap-0.5">
                   {[0, 1, 2].map((i) => (
                     <motion.span
@@ -886,7 +886,7 @@ export function AIPanel() {
 
           {error && (
             <p
-              className="text-[10.5px] text-center"
+              className="text-xs text-center"
               style={{ color: 'color-mix(in oklab, var(--destructive, #ef4444) 80%, transparent)' }}
             >
               {error}
@@ -905,12 +905,12 @@ export function AIPanel() {
             aria-label={tAI('aiContextToggle', '附带工作台上下文')}
             className="scale-[0.7] origin-left"
           />
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-2xs text-muted-foreground">
             {tAI('aiContextToggle', '附带工作台上下文')}
           </span>
           {attachContext && (
             <span
-              className="ml-auto inline-flex items-center gap-1 text-[9.5px] px-1.5 py-0.5 rounded-full border max-w-[65%] truncate"
+              className="ml-auto inline-flex items-center gap-1 text-2xs px-1.5 py-0.5 rounded-full border max-w-[65%] truncate"
               style={{
                 backgroundColor: 'color-mix(in oklab, var(--primary) 12%, transparent)',
                 borderColor: 'color-mix(in oklab, var(--primary) 28%, transparent)',
@@ -938,7 +938,7 @@ export function AIPanel() {
             onKeyDown={handleKeyDown}
             placeholder={t('aiAskPlaceholder')}
             rows={2}
-            className="flex-1 resize-none text-[12.5px] leading-relaxed px-3 py-2 outline-none placeholder:text-muted-foreground/60 max-h-32 rounded-xl"
+            className="flex-1 resize-none text-base leading-relaxed px-3 py-2 outline-none placeholder:text-muted-foreground/60 max-h-32 rounded-xl"
             style={{
               backgroundColor: 'var(--ai-input-bg)',
               borderColor: 'var(--ai-input-border)',
@@ -962,13 +962,13 @@ export function AIPanel() {
             type="button"
             onClick={fixCode}
             disabled={!editorContent?.trim() || loading}
-            className="inline-flex items-center gap-1 text-[9.5px] px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title={tAI('aiFixCodeHint', '把当前编辑器代码连同检测到的问题发送给 AI，一键修复')}
           >
             <Wrench className="size-2.5" />
             {tAI('aiFixCode', '用 AI 修复代码')}
           </button>
-          <span className="text-[9.5px] text-muted-foreground/60">
+          <span className="text-2xs text-muted-foreground/60">
             Enter 发送 · Shift+Enter 换行 · 脚本可一键插入编辑器
           </span>
         </div>

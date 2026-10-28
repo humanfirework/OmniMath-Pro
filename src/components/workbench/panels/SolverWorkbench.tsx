@@ -175,7 +175,7 @@ function ResultBlock({
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="rounded-md border border-rose-500/40 bg-rose-500/10 p-3 text-[12px] text-rose-600 dark:text-rose-300"
+          className="rounded-md border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-600 dark:text-rose-300"
         >
           <div className="flex items-start gap-1.5">
             <X className="size-4 mt-0.5 shrink-0" />
@@ -208,12 +208,12 @@ function ResultHeader({
 }) {
   return (
     <div className="flex items-center justify-between mb-2">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       {onSendToPlot && (
         <Button
           variant="outline"
           size="sm"
-          className="h-6 px-2 text-[10.5px] gap-1"
+          className="h-6 px-2 text-xs gap-1"
           onClick={onSendToPlot}
         >
           <LineChart className="size-3" />
@@ -240,7 +240,7 @@ function ExamplesDropdown({
         <Button
           variant="outline"
           size="sm"
-          className="h-7 px-2.5 text-[11px] gap-1 justify-between w-full max-w-xs"
+          className="h-7 px-2.5 text-xs gap-1 justify-between w-full max-w-xs"
         >
           <span className="truncate">{displayValue || t('solverSelectExample')}</span>
           <ChevronDown className="size-3 opacity-60 shrink-0" />
@@ -250,18 +250,18 @@ function ExamplesDropdown({
         {groups.map((group, gi) => (
           <div key={group.title}>
             {gi > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuLabel className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            <DropdownMenuLabel className="text-2xs uppercase tracking-wide text-muted-foreground">
               {group.title}
             </DropdownMenuLabel>
             {group.items.map((item) => (
               <DropdownMenuItem
                 key={item.expr}
                 onClick={() => onPick(item.expr)}
-                className="flex items-center justify-between gap-2 text-[11.5px]"
+                className="flex items-center justify-between gap-2 text-sm"
               >
                 <span className="font-mono">{item.label}</span>
                 {item.hint && (
-                  <span className="text-[9.5px] text-muted-foreground">{item.hint}</span>
+                  <span className="text-2xs text-muted-foreground">{item.hint}</span>
                 )}
               </DropdownMenuItem>
             ))}
@@ -362,12 +362,12 @@ function EquationSection() {
       {/* 输入区 */}
       <div className="space-y-3">
         <div>
-          <label className="text-[11px] text-muted-foreground">{t('solverEquationForm')}</label>
+          <label className="text-xs text-muted-foreground">{t('solverEquationForm')}</label>
           <Input
             value={equation}
             onChange={(e) => setEquation(e.target.value)}
             placeholder={t('solverEquationPlaceholder')}
-            className="h-9 text-[13px] font-mono mt-1"
+            className="h-9 text-base font-mono mt-1"
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSolve();
             }}
@@ -380,48 +380,48 @@ function EquationSection() {
             ? inputToLatex(equation)
             : `${inputToLatex(equation.slice(0, eqIdx))} = ${inputToLatex(equation.slice(eqIdx + 1))}`;
           return latex ? (
-            <div className="rounded-md border border-border/50 bg-muted/30 px-3 py-2 overflow-x-auto">
+            <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 overflow-x-auto">
               <FormulaRenderer latex={latex} displayMode fitToContainer={true} className="text-sm" />
             </div>
           ) : null;
         })()}
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverCalcVar')}</label>
+            <label className="text-xs text-muted-foreground">{t('solverCalcVar')}</label>
             <Select value={varName} onValueChange={setVarName}>
-              <SelectTrigger className="h-8 text-[12px] mt-1 font-mono">
+              <SelectTrigger className="h-8 text-sm mt-1 font-mono">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {['x', 'y', 'z', 't', 'n'].map((v) => (
-                  <SelectItem key={v} value={v} className="text-[12px] font-mono">{v}</SelectItem>
+                  <SelectItem key={v} value={v} className="text-sm font-mono">{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverRange')} a</label>
+            <label className="text-xs text-muted-foreground">{t('solverRange')} a</label>
             <Input
               type="number"
               value={rangeA}
               step="any"
               onChange={(e) => setRangeA(parseFloat(e.target.value) || 0)}
-              className="h-8 text-[12px] mt-1"
+              className="h-8 text-sm mt-1"
             />
           </div>
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverRange')} b</label>
+            <label className="text-xs text-muted-foreground">{t('solverRange')} b</label>
             <Input
               type="number"
               value={rangeB}
               step="any"
               onChange={(e) => setRangeB(parseFloat(e.target.value) || 0)}
-              className="h-8 text-[12px] mt-1"
+              className="h-8 text-sm mt-1"
             />
           </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground">{t('solverSolveMode')}</span>
+          <span className="text-xs text-muted-foreground">{t('solverSolveMode')}</span>
           <ToggleGroup
             type="single"
             value={solveMode}
@@ -432,16 +432,16 @@ function EquationSection() {
             size="sm"
             className="h-7"
           >
-            <ToggleGroupItem value="numeric" className="h-7 px-2.5 text-[11px]">{t('solverNumericSolution')}</ToggleGroupItem>
-            <ToggleGroupItem value="symbolic" className="h-7 px-2.5 text-[11px]">{t('solverSymbolicSolution')}</ToggleGroupItem>
+            <ToggleGroupItem value="numeric" className="h-7 px-2.5 text-xs">{t('solverNumericSolution')}</ToggleGroupItem>
+            <ToggleGroupItem value="symbolic" className="h-7 px-2.5 text-xs">{t('solverSymbolicSolution')}</ToggleGroupItem>
           </ToggleGroup>
         </div>
-        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-[12.5px] gap-1.5" size="sm">
+        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-base gap-1.5" size="sm">
           <Play className="size-4" />
           {t('solverSolve')}
         </Button>
         <div>
-          <div className="text-[11px] text-muted-foreground mb-1">{t('solverExamples')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('solverExamples')}</div>
           <ExamplesDropdown groups={equationExamples} displayValue={equation} onPick={setEquation} />
         </div>
         {/* M2 — 求解器就地 AI 输入：把当前方程与范围打包发给 AI。 */}
@@ -463,12 +463,12 @@ function EquationSection() {
                 onSendToPlot={() => sendToPlot([equationToPlotExpr(equation)])}
               />
               {result.symbolicFallback && (
-                <div className="text-[11px] text-amber-600 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1 mb-2">
+                <div className="text-xs text-amber-600 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1 mb-2">
                   {t('solverSymbolicFallback')}
                 </div>
               )}
               {result.info && (
-                <div className="text-[11px] text-primary/80 bg-primary/5 border border-primary/20 rounded px-2 py-1 mb-2">
+                <div className="text-xs text-primary/80 bg-primary/5 border border-primary/20 rounded px-2 py-1 mb-2">
                   {result.kind === 'polynomial' && t('solverKindPolynomial')}
                   {result.kind === 'transcendental' && t('solverKindTranscendental')}
                   {result.kind === 'symbolic' && t('solverKindSymbolic')}
@@ -489,7 +489,7 @@ function EquationSection() {
                     <div
                       key={i}
                       className={cn(
-                        'rounded border px-2 py-1 text-[11.5px] font-mono',
+                        'rounded border px-2 py-1 text-sm font-mono',
                         Math.abs(r.im) < 1e-9
                           ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300'
                           : 'border-violet-500/30 bg-violet-500/5 text-violet-700 dark:text-violet-300',
@@ -505,7 +505,7 @@ function EquationSection() {
               )}
             </>
           ) : (
-            <div className="min-h-[220px] grid place-items-center text-[12px] text-muted-foreground">
+            <div className="min-h-[220px] grid place-items-center text-sm text-muted-foreground">
               {t('solverInputPrompt')}
             </div>
           )}
@@ -595,20 +595,20 @@ function SystemSection() {
     <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
-          <label className="text-[11px] text-muted-foreground">{t('solverSystemInput')}</label>
+          <label className="text-xs text-muted-foreground">{t('solverSystemInput')}</label>
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={t('solverSystemPlaceholder')}
-            className="min-h-[120px] text-[13px] font-mono mt-1 bg-muted/30 resize-y"
+            className="min-h-[120px] text-base font-mono mt-1 bg-muted/30 resize-y"
           />
         </div>
-        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-[12.5px] gap-1.5" size="sm">
+        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-base gap-1.5" size="sm">
           <Play className="size-4" />
           {t('solverSystemSolve')}
         </Button>
         <div>
-          <div className="text-[11px] text-muted-foreground mb-1">{t('solverExamples')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('solverExamples')}</div>
           <ExamplesDropdown
             groups={systemExamples}
             displayValue={text.split('\n')[0]}
@@ -631,7 +631,7 @@ function SystemSection() {
                 <ResultHeader label={t('solverSolveResult')} />
                 <div
                   className={cn(
-                    'rounded-md border px-3 py-2 text-[12.5px] font-medium mb-2',
+                    'rounded-md border px-3 py-2 text-base font-medium mb-2',
                     solution.kind === 'unique' &&
                       'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
                     solution.kind === 'none' &&
@@ -643,7 +643,7 @@ function SystemSection() {
                   {solution.kind === 'unique' && t('solverUniqueSolution')}
                   {solution.kind === 'none' && t('solverNoSolution')}
                   {solution.kind === 'infinite' && t('solverMultipleSolutions')}
-                  <span className="ml-2 text-[10.5px] font-mono opacity-75">
+                  <span className="ml-2 text-xs font-mono opacity-75">
                     rank(A) = {solution.rankA}，rank([A|b]) = {solution.rankAug}，n = {solution.nUnknowns}
                   </span>
                 </div>
@@ -655,7 +655,7 @@ function SystemSection() {
                     {varList.map((v, i) => (
                       <div
                         key={v}
-                        className="rounded border border-emerald-500/30 bg-emerald-500/5 px-2 py-1 text-[11.5px] font-mono text-emerald-700 dark:text-emerald-300"
+                        className="rounded border border-emerald-500/30 bg-emerald-500/5 px-2 py-1 text-sm font-mono text-emerald-700 dark:text-emerald-300"
                       >
                         {v} = {solution.vector![i]}
                       </div>
@@ -671,7 +671,7 @@ function SystemSection() {
                 )}
               </>
             ) : (
-              <div className="min-h-[220px] grid place-items-center text-[12px] text-muted-foreground">
+              <div className="min-h-[220px] grid place-items-center text-sm text-muted-foreground">
                 {t('solverSystemInputPrompt')}
               </div>
             )
@@ -781,12 +781,12 @@ function DerivativeSection() {
     <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
-          <label className="text-[11px] text-muted-foreground">{t('solverCalcInput')}</label>
+          <label className="text-xs text-muted-foreground">{t('solverCalcInput')}</label>
           <Input
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
             placeholder="f(x) = ..."
-            className="h-9 text-[13px] font-mono mt-1"
+            className="h-9 text-base font-mono mt-1"
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSolve();
             }}
@@ -794,26 +794,26 @@ function DerivativeSection() {
         </div>
         {/* 实时公式预览 */}
         {expr.trim() && previewLatex && (
-          <div className="rounded-md border border-border/50 bg-muted/30 px-3 py-2 overflow-x-auto">
+          <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 overflow-x-auto">
             <FormulaRenderer latex={previewLatex} displayMode fitToContainer={true} className="text-sm" />
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverCalcVar')}</label>
+            <label className="text-xs text-muted-foreground">{t('solverCalcVar')}</label>
             <Select value={varName} onValueChange={setVarName}>
-              <SelectTrigger className="h-8 w-28 text-[12px] mt-1 font-mono">
+              <SelectTrigger className="h-8 w-28 text-sm mt-1 font-mono">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {['x', 'y', 'z', 't', 'n'].map((v) => (
-                  <SelectItem key={v} value={v} className="text-[12px] font-mono">{v}</SelectItem>
+                  <SelectItem key={v} value={v} className="text-sm font-mono">{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="flex items-end justify-between gap-2 pb-0.5">
-            <span className="text-[11px] text-muted-foreground">{t('solverDerivativeOrder')}</span>
+            <span className="text-xs text-muted-foreground">{t('solverDerivativeOrder')}</span>
             <ToggleGroup
               type="single"
               value={String(order)}
@@ -825,18 +825,18 @@ function DerivativeSection() {
               size="sm"
               className="h-8"
             >
-              <ToggleGroupItem value="1" className="h-8 px-2.5 text-[11px]">{t('solverOrder1')}</ToggleGroupItem>
-              <ToggleGroupItem value="2" className="h-8 px-2.5 text-[11px]">{t('solverOrder2')}</ToggleGroupItem>
-              <ToggleGroupItem value="3" className="h-8 px-2.5 text-[11px]">{t('solverOrder3')}</ToggleGroupItem>
+              <ToggleGroupItem value="1" className="h-8 px-2.5 text-xs">{t('solverOrder1')}</ToggleGroupItem>
+              <ToggleGroupItem value="2" className="h-8 px-2.5 text-xs">{t('solverOrder2')}</ToggleGroupItem>
+              <ToggleGroupItem value="3" className="h-8 px-2.5 text-xs">{t('solverOrder3')}</ToggleGroupItem>
             </ToggleGroup>
           </div>
         </div>
-        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-[12.5px] gap-1.5" size="sm">
+        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-base gap-1.5" size="sm">
           <FunctionSquare className="size-4" />
           {t('solverCalcDerivative')}
         </Button>
         <div>
-          <div className="text-[11px] text-muted-foreground mb-1">{t('solverExamples')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('solverExamples')}</div>
           <ExamplesDropdown groups={derivExamples} displayValue={expr} onPick={setExpr} />
         </div>
       </div>
@@ -853,7 +853,7 @@ function DerivativeSection() {
               <div className="overflow-x-auto min-h-max">
                 <FormulaRenderer latex={result.latex} displayMode fitToContainer={true} />
               </div>
-              <div className="mt-1 text-[10.5px] font-mono text-muted-foreground break-all">
+              <div className="mt-1 text-xs font-mono text-muted-foreground break-all">
                 <span className="text-foreground/60">f′({varName}) = </span>
                 {result.resultString}
               </div>
@@ -862,7 +862,7 @@ function DerivativeSection() {
               )}
             </>
           ) : (
-            <div className="min-h-[220px] grid place-items-center text-[12px] text-muted-foreground">
+            <div className="min-h-[220px] grid place-items-center text-sm text-muted-foreground">
               {t('solverDerivativeInputPrompt')}
             </div>
           )}
@@ -964,12 +964,12 @@ function IntegralSection() {
     <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
-          <label className="text-[11px] text-muted-foreground">{t('solverCalcInput')}</label>
+          <label className="text-xs text-muted-foreground">{t('solverCalcInput')}</label>
           <Input
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
             placeholder="f(x) = ..."
-            className="h-9 text-[13px] font-mono mt-1"
+            className="h-9 text-base font-mono mt-1"
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSolve();
             }}
@@ -983,27 +983,27 @@ function IntegralSection() {
             ? `\\int_{${lower}}^{${upper}} ${exprLatex} \\, d${varName}`
             : `\\int ${exprLatex} \\, d${varName}`;
           return (
-            <div className="rounded-md border border-border/50 bg-muted/30 px-3 py-2 overflow-x-auto">
+            <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 overflow-x-auto">
               <FormulaRenderer latex={latex} displayMode fitToContainer={true} className="text-sm" />
             </div>
           );
         })()}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverCalcVar')}</label>
+            <label className="text-xs text-muted-foreground">{t('solverCalcVar')}</label>
             <Select value={varName} onValueChange={setVarName}>
-              <SelectTrigger className="h-8 text-[12px] mt-1 font-mono">
+              <SelectTrigger className="h-8 text-sm mt-1 font-mono">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {['x', 'y', 'z', 't', 'n'].map((v) => (
-                  <SelectItem key={v} value={v} className="text-[12px] font-mono">{v}</SelectItem>
+                  <SelectItem key={v} value={v} className="text-sm font-mono">{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="flex items-end justify-between pb-0.5">
-            <span className="text-[11px] text-muted-foreground">{t('solverDefiniteIntegral')}</span>
+            <span className="text-xs text-muted-foreground">{t('solverDefiniteIntegral')}</span>
             <ToggleGroup
               type="single"
               value={definite ? 'def' : 'indef'}
@@ -1012,41 +1012,41 @@ function IntegralSection() {
               size="sm"
               className="h-7"
             >
-              <ToggleGroupItem value="indef" className="h-7 px-2 text-[11px]">{t('solverIndefiniteIntegral')}</ToggleGroupItem>
-              <ToggleGroupItem value="def" className="h-7 px-2 text-[11px]">{t('solverDefiniteIntegral')}</ToggleGroupItem>
+              <ToggleGroupItem value="indef" className="h-7 px-2 text-xs">{t('solverIndefiniteIntegral')}</ToggleGroupItem>
+              <ToggleGroupItem value="def" className="h-7 px-2 text-xs">{t('solverDefiniteIntegral')}</ToggleGroupItem>
             </ToggleGroup>
           </div>
         </div>
         {definite && (
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] text-muted-foreground">{t('solverCalcLower')}</label>
+              <label className="text-xs text-muted-foreground">{t('solverCalcLower')}</label>
               <Input
                 type="number"
                 value={lower}
                 step="any"
                 onChange={(e) => setLower(parseFloat(e.target.value) || 0)}
-                className="h-8 text-[12px] mt-1"
+                className="h-8 text-sm mt-1"
               />
             </div>
             <div>
-              <label className="text-[11px] text-muted-foreground">{t('solverCalcUpper')}</label>
+              <label className="text-xs text-muted-foreground">{t('solverCalcUpper')}</label>
               <Input
                 type="number"
                 value={upper}
                 step="any"
                 onChange={(e) => setUpper(parseFloat(e.target.value) || 0)}
-                className="h-8 text-[12px] mt-1"
+                className="h-8 text-sm mt-1"
               />
             </div>
           </div>
         )}
-        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-[12.5px] gap-1.5" size="sm">
+        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-base gap-1.5" size="sm">
           <LineChart className="size-4" />
           {t('solverCalcIntegral')}
         </Button>
         <div>
-          <div className="text-[11px] text-muted-foreground mb-1">{t('solverExamples')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('solverExamples')}</div>
           <ExamplesDropdown groups={integralExamples} displayValue={expr} onPick={setExpr} />
         </div>
       </div>
@@ -1073,7 +1073,7 @@ function IntegralSection() {
                 />
               </div>
               {result.numerical !== undefined && (
-                <div className="mt-1.5 text-[11.5px] font-mono text-muted-foreground">
+                <div className="mt-1.5 text-sm font-mono text-muted-foreground">
                   {t('solverNumericResult')} {parseFloat(result.numerical.toPrecision(8))}
                 </div>
               )}
@@ -1082,7 +1082,7 @@ function IntegralSection() {
               )}
             </>
           ) : (
-            <div className="min-h-[220px] grid place-items-center text-[12px] text-muted-foreground">
+            <div className="min-h-[220px] grid place-items-center text-sm text-muted-foreground">
               {t('solverIntegralInputPrompt')}
             </div>
           )}
@@ -1194,12 +1194,12 @@ function LimitSection() {
     <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
-          <label className="text-[11px] text-muted-foreground">{t('solverCalcInput')}</label>
+          <label className="text-xs text-muted-foreground">{t('solverCalcInput')}</label>
           <Input
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
             placeholder="f(x) = ..."
-            className="h-9 text-[13px] font-mono mt-1"
+            className="h-9 text-base font-mono mt-1"
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSolve();
             }}
@@ -1211,41 +1211,41 @@ function LimitSection() {
           if (!exprLatex) return null;
           const latex = `\\lim_{${varName} \\to ${pointDisplay}} ${exprLatex}`;
           return (
-            <div className="rounded-md border border-border/50 bg-muted/30 px-3 py-2 overflow-x-auto">
+            <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 overflow-x-auto">
               <FormulaRenderer latex={latex} displayMode fitToContainer={true} className="text-sm" />
             </div>
           );
         })()}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverCalcVar')}</label>
+            <label className="text-xs text-muted-foreground">{t('solverCalcVar')}</label>
             <Select value={varName} onValueChange={setVarName}>
-              <SelectTrigger className="h-8 text-[12px] mt-1 font-mono">
+              <SelectTrigger className="h-8 text-sm mt-1 font-mono">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {['x', 'y', 'z', 't', 'n'].map((v) => (
-                  <SelectItem key={v} value={v} className="text-[12px] font-mono">{v}</SelectItem>
+                  <SelectItem key={v} value={v} className="text-sm font-mono">{v}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <label className="text-[11px] text-muted-foreground">{t('solverCalcPoint')}</label>
+            <label className="text-xs text-muted-foreground">{t('solverCalcPoint')}</label>
             <Input
               value={pointText}
               onChange={(e) => setPointText(e.target.value)}
               placeholder={t('solverPointPlaceholder')}
-              className="h-8 text-[12px] mt-1 font-mono"
+              className="h-8 text-sm mt-1 font-mono"
             />
           </div>
         </div>
-        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-[12.5px] gap-1.5" size="sm">
+        <Button onClick={handleSolve} disabled={working} className="w-full h-9 text-base gap-1.5" size="sm">
           <Target className="size-4" />
           {t('solverComputeLimit')}
         </Button>
         <div>
-          <div className="text-[11px] text-muted-foreground mb-1">{t('solverExamples')}</div>
+          <div className="text-xs text-muted-foreground mb-1">{t('solverExamples')}</div>
           <ExamplesDropdown groups={limitExamples} displayValue={expr} onPick={setExpr} />
         </div>
       </div>
@@ -1270,7 +1270,7 @@ function LimitSection() {
                 />
               </div>
               {result.numerical !== undefined && (
-                <div className="mt-1.5 text-[11.5px] font-mono text-muted-foreground">
+                <div className="mt-1.5 text-sm font-mono text-muted-foreground">
                   {t('solverNumericResult')} {parseFloat(result.numerical.toPrecision(8))}
                 </div>
               )}
@@ -1279,7 +1279,7 @@ function LimitSection() {
               )}
             </>
           ) : (
-            <div className="min-h-[220px] grid place-items-center text-[12px] text-muted-foreground">
+            <div className="min-h-[220px] grid place-items-center text-sm text-muted-foreground">
               {t('solverLimitInputPrompt')}
             </div>
           )}
@@ -1303,7 +1303,7 @@ export function SolverWorkbench() {
       <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
         <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
           <FunctionSquare className="size-3.5 text-primary" />
-          <span className="text-[12px] font-semibold tracking-tight">{t('solverWorkbenchTitle')}</span>
+          <span className="text-sm font-semibold tracking-tight">{t('solverWorkbenchTitle')}</span>
         </div>
         <ScrollArea className="flex-1 min-h-0">
           <ul className="p-2 space-y-1">
@@ -1333,8 +1333,8 @@ export function SolverWorkbench() {
                       <Icon className="size-3.5" />
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[12px] font-semibold truncate">{t(item.labelKey)}</div>
-                      <div className="text-[10px] text-muted-foreground truncate">{t(item.descKey)}</div>
+                      <div className="text-sm font-semibold truncate">{t(item.labelKey)}</div>
+                      <div className="text-2xs text-muted-foreground truncate">{t(item.descKey)}</div>
                     </div>
                   </button>
                 </li>
@@ -1342,7 +1342,7 @@ export function SolverWorkbench() {
             })}
           </ul>
         </ScrollArea>
-        <div className="shrink-0 px-3 py-2 border-t border-border/60 text-[10px] text-muted-foreground leading-relaxed">
+        <div className="shrink-0 px-3 py-2 border-t border-border/60 text-2xs text-muted-foreground leading-relaxed">
           {t('solverFooterHint')}
         </div>
       </aside>
@@ -1352,8 +1352,8 @@ export function SolverWorkbench() {
         {/* 标题条 */}
         <div className="shrink-0 h-11 px-4 flex items-center gap-2 border-b border-border/60 bg-background/30">
           <active.icon className="size-4 text-primary" />
-          <span className="text-[13px] font-semibold tracking-tight">{t(active.labelKey)}</span>
-          <span className="text-[11px] text-muted-foreground">{t(active.descKey)}</span>
+          <span className="text-base font-semibold tracking-tight">{t(active.labelKey)}</span>
+          <span className="text-xs text-muted-foreground">{t(active.descKey)}</span>
         </div>
 
         <ScrollArea className="flex-1 min-h-0">

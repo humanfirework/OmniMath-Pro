@@ -43,7 +43,7 @@ export function ControlTheoryWorkbench() {
       {/* ─── 左侧章节导航 ─────────────────────────────────────── */}
       <aside className="w-56 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
         <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
-          <span className="text-[12px] font-semibold tracking-tight">控制理论</span>
+          <span className="text-sm font-semibold tracking-tight">控制理论</span>
         </div>
         <ScrollArea className="flex-1 min-h-0">
           <ul className="p-2 space-y-1">
@@ -61,8 +61,8 @@ export function ControlTheoryWorkbench() {
                         : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
                     )}
                   >
-                    <div className="text-[12px] font-medium leading-tight">{item.label}</div>
-                    <div className="text-[10px] text-muted-foreground/80 leading-tight mt-0.5">{item.desc}</div>
+                    <div className="text-sm font-medium leading-tight">{item.label}</div>
+                    <div className="text-2xs text-muted-foreground/80 leading-tight mt-0.5">{item.desc}</div>
                   </button>
                 </li>
               );
@@ -74,10 +74,10 @@ export function ControlTheoryWorkbench() {
       {/* ─── 右侧主区域 ──────────────────────────────────────── */}
       <main className="flex-1 min-w-0 min-h-0 flex flex-col">
         <div className="shrink-0 h-11 px-4 flex items-center gap-2 border-b border-border/60 bg-background/30">
-          <span className="text-[13px] font-semibold tracking-tight">
+          <span className="text-base font-semibold tracking-tight">
             {NAV.find((n) => n.id === tab)?.label}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {NAV.find((n) => n.id === tab)?.desc}
           </span>
         </div>
@@ -93,17 +93,17 @@ export function ControlTheoryWorkbench() {
             </div>
             <div className={cn(tab !== 'signal' && 'hidden')}>
               <div className="flex flex-wrap items-center gap-1 mb-3">
-                <span className="text-[11px] text-muted-foreground mr-1">建模方式</span>
+                <span className="text-xs text-muted-foreground mr-1">建模方式</span>
                 {(['block', 'visual', 'formula'] as SignalSub[]).map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => setSignalSub(s)}
                     className={cn(
-                      'h-7 px-3 rounded-md text-[11.5px] border transition-colors',
+                      'h-7 px-3 rounded-md text-sm border transition-colors',
                       signalSub === s
                         ? 'border-primary/50 bg-primary/10 text-primary'
-                        : 'border-border/50 text-muted-foreground hover:bg-accent/60',
+                        : 'border-border/60 text-muted-foreground hover:bg-accent/60',
                     )}
                   >
                     {s === 'block' ? '方框图（画图）' : s === 'visual' ? '信号流图（画图）' : '公式输入（梅逊）'}

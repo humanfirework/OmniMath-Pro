@@ -115,12 +115,19 @@ export function CodeEditor({
   //      them in a flex column; our forced min-height/display overrides
   //      desynced the gutter rows from the content (:cm-line) rows.
   //
-  //  FIX: use border-box (CodeMirror's native model), drop the per-element
-  //  height hacks, set ONE consistent line-height/size on the root so both
-  //  gutter and content inherit it, and keep gutter/content top padding
-  //  identical. CodeMirror then measures the rendered line height and
-  //  aligns gutter + content perfectly by construction.
-  const GUTTER_PAD_Y = '4px'; // matches CodeMirror's default .cm-content padding
+  //  FIX (2026-10)：**gutter 不要再加纵向 padding**。
+  //
+  //  CodeMirror 的行号槽不是"跟着正文流排"，而是按文档坐标逐格绝对定位：
+  //  Gutter 的 UpdateContext 起点被初始化成 `-documentPadding.top`
+  //  （@codemirror/view dist 里 `new UpdateContext(gutter, viewport, -documentPadding.top)`），
+  //  也就是**它已经替我们补偿过 .cm-content 的 padding-top 了**。
+  //  此前这里又给 .cm-gutters 加了一份同样的 4px —— 第二次补偿没有任何代码抵消，
+  //  于是整列行号下移 4px；而 .cm-gutters 是 height:100% + border-box，
+  //  多出的 padding 让内容盒少了 8px，子元素总高超出后 flex-shrink 生效，
+  //  **每个可见行号格再被按比例压扁** —— 这就是"越往下越歪"的来源。
+  //
+  //  结论：纵向对齐由 CodeMirror 自己保证，我们只负责横向留白与视觉。
+  const CONTENT_PAD_Y = '4px'; // .cm-content 的纵向 padding（由 CM 自动补偿到 gutter）
 
   const editorTheme = useMemo(() => EditorView.theme({
     // Root: single source of truth for metrics. The line-height unitless
@@ -147,9 +154,7 @@ export function CodeEditor({
       fontFamily: 'ui-monospace, "Geist Mono", "JetBrains Mono", monospace',
       fontSize: `${fontSize}px`,
       lineHeight: '1.5',
-      // Top/bottom padding MUST equal .cm-content's — otherwise the first
-      // and last rows visibly drift between gutter and content.
-      padding: `${GUTTER_PAD_Y} 0`,
+      // 纵向 padding 必须为 0 —— 见上方注释。横向留白仍在 gutterElement 上。
     },
     // No height/display overrides here — CodeMirror positions gutter rows
     // via inline style.height + flex column, which auto-aligns with content.
@@ -164,6 +169,9 @@ export function CodeEditor({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'flex-end',
+      // gutter 是 flex 列容器且 height:100%：容器一旦比内容矮，默认 flex-shrink:1
+      // 会把每个行号格按比例压扁，行号就与正文错行。固定为 0 让溢出走滚动。
+      flexShrink: 0,
       padding: '0 8px 0 12px',
       minWidth: '36px',
       // Use line-height: 1 (NOT 1.5) inside gutter cells. The cell's height
@@ -216,9 +224,9 @@ export function CodeEditor({
     '.cm-content': {
       caretColor: 'var(--primary, #2dd4bf)',
       lineHeight: '1.5',
-      // Top/bottom MUST equal .cm-gutters' GUTTER_PAD_Y. Left/right can be
-      // whatever we want.
-      padding: `${GUTTER_PAD_Y} 16px ${GUTTER_PAD_Y} 12px`,
+      // 纵向 padding 只在这里设一次；gutter 由 CodeMirror 自动补偿
+      // （见上方 CONTENT_PAD_Y 的说明）。左右留白随意。
+      padding: `${CONTENT_PAD_Y} 16px ${CONTENT_PAD_Y} 12px`,
     },
     '.cm-line': {
       lineHeight: '1.5',
@@ -326,29 +334,16 @@ export function CodeEditor({
     const view = new EditorView({ state, parent: containerRef.current });
     viewRef.current = view;
 
-    const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        if (wheelRafRef.current !== null) return; // already scheduled
-        wheelRafRef.current = requestAnimationFrame(() => {
-          wheelRafRef.current = null;
-          const current = useSettingsStore.getState().editorFontSize;
-          const delta = e.deltaY < 0 ? 1 : -1;
-          const next = current + delta;
-          if (next >= 10 && next <= 24) {
-            useSettingsStore.getState().setEditorFontSize(next);
-          }
-        });
-      }
-    };
-    containerRef.current.addEventListener('wheel', handleWheel, { passive: false });
+    // 注意：Ctrl/Cmd+滚轮缩放**只在 EditorPanel 的容器上**挂了一次。
+    // 这里曾经还有一份（夹 10..24），与 EditorPanel 那份（夹 8..32 由 store 负责）
+    // 同时生效 —— 一次滚轮被处理两次，且两个区间不一致：滚到 25 就再也放不大，
+    // 而设置面板里明明能调到 32。删掉这一份，只保留容器级的那一个。
 
     return () => {
-      containerRef.current?.removeEventListener('wheel', handleWheel);
       view.destroy();
       viewRef.current = null;
     };
-     
+
   }, []);
 
   /* ─── Reconfigure theme when font size changes ─ */

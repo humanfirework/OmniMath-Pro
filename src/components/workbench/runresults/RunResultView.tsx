@@ -324,7 +324,7 @@ export function RunResultView({ panel, className }: RunResultViewProps) {
               const idx = PLAYBACK_RATES.indexOf(rate as (typeof PLAYBACK_RATES)[number]);
               setRate(PLAYBACK_RATES[(idx + 1) % PLAYBACK_RATES.length]);
             }}
-            className="flex h-6 items-center gap-1 rounded-md border border-transparent bg-background/60 px-1.5 font-mono text-[10px] tabular-nums text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+            className="flex h-6 items-center gap-1 rounded-md border border-transparent bg-background/60 px-1.5 font-mono text-2xs tabular-nums text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
           >
             <Gauge className="size-3.5" />
             {rate}x
@@ -340,7 +340,7 @@ export function RunResultView({ panel, className }: RunResultViewProps) {
               key={c.id}
               onClick={() => toggleCurveVisible(panel.id, c.id)}
               title={c.visible === false ? '点击显示' : '点击隐藏'}
-              className={`flex items-center gap-1.5 text-[10px] leading-tight rounded px-1 py-0.5 text-left transition-colors ${
+              className={`flex items-center gap-1.5 text-2xs leading-tight rounded px-1 py-0.5 text-left transition-colors ${
                 c.visible === false ? 'opacity-40' : 'opacity-90'
               } hover:bg-accent/40`}
             >
@@ -358,7 +358,7 @@ export function RunResultView({ panel, className }: RunResultViewProps) {
 
       {/* 曲线计数摘要（图例超长时） */}
       {legendCurves.length > LEGEND_MAX && (
-        <span className="absolute left-1.5 bottom-7 text-[10px] text-muted-foreground/70 select-none">
+        <span className="absolute left-1.5 bottom-7 text-2xs text-muted-foreground/70 select-none">
           {legendCurves.length} 条曲线
         </span>
       )}
@@ -375,14 +375,14 @@ export function RunResultView({ panel, className }: RunResultViewProps) {
             className="w-24 h-1.5 accent-primary cursor-pointer"
             title="帧滑杆"
           />
-          <span className="text-[10px] font-mono text-muted-foreground/80 tabular-nums">
+          <span className="text-2xs font-mono text-muted-foreground/80 tabular-nums">
             {frameIndex + 1}/{panel.animation.frames.length}
           </span>
         </div>
       )}
 
       {/* 坐标读出（左下角） */}
-      <div className="absolute left-1.5 bottom-1.5 text-[10px] font-mono text-muted-foreground/80 select-none pointer-events-none">
+      <div className="absolute left-1.5 bottom-1.5 text-2xs font-mono text-muted-foreground/80 select-none pointer-events-none">
         {hover ? `(${fmt(hover.x)}, ${fmt(hover.y)})` : '(x, y)'}
       </div>
     </div>

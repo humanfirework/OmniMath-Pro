@@ -175,13 +175,13 @@ function SciSection({
       <button
         type="button"
         onClick={() => onToggle(id)}
-        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-accent/40 text-[11px] font-medium text-muted-foreground transition-colors"
+        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-accent/40 text-xs font-medium text-muted-foreground transition-colors"
       >
         <ChevronRight
           className={cn('size-3 transition-transform shrink-0', collapsed ? '' : 'rotate-90')}
         />
         <span className="flex-1 text-left">{label}</span>
-        <span className="text-[9px] text-muted-foreground/50">{collapsed ? '展开' : '收起'}</span>
+        <span className="text-2xs text-muted-foreground/50">{collapsed ? '展开' : '收起'}</span>
       </button>
       <AnimatePresence initial={false}>
         {!collapsed && (
@@ -1329,7 +1329,7 @@ export function FloatingCalculator() {
                     </div>
                     <div className="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-1">
                       {history.length === 0 ? (
-                        <div className="px-2 py-2 text-[11px] text-muted-foreground italic">
+                        <div className="px-2 py-2 text-xs text-muted-foreground italic">
                           {t('histNoHistory')}
                         </div>
                       ) : (
@@ -1347,7 +1347,7 @@ export function FloatingCalculator() {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0 }}
                                 transition={{ duration: 0.18 }}
-                                className="rounded-lg border border-border/50 bg-muted/20 overflow-hidden group/card"
+                                className="rounded-lg border border-border/60 bg-muted/20 overflow-hidden group/card"
                               >
                                 {/* Card header — click to expand/collapse */}
                                 <button
@@ -1363,10 +1363,10 @@ export function FloatingCalculator() {
                                   >
                                     <ChevronRight className="size-3.5" />
                                   </motion.span>
-                                  <span className="flex-1 truncate text-[11px] font-mono text-foreground/80">
+                                  <span className="flex-1 truncate text-xs font-mono text-foreground/80">
                                     {expr}
                                   </span>
-                                  <span className="shrink-0 text-[10px] font-mono text-primary/70 truncate max-w-[70px]">
+                                  <span className="shrink-0 text-2xs font-mono text-primary/70 truncate max-w-[70px]">
                                     {result}
                                   </span>
                                 </button>
@@ -1381,14 +1381,14 @@ export function FloatingCalculator() {
                                       className="overflow-hidden"
                                     >
                                       <div className="px-2 pb-2 pt-0.5">
-                                        <div className="text-[12px] font-mono text-primary break-all leading-snug">
+                                        <div className="text-sm font-mono text-primary break-all leading-snug">
                                           {result}
                                         </div>
                                         <div className="flex items-center gap-1 mt-1.5">
                                           <button
                                             type="button"
                                             onClick={() => reuseHistory(entry)}
-                                            className="flex-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-[10.5px] py-1 font-medium transition-colors"
+                                            className="flex-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs py-1 font-medium transition-colors"
                                           >
                                             使用
                                           </button>
@@ -1415,7 +1415,7 @@ export function FloatingCalculator() {
                         <button
                           type="button"
                           onClick={clearHistory}
-                          className="w-full text-left px-2 py-1.5 text-[11px] text-destructive hover:bg-destructive/10 rounded-md"
+                          className="w-full text-left px-2 py-1.5 text-xs text-destructive hover:bg-destructive/10 rounded-md"
                         >
                           {t('qcClearHistory')}
                         </button>
@@ -1513,7 +1513,7 @@ export function FloatingCalculator() {
                   type="button"
                   onClick={() => setMode(m)}
                   className={cn(
-                    'flex-1 text-[11px] py-2 rounded-lg font-medium transition-colors flex flex-col items-center gap-1',
+                    'flex-1 text-xs py-2 rounded-lg font-medium transition-colors flex flex-col items-center gap-1',
                     mode === m
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:bg-accent/50'
@@ -1536,7 +1536,7 @@ export function FloatingCalculator() {
                       type="button"
                       onClick={() => setConvCategory(cat)}
                       className={cn(
-                        'text-[10px] py-1.5 rounded-md transition-colors flex items-center justify-center gap-1',
+                        'text-2xs py-1.5 rounded-md transition-colors flex items-center justify-center gap-1',
                         convCategory === cat
                           ? 'bg-primary/10 text-primary'
                           : 'text-muted-foreground hover:bg-accent/50'
@@ -1550,18 +1550,18 @@ export function FloatingCalculator() {
 
                 {/* From input */}
                 <div className="space-y-1">
-                  <label className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('unitsFrom')}</label>
+                  <label className="text-2xs text-muted-foreground uppercase tracking-wider">{t('unitsFrom')}</label>
                   <div className="flex gap-1">
                     <input
                       type="text"
                       value={convValue}
                       onChange={(e) => setConvValue(e.target.value)}
-                      className="flex-1 h-8 px-2 rounded-md bg-muted/50 border border-border/50 text-sm font-mono outline-none focus:border-primary/50"
+                      className="flex-1 h-8 px-2 rounded-md bg-muted/50 border border-border/60 text-sm font-mono outline-none focus:border-primary/50"
                     />
                     <select
                       value={convFrom}
                       onChange={(e) => setConvFrom(e.target.value)}
-                      className="h-8 px-1 rounded-md bg-muted/50 border border-border/50 text-xs outline-none"
+                      className="h-8 px-1 rounded-md bg-muted/50 border border-border/60 text-xs outline-none"
                     >
                       {UNIT_CATEGORIES[convCategory].units.map((u) => (
                         <option key={u.id} value={u.id}>{u.label}</option>
@@ -1579,14 +1579,14 @@ export function FloatingCalculator() {
                     setConvTo(tmp);
                     setConvValue(convResult || '1');
                   }}
-                  className="w-full flex items-center justify-center gap-1 py-1 text-[11px] text-muted-foreground hover:text-primary"
+                  className="w-full flex items-center justify-center gap-1 py-1 text-xs text-muted-foreground hover:text-primary"
                 >
                   <ArrowLeftRight className="size-3" /> {t('unitsSwap')}
                 </button>
 
                 {/* To result */}
                 <div className="space-y-1">
-                  <label className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('unitsTo')}</label>
+                  <label className="text-2xs text-muted-foreground uppercase tracking-wider">{t('unitsTo')}</label>
                   <div className="flex gap-1">
                     <div className="flex-1 h-8 px-2 rounded-md bg-primary/5 border border-primary/20 text-sm font-mono text-primary flex items-center">
                       {convResult || '—'}
@@ -1594,7 +1594,7 @@ export function FloatingCalculator() {
                     <select
                       value={convTo}
                       onChange={(e) => setConvTo(e.target.value)}
-                      className="h-8 px-1 rounded-md bg-muted/50 border border-border/50 text-xs outline-none"
+                      className="h-8 px-1 rounded-md bg-muted/50 border border-border/60 text-xs outline-none"
                     >
                       {UNIT_CATEGORIES[convCategory].units.map((u) => (
                         <option key={u.id} value={u.id}>{u.label}</option>
@@ -1619,7 +1619,7 @@ export function FloatingCalculator() {
                         setProgJustOp(false);
                       }}
                       className={cn(
-                        'text-[10px] py-1 rounded-md font-semibold transition-colors',
+                        'text-2xs py-1 rounded-md font-semibold transition-colors',
                         progBase === base
                           ? 'bg-primary/15 text-primary'
                           : 'text-muted-foreground hover:bg-accent/50'
@@ -1631,7 +1631,7 @@ export function FloatingCalculator() {
                 </div>
 
                 {/* Base display area */}
-                <div className="space-y-1 rounded-md bg-muted/40 border border-border/50 p-2">
+                <div className="space-y-1 rounded-md bg-muted/40 border border-border/60 p-2">
                   {([
                     { label: 'DEC', value: progDec, base: 10 as ProgrammerBase },
                     { label: 'HEX', value: progHex, base: 16 as ProgrammerBase },
@@ -1641,11 +1641,11 @@ export function FloatingCalculator() {
                     <div
                       key={label}
                       className={cn(
-                        'flex items-center gap-2 text-[11px] font-mono',
+                        'flex items-center gap-2 text-xs font-mono',
                         progBase === base ? 'text-primary' : 'text-muted-foreground'
                       )}
                     >
-                      <span className="w-7 text-[9px] font-semibold opacity-70">{label}</span>
+                      <span className="w-7 text-2xs font-semibold opacity-70">{label}</span>
                       <span className="flex-1 truncate text-right">{value}</span>
                     </div>
                   ))}
@@ -1726,7 +1726,7 @@ export function FloatingCalculator() {
                       setMatrixError('');
                     }}
                     className={cn(
-                      'flex-1 text-[11px] py-1.5 rounded-md font-medium transition-colors',
+                      'flex-1 text-xs py-1.5 rounded-md font-medium transition-colors',
                       matrixSize === 2
                         ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-accent/50'
@@ -1743,7 +1743,7 @@ export function FloatingCalculator() {
                       setMatrixError('');
                     }}
                     className={cn(
-                      'flex-1 text-[11px] py-1.5 rounded-md font-medium transition-colors',
+                      'flex-1 text-xs py-1.5 rounded-md font-medium transition-colors',
                       matrixSize === 3
                         ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-accent/50'
@@ -1766,7 +1766,7 @@ export function FloatingCalculator() {
                       value={matrix[idx] ?? ''}
                       onChange={(e) => updateMatrixCell(idx, e.target.value)}
                       placeholder="0"
-                      className="h-8 w-full text-center text-xs font-mono rounded-md bg-muted/50 border border-border/50 outline-none focus:border-primary/50"
+                      className="h-8 w-full text-center text-xs font-mono rounded-md bg-muted/50 border border-border/60 outline-none focus:border-primary/50"
                     />
                   ))}
                 </div>
@@ -1781,14 +1781,14 @@ export function FloatingCalculator() {
 
                 {/* Result display */}
                 {matrixError && (
-                  <div className="text-[11px] text-destructive font-mono p-2 rounded-md bg-destructive/5 border border-destructive/20">
+                  <div className="text-xs text-destructive font-mono p-2 rounded-md bg-destructive/5 border border-destructive/20">
                     {matrixError}
                   </div>
                 )}
                 {matrixResult && (
                   <div className="space-y-1 p-2 rounded-md bg-primary/5 border border-primary/20">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('linalgResult')}</span>
+                      <span className="text-2xs text-muted-foreground uppercase tracking-wider">{t('linalgResult')}</span>
                       <button
                         type="button"
                         onClick={copyMatrixResult}
@@ -1877,7 +1877,7 @@ export function FloatingCalculator() {
                     className={cn(
                       'text-right font-mono tabular-nums h-6 truncate',
                       result.startsWith('= Error') ? 'text-rose-500' : 'text-primary',
-                      result ? 'text-lg' : 'text-[11px] text-muted-foreground',
+                      result ? 'text-lg' : 'text-xs text-muted-foreground',
                     )}
                     title={result}
                   >
@@ -1888,14 +1888,14 @@ export function FloatingCalculator() {
                       so nothing is ever cut off. */}
                   {((expression || display).length > 12) && (
                     <div
-                      className="overflow-x-auto mt-1 text-[11px] font-mono text-muted-foreground/70 whitespace-nowrap"
+                      className="overflow-x-auto mt-1 text-xs font-mono text-muted-foreground/70 whitespace-nowrap"
                       style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                     >
                       {expression || display}
                     </div>
                   )}
                   {memoryValue !== 0 && (
-                    <div className="text-[9px] text-primary/70 font-mono">M = {memoryValue}</div>
+                    <div className="text-2xs text-primary/70 font-mono">M = {memoryValue}</div>
                   )}
                   </div>
                 </div>
@@ -1903,7 +1903,7 @@ export function FloatingCalculator() {
                 {/* Buttons grid */}
                 <div className="px-3 pb-3">
                   {mode === 'scientific' && (
-                    <div className="mb-1.5 px-1.5 py-1 rounded-md bg-primary/5 border border-primary/15 text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap">
+                    <div className="mb-1.5 px-1.5 py-1 rounded-md bg-primary/5 border border-primary/15 text-2xs text-muted-foreground flex items-center gap-1 flex-wrap">
                       <Sparkles className="size-3 text-primary shrink-0" />
                       <span>
                         可直接在显示框输入方程求解，如 <span className="font-mono text-primary">solve(x^2=4, x)</span>
@@ -1914,26 +1914,26 @@ export function FloatingCalculator() {
                     <div className="grid grid-cols-5 gap-2 mb-2">
                       <Btn variant="fn" onClick={memoryClear} className="text-xs">MC</Btn>
                       <Btn variant="fn" onClick={memoryRecall} className="text-xs">MR</Btn>
-                      <Btn variant="fn" onClick={memoryAdd} className="text-[11px]">M+</Btn>
-                      <Btn variant="fn" onClick={memorySubtract} className="text-[11px]">M-</Btn>
-                      <Btn variant="fn" onClick={memoryStore} className="text-[11px]">MS</Btn>
+                      <Btn variant="fn" onClick={memoryAdd} className="text-xs">M+</Btn>
+                      <Btn variant="fn" onClick={memorySubtract} className="text-xs">M-</Btn>
+                      <Btn variant="fn" onClick={memoryStore} className="text-xs">MS</Btn>
                     </div>
                   )}
                   {mode === 'scientific' && (
                     <div className="mb-1.5 flex items-center justify-between px-0.5">
-                      <span className="text-[10px] text-muted-foreground/70">函数分区</span>
+                      <span className="text-2xs text-muted-foreground/70">函数分区</span>
                       <div className="flex gap-1">
                         <button
                           type="button"
                           onClick={() => setCollapsedSci(Object.fromEntries(SCI_SECTIONS.map((id) => [id, false])))}
-                          className="rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                          className="rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
                         >
                           全部展开
                         </button>
                         <button
                           type="button"
                           onClick={() => setCollapsedSci(Object.fromEntries(SCI_SECTIONS.map((id) => [id, true])))}
-                          className="rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                          className="rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
                         >
                           全部收起
                         </button>
@@ -2026,7 +2026,7 @@ export function FloatingCalculator() {
             )}
 
             {/* Footer hint */}
-            <div className="px-3 py-1.5 border-t border-border/60 text-[10px] text-muted-foreground flex items-center justify-between bg-muted/20">
+            <div className="px-3 py-1.5 border-t border-border/60 text-2xs text-muted-foreground flex items-center justify-between bg-muted/20">
               <span className="font-mono">Ctrl+Shift+C</span>
               <span>{t('qcDragHint')}</span>
             </div>
@@ -2067,14 +2067,14 @@ export function FloatingCalculator() {
                   className="overflow-hidden shrink-0"
                 >
                   <div className="w-[200px] h-full ml-2 rounded-xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl p-2 flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1 px-1 text-[10px] text-muted-foreground">
+                    <div className="flex items-center gap-1 px-1 text-2xs text-muted-foreground">
                       <NotebookPen className="size-3" />
                       <span>{t('qcNotepad')}</span>
                       <button
                         type="button"
                         onClick={handleExportNotepad}
                         disabled={!notepadText.trim()}
-                        className="ml-auto inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                        className="ml-auto inline-flex items-center gap-1 rounded px-1 py-0.5 text-2xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-40 disabled:pointer-events-none"
                         title={t('exportNotepad')}
                         aria-label={t('exportNotepad')}
                       >
@@ -2086,7 +2086,7 @@ export function FloatingCalculator() {
                       value={notepadText}
                       onChange={handleNotepadChange}
                       placeholder={t('qcNotepadPlaceholder')}
-                      className="flex-1 min-h-[160px] w-full resize-none rounded-md bg-muted/50 border border-border/50 p-2 text-xs font-mono outline-none focus:border-primary/50 placeholder:text-muted-foreground/60"
+                      className="flex-1 min-h-[160px] w-full resize-none rounded-md bg-muted/50 border border-border/60 p-2 text-xs font-mono outline-none focus:border-primary/50 placeholder:text-muted-foreground/60"
                     />
                   </div>
                 </motion.div>

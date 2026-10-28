@@ -306,7 +306,7 @@ export function SettingsPanel() {
                   type="button"
                   onClick={() => setCategory(cat.id)}
                   className={cn(
-                    'w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-[12px] font-medium transition-colors',
+                    'w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-primary/10 text-primary'
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/40',
@@ -317,12 +317,12 @@ export function SettingsPanel() {
                 </button>
               );
             })}
-            <div className="pt-2 mt-2 border-t border-border/40">
+            <div className="pt-2 mt-2 border-t border-border/60">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleReset}
-                className="w-full justify-start gap-2 text-[11px] text-muted-foreground hover:text-destructive"
+                className="w-full justify-start gap-2 text-xs text-muted-foreground hover:text-destructive"
               >
                 <RotateCcw className="size-3" />
                 {t('settingsResetAll')}
@@ -533,11 +533,11 @@ export function SettingsPanel() {
                 className="space-y-5"
               >
                 <div className="rounded-2xl border border-border/60 bg-background/40 p-4">
-                  <div className="flex items-center gap-2 text-[12.5px] font-semibold text-foreground/90">
+                  <div className="flex items-center gap-2 text-base font-semibold text-foreground/90">
                     <AlertTriangle className="size-4 text-rose-500" />
                     重置课堂进度
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     清除可视化课堂的「已浏览课程」标记，课程本身不受影响。
                     数据仅保存在本机。
                   </p>
@@ -545,7 +545,7 @@ export function SettingsPanel() {
                     variant="outline"
                     size="sm"
                     onClick={() => setLearnClearConfirm(true)}
-                    className="mt-3 h-8 gap-1.5 text-[11.5px] text-rose-600 hover:text-rose-500 hover:border-rose-500/40"
+                    className="mt-3 h-8 gap-1.5 text-sm text-rose-600 hover:text-rose-500 hover:border-rose-500/40"
                   >
                     <Trash2 className="size-3.5" />
                     重置课堂进度
@@ -629,7 +629,7 @@ export function SettingsPanel() {
                 transition={{ duration: 0.15 }}
                 className="space-y-3"
               >
-                <div className="rounded-md border border-border/60 bg-muted/30 p-2.5 text-[11px] text-muted-foreground">
+                <div className="rounded-md border border-border/60 bg-muted/30 p-2.5 text-xs text-muted-foreground">
                   点击"重新绑定"后按下新的快捷键组合即可修改。Esc 取消绑定。
                 </div>
                 <ShortcutsList
@@ -668,7 +668,7 @@ export function SettingsPanel() {
                   </div>
                   <h3 className="text-base font-semibold">OmniMath Pro</h3>
                   <p className="text-xs text-muted-foreground mt-1">Version {APP_VERSION}</p>
-                  <p className="text-[11px] text-muted-foreground mt-2">专业的数学计算与可视化工具</p>
+                  <p className="text-xs text-muted-foreground mt-2">专业的数学计算与可视化工具</p>
                 </div>
 
                 {/* Update check */}
@@ -705,7 +705,7 @@ export function SettingsPanel() {
                           : `当前版本 v${APP_VERSION} 已是最新`}
                       </div>
                       {updateInfo.notes && (
-                        <div className="mt-1 text-[11px] opacity-80">{updateInfo.notes}</div>
+                        <div className="mt-1 text-xs opacity-80">{updateInfo.notes}</div>
                       )}
                     </motion.div>
                   )}
@@ -713,7 +713,7 @@ export function SettingsPanel() {
 
                 {/* Links */}
                 <div className="space-y-2">
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">相关链接</div>
+                  <div className="text-xs uppercase tracking-wider text-muted-foreground">相关链接</div>
                   <div className="grid grid-cols-2 gap-2">
                     {ABOUT_LINKS.map((link) => (
                       <button
@@ -728,7 +728,7 @@ export function SettingsPanel() {
                   </div>
                 </div>
 
-                <div className="text-[10px] text-muted-foreground text-center pt-2">
+                <div className="text-2xs text-muted-foreground text-center pt-2">
                   © 2025 OmniMath. Built with Tauri + React.
                 </div>
               </motion.div>
@@ -741,9 +741,9 @@ export function SettingsPanel() {
       <Dialog open={resetConfirm} onOpenChange={setResetConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-[13px]">{t('settingsResetAll')}</DialogTitle>
+            <DialogTitle className="text-base">{t('settingsResetAll')}</DialogTitle>
           </DialogHeader>
-          <p className="text-[11.5px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t('settingsResetConfirm')}
           </p>
           <DialogFooter>
@@ -761,12 +761,12 @@ export function SettingsPanel() {
       <Dialog open={learnClearConfirm} onOpenChange={setLearnClearConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-[13px]">
+            <DialogTitle className="flex items-center gap-2 text-base">
               <AlertTriangle className="size-4 text-rose-500" />
               重置课堂进度？
             </DialogTitle>
           </DialogHeader>
-          <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             将清除可视化课堂的全部「已浏览」标记，课程本身与其它数据不受影响。
           </p>
           <DialogFooter>
@@ -794,7 +794,7 @@ export function SettingsPanel() {
 /** "实验性"徽章：标记尚未接入实际逻辑、仅做占位/未来扩展的设置项。 */
 function ExperimentalBadge() {
   return (
-    <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400">
+    <span className="text-2xs px-1 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400">
       实验性
     </span>
   );
@@ -883,18 +883,18 @@ function ShortcutsList({
         return (
           <div
             key={action}
-            className="flex items-center justify-between gap-3 rounded-md border border-border/40 bg-background/40 px-2.5 py-1.5"
+            className="flex items-center justify-between gap-3 rounded-md border border-border/60 bg-background/40 px-2.5 py-1.5"
           >
             <div className="flex items-center gap-2">
               <span className="text-xs text-foreground/85">{SHORTCUT_LABELS[action]}</span>
               {isModified && (
-                <span className="text-[9px] text-amber-500/80" title="已自定义">●</span>
+                <span className="text-2xs text-amber-500/80" title="已自定义">●</span>
               )}
             </div>
             <div className="flex items-center gap-1.5">
               <kbd
                 className={cn(
-                  'inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-[10px]',
+                  'inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 font-mono text-2xs',
                   isListening
                     ? 'border-primary bg-primary/10 text-primary animate-pulse'
                     : 'border-border/60 bg-muted/40 text-foreground/70',
@@ -905,7 +905,7 @@ function ShortcutsList({
               <button
                 type="button"
                 onClick={() => setListeningAction(isListening ? null : action)}
-                className="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
+                className="rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
               >
                 {isListening ? '取消' : '重新绑定'}
               </button>
@@ -913,7 +913,7 @@ function ShortcutsList({
                 <button
                   type="button"
                   onClick={() => onResetOne(action)}
-                  className="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
+                  className="rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
                   title="恢复默认"
                 >
                   恢复
@@ -928,7 +928,7 @@ function ShortcutsList({
           variant="ghost"
           size="sm"
           onClick={onResetAll}
-          className="text-[10px] text-muted-foreground hover:text-foreground"
+          className="text-2xs text-muted-foreground hover:text-foreground"
         >
           <RotateCcw className="mr-1 size-3" />
           恢复全部默认快捷键
@@ -961,8 +961,8 @@ function AdvRow({
         </div>
         {children}
       </div>
-      <p className="text-[11px] text-muted-foreground leading-relaxed">{desc}</p>
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      <p className="text-xs text-muted-foreground leading-relaxed">{desc}</p>
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -1057,14 +1057,14 @@ function AdvancedSettings() {
     <>
       {/* 分区说明 + 仅重置高级区的按钮 */}
       <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 bg-muted/30 px-2.5 py-2">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           修改即时生效并自动保存，无需手写 JSON。
         </p>
         <Button
           variant="ghost"
           size="sm"
           onClick={handleResetAdvanced}
-          className="shrink-0 gap-1.5 text-[11px] text-muted-foreground hover:text-destructive"
+          className="shrink-0 gap-1.5 text-xs text-muted-foreground hover:text-destructive"
         >
           <RotateCcw className="size-3" />
           恢复默认

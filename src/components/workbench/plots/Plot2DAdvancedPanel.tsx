@@ -108,13 +108,13 @@ export function Plot2DAdvancedPanel({
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex h-7 w-full items-center gap-1.5 px-2.5 text-[11px] font-medium text-muted-foreground hover:bg-accent/40 hover:text-foreground transition-colors"
+          className="flex h-7 w-full items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent/40 hover:text-foreground transition-colors"
           aria-label={open ? t('plotAdvCollapse') : t('plotAdvExpand')}
         >
           {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           <span>{t('plotAdvTitle')}</span>
           {showCompareToggle && (
-            <span className="ml-auto flex items-center gap-1 text-[9px] text-muted-foreground">
+            <span className="ml-auto flex items-center gap-1 text-2xs text-muted-foreground">
               {compareMode === 'facet' ? <Grid3x3 className="size-2.5" /> : <Layers className="size-2.5" />}
               {compareMode === 'facet' ? t('plotAdvCompareFacet') : t('plotAdvCompareOverlay')}
             </span>
@@ -124,17 +124,17 @@ export function Plot2DAdvancedPanel({
       <CollapsibleContent>
         <div className="px-2 pb-2 pt-0.5">
           <Tabs defaultValue="range" className="gap-1.5">
-            <TabsList className="h-7 text-[10px]">
-              <TabsTrigger value="range" className="gap-1 px-2 py-0.5 text-[10px]">
+            <TabsList className="h-7 text-2xs">
+              <TabsTrigger value="range" className="gap-1 px-2 py-0.5 text-2xs">
                 <Ruler className="size-3" /> {t('plotAdvRange')}
               </TabsTrigger>
-              <TabsTrigger value="intersect" className="gap-1 px-2 py-0.5 text-[10px]">
+              <TabsTrigger value="intersect" className="gap-1 px-2 py-0.5 text-2xs">
                 <GitCompare className="size-3" /> {t('plotAdvIntersections')}
               </TabsTrigger>
-              <TabsTrigger value="tangent" className="gap-1 px-2 py-0.5 text-[10px]">
+              <TabsTrigger value="tangent" className="gap-1 px-2 py-0.5 text-2xs">
                 <Spline className="size-3" /> {t('plotAdvTangent')}
               </TabsTrigger>
-              <TabsTrigger value="deriv" className="gap-1 px-2 py-0.5 text-[10px]">
+              <TabsTrigger value="deriv" className="gap-1 px-2 py-0.5 text-2xs">
                 <Sigma className="size-3" /> {t('plotAdvDerivative')}
               </TabsTrigger>
             </TabsList>
@@ -195,7 +195,7 @@ function RangeTab({
     <div className="flex flex-col gap-2 py-1">
       {showCompareToggle && (
         <>
-          <Label className="text-[10px] text-muted-foreground">{t('plotAdvCompareMode')}</Label>
+          <Label className="text-2xs text-muted-foreground">{t('plotAdvCompareMode')}</Label>
           <ToggleGroup
             type="single"
             value={compareMode}
@@ -205,21 +205,21 @@ function RangeTab({
             className="h-7"
             size="sm"
           >
-            <ToggleGroupItem value="facet" className="h-7 px-2 text-[10px] gap-1" aria-label={t('plotAdvCompareFacet')}>
+            <ToggleGroupItem value="facet" className="h-7 px-2 text-2xs gap-1" aria-label={t('plotAdvCompareFacet')}>
               <Grid3x3 className="size-3" /> {t('plotAdvCompareFacet')}
             </ToggleGroupItem>
-            <ToggleGroupItem value="overlay" className="h-7 px-2 text-[10px] gap-1" aria-label={t('plotAdvCompareOverlay')}>
+            <ToggleGroupItem value="overlay" className="h-7 px-2 text-2xs gap-1" aria-label={t('plotAdvCompareOverlay')}>
               <Layers className="size-3" /> {t('plotAdvCompareOverlay')}
             </ToggleGroupItem>
           </ToggleGroup>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {compareMode === 'facet'
               ? t('plotAdvCompareFacetHint')
               : t('plotAdvCompareOverlayHint')}
           </p>
         </>
       )}
-      <Label className="text-[10px] text-muted-foreground">
+      <Label className="text-2xs text-muted-foreground">
         {t('plotAdvYRangeMode')}
         {showCompareToggle && compareMode === 'facet' ? t('plotAdvYRangeFacetNote') : ''}
       </Label>
@@ -233,15 +233,15 @@ function RangeTab({
         size="sm"
         disabled={showCompareToggle && compareMode === 'facet'}
       >
-        <ToggleGroupItem value="free" className="h-7 px-2 text-[10px]" aria-label={t('plotAdvFree')}>
+        <ToggleGroupItem value="free" className="h-7 px-2 text-2xs" aria-label={t('plotAdvFree')}>
           {t('plotAdvFree')}
         </ToggleGroupItem>
-        <ToggleGroupItem value="manual" className="h-7 px-2 text-[10px]" aria-label={t('plotAdvManual')}>
+        <ToggleGroupItem value="manual" className="h-7 px-2 text-2xs" aria-label={t('plotAdvManual')}>
           {t('plotAdvManual')}
         </ToggleGroupItem>
       </ToggleGroup>
-      <div className="flex items-center justify-between border-t border-border/30 pt-2">
-        <span className="text-[10px] text-muted-foreground">显示关键点（极值 / 零点）</span>
+      <div className="flex items-center justify-between border-t border-border/60 pt-2">
+        <span className="text-2xs text-muted-foreground">显示关键点（极值 / 零点）</span>
         <label className="flex cursor-pointer items-center gap-1.5">
           <input
             type="checkbox"
@@ -253,7 +253,7 @@ function RangeTab({
       </div>
       {outliers.length > 0 && (
         <p
-          className="rounded border px-2 py-1 text-[10px]"
+          className="rounded border px-2 py-1 text-2xs"
           style={{
             borderColor: 'color-mix(in oklab, var(--primary) 30%, transparent)',
             backgroundColor: 'color-mix(in oklab, var(--primary) 5%, transparent)',
@@ -264,7 +264,7 @@ function RangeTab({
         </p>
       )}
       {outliers.length === 0 && rangeMode === 'free' && !(showCompareToggle && compareMode === 'facet') && (
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           {t('plotAdvFreeHint')}
         </p>
       )}
@@ -335,7 +335,7 @@ function IntersectTab({
   }, [results, onOverlaysChange]);
 
   if (visiblePlots.length < 2) {
-    return <p className="py-2 text-[10px] text-muted-foreground">{t('plotAdvNeed2Curves')}</p>;
+    return <p className="py-2 text-2xs text-muted-foreground">{t('plotAdvNeed2Curves')}</p>;
   }
 
   return (
@@ -344,7 +344,7 @@ function IntersectTab({
         <Button
           size="sm"
           variant={enabled ? 'default' : 'outline'}
-          className="h-6 px-2 text-[10px]"
+          className="h-6 px-2 text-2xs"
           onClick={() => setEnabled((v) => !v)}
         >
           {enabled ? t('plotAdvIntersectionsOff') : t('plotAdvIntersectionsOn')}
@@ -359,16 +359,16 @@ function IntersectTab({
             className="h-6"
             size="sm"
           >
-            <ToggleGroupItem value="auto" className="h-6 px-2 text-[10px]" aria-label={t('plotAdvAutoAll')}>
+            <ToggleGroupItem value="auto" className="h-6 px-2 text-2xs" aria-label={t('plotAdvAutoAll')}>
               {t('plotAdvAutoAll')}
             </ToggleGroupItem>
-            <ToggleGroupItem value="manual" className="h-6 px-2 text-[10px]" aria-label={t('plotAdvManualPair')}>
+            <ToggleGroupItem value="manual" className="h-6 px-2 text-2xs" aria-label={t('plotAdvManualPair')}>
               {t('plotAdvManualPair')}
             </ToggleGroupItem>
           </ToggleGroup>
         )}
         {enabled && (
-          <span className="ml-auto text-[10px] text-muted-foreground">
+          <span className="ml-auto text-2xs text-muted-foreground">
             {tf('plotAdvIntersectionsFound', { n: results.length })}
           </span>
         )}
@@ -380,8 +380,8 @@ function IntersectTab({
         </div>
       )}
       {enabled && results.length > 0 && (
-        <ScrollArea className="max-h-32 rounded border border-border/40">
-          <div className="p-1.5 font-mono text-[10px]">
+        <ScrollArea className="max-h-32 rounded border border-border/60">
+          <div className="p-1.5 font-mono text-2xs">
             {results.map((p, i) => (
               <div key={i} className="flex items-baseline justify-between gap-2 py-0.5">
                 <span className="min-w-0 truncate text-muted-foreground" title={p.pairLabel}>
@@ -446,7 +446,7 @@ function TangentTab({
   }, [tangent, onOverlaysChange]);
 
   if (visiblePlots.length === 0) {
-    return <p className="py-2 text-[10px] text-muted-foreground">{t('plotAdvNoCurves')}</p>;
+    return <p className="py-2 text-2xs text-muted-foreground">{t('plotAdvNoCurves')}</p>;
   }
 
   return (
@@ -455,7 +455,7 @@ function TangentTab({
         <Button
           size="sm"
           variant={enabled ? 'default' : 'outline'}
-          className="h-6 px-2 text-[10px]"
+          className="h-6 px-2 text-2xs"
           onClick={() => setEnabled((v) => !v)}
         >
           {enabled ? t('plotAdvTangentOff') : t('plotAdvTangentOn')}
@@ -465,7 +465,7 @@ function TangentTab({
         <>
           <CurveSelect label={t('plotAdvDerivativeCurve')} plots={visiblePlots} value={idx} onChange={setIdx} />
           <div className="flex items-center gap-1.5">
-            <Label className="text-[10px] text-muted-foreground">x₀ =</Label>
+            <Label className="text-2xs text-muted-foreground">x₀ =</Label>
             <Input
               type="number"
               step="any"
@@ -474,11 +474,11 @@ function TangentTab({
                 const v = parseFloat(e.target.value);
                 if (Number.isFinite(v)) setX0(v);
               }}
-              className="h-6 w-20 rounded px-1.5 font-mono text-[11px]"
+              className="h-6 w-20 rounded px-1.5 font-mono text-xs"
             />
           </div>
           {tangent && (
-            <div className="rounded border border-border/40 bg-muted/20 p-1.5 font-mono text-[10px]">
+            <div className="rounded border border-border/60 bg-muted/20 p-1.5 font-mono text-2xs">
               <div className="text-muted-foreground">{t('plotAdvTangentSlopeK')} <span className="text-primary">{tangent.slope.toFixed(4)}</span></div>
               <div className="text-muted-foreground">{t('plotAdvTangentAtXY')} ({tangent.at.x.toFixed(2)}, {tangent.at.y.toFixed(2)})</div>
               <div className="text-foreground/80">y = {tangent.slope.toFixed(3)}·x {tangent.intercept >= 0 ? '+' : '−'} {Math.abs(tangent.intercept).toFixed(3)}</div>
@@ -551,7 +551,7 @@ function DerivativeTab({
   }, [derivSamples, order, onOverlaysChange]);
 
   if (visiblePlots.length === 0) {
-    return <p className="py-2 text-[10px] text-muted-foreground">{t('plotAdvNoCurves')}</p>;
+    return <p className="py-2 text-2xs text-muted-foreground">{t('plotAdvNoCurves')}</p>;
   }
 
   return (
@@ -560,7 +560,7 @@ function DerivativeTab({
         <Button
           size="sm"
           variant={enabled ? 'default' : 'outline'}
-          className="h-6 px-2 text-[10px]"
+          className="h-6 px-2 text-2xs"
           onClick={() => setEnabled((v) => !v)}
         >
           {enabled ? t('plotAdvDerivativeOff') : t('plotAdvDerivativeOn')}
@@ -570,7 +570,7 @@ function DerivativeTab({
         <>
           <CurveSelect label={t('plotAdvDerivativeCurve')} plots={visiblePlots} value={idx} onChange={setIdx} />
           <div className="flex items-center gap-1.5">
-            <Label className="text-[10px] text-muted-foreground">{t('plotAdvDerivativeOrder')}</Label>
+            <Label className="text-2xs text-muted-foreground">{t('plotAdvDerivativeOrder')}</Label>
             <ToggleGroup
               type="single"
               value={String(order)}
@@ -581,21 +581,21 @@ function DerivativeTab({
               className="h-6"
               size="sm"
             >
-              <ToggleGroupItem value="1" className="h-6 px-2 text-[10px]">{t('plotAdvDerivative1st')}</ToggleGroupItem>
-              <ToggleGroupItem value="2" className="h-6 px-2 text-[10px]">{t('plotAdvDerivative2nd')}</ToggleGroupItem>
-              <ToggleGroupItem value="3" className="h-6 px-2 text-[10px]">{t('plotAdvDerivative3rd')}</ToggleGroupItem>
+              <ToggleGroupItem value="1" className="h-6 px-2 text-2xs">{t('plotAdvDerivative1st')}</ToggleGroupItem>
+              <ToggleGroupItem value="2" className="h-6 px-2 text-2xs">{t('plotAdvDerivative2nd')}</ToggleGroupItem>
+              <ToggleGroupItem value="3" className="h-6 px-2 text-2xs">{t('plotAdvDerivative3rd')}</ToggleGroupItem>
             </ToggleGroup>
           </div>
           {symbolic?.success && symbolic.latex && (
             <div className="rounded border border-primary/30 bg-primary/5 p-1.5">
-              <div className="mb-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+              <div className="mb-1 text-2xs uppercase tracking-wider text-muted-foreground">
                 {t('plotAdvDerivativeSymbolic')} d<sup>{order}</sup>/dx<sup>{order}</sup>
               </div>
-              <FormulaRenderer latex={symbolic.latex} displayMode className="text-[11px]" />
+              <FormulaRenderer latex={symbolic.latex} displayMode className="text-xs" />
             </div>
           )}
           {symbolic && !symbolic.success && (
-            <p className="text-[10px] text-muted-foreground">{t('plotAdvDerivativeSymbolicUnavailable')}</p>
+            <p className="text-2xs text-muted-foreground">{t('plotAdvDerivativeSymbolicUnavailable')}</p>
           )}
         </>
       )}
@@ -620,11 +620,11 @@ function CurveSelect({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <Label className="text-[10px] text-muted-foreground">{label}</Label>
+      <Label className="text-2xs text-muted-foreground">{label}</Label>
       <select
         value={value}
         onChange={(e) => onChange(parseInt(e.target.value, 10) || 0)}
-        className="h-6 rounded border border-border/60 bg-background/40 px-1.5 font-mono text-[10px]"
+        className="h-6 rounded border border-border/60 bg-background/40 px-1.5 font-mono text-2xs"
       >
         {plots.map((p, i) => (
           <option key={p.id} value={i}>

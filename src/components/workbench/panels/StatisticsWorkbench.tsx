@@ -55,7 +55,7 @@ export function StatisticsWorkbench() {
       <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
         <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
           <BarChart3 className="size-3.5 text-primary" />
-          <span className="text-[12px] font-semibold tracking-tight">概率统计</span>
+          <span className="text-sm font-semibold tracking-tight">概率统计</span>
         </div>
         <ScrollArea className="flex-1 min-h-0">
           <ul className="p-2 space-y-1">
@@ -85,8 +85,8 @@ export function StatisticsWorkbench() {
                       <Icon className="size-3.5" />
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[12px] font-semibold truncate">{item.label}</div>
-                      <div className="text-[10px] text-muted-foreground truncate">{item.desc}</div>
+                      <div className="text-sm font-semibold truncate">{item.label}</div>
+                      <div className="text-2xs text-muted-foreground truncate">{item.desc}</div>
                     </div>
                   </button>
                 </li>
@@ -101,13 +101,13 @@ export function StatisticsWorkbench() {
         {/* 标题条 */}
         <div className="shrink-0 h-11 px-4 flex items-center gap-2 border-b border-border/60 bg-background/30">
           <ActiveIcon className="size-4 text-primary" />
-          <span className="text-[13px] font-semibold tracking-tight">{active.label}</span>
-          <span className="text-[11px] text-muted-foreground">{active.desc}</span>
+          <span className="text-base font-semibold tracking-tight">{active.label}</span>
+          <span className="text-xs text-muted-foreground">{active.desc}</span>
           <div className="flex-1" />
           <button
             onClick={() => setPopupOpen((v) => !v)}
             className={cn(
-              'flex items-center gap-1.5 px-2.5 h-7 rounded-md border text-[11px] transition-colors',
+              'flex items-center gap-1.5 px-2.5 h-7 rounded-md border text-xs transition-colors',
               popupOpen
                 ? 'bg-primary/15 text-primary border-primary/30'
                 : 'border-border/60 text-muted-foreground hover:text-foreground hover:bg-accent',

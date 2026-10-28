@@ -664,31 +664,31 @@ function CurveReportBar({ reports }: { reports: CurveReportItem[] }) {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-1.5 text-left text-[11px] font-medium text-rose-500"
+        className="flex w-full items-center gap-1.5 text-left text-xs font-medium text-rose-500"
         aria-expanded={expanded}
       >
         <AlertTriangle className="h-3 w-3 shrink-0" />
         <span>{tf('plot2dCurvesFailed', { n: reports.length })}</span>
-        <span className="ml-auto text-[10px] font-normal text-muted-foreground">
+        <span className="ml-auto text-2xs font-normal text-muted-foreground">
           {expanded ? '−' : '+'}
         </span>
       </button>
       <div className="mt-1 flex flex-col gap-1">
         {shown.map((r) => (
           <div key={r.plotId} className="min-w-0">
-            <div className="truncate font-mono text-[10px] text-rose-600 dark:text-rose-400">
+            <div className="truncate font-mono text-2xs text-rose-600 dark:text-rose-400">
               {r.expression}
             </div>
-            <div className="break-words text-[10px] text-foreground/70">
+            <div className="break-words text-2xs text-foreground/70">
               {describeReport(r.report, t)}
             </div>
           </div>
         ))}
         {!expanded && reports.length > 2 && (
-          <div className="text-[10px] text-muted-foreground">+{reports.length - 2}</div>
+          <div className="text-2xs text-muted-foreground">+{reports.length - 2}</div>
         )}
       </div>
-      <p className="mt-1 text-[10px] text-muted-foreground">{t('plot2dCannotPlotHint')}</p>
+      <p className="mt-1 text-2xs text-muted-foreground">{t('plot2dCannotPlotHint')}</p>
     </div>
   );
 }

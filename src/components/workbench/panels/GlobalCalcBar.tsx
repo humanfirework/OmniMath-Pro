@@ -175,10 +175,10 @@ export function GlobalCalcBar() {
                   if (e.key === 'Escape') setOpen(false);
                 }}
                 placeholder={t('qcPlaceholder')}
-                className="flex-1 bg-transparent outline-none text-[13px] font-mono text-foreground placeholder:text-muted-foreground/60"
+                className="flex-1 bg-transparent outline-none text-base font-mono text-foreground placeholder:text-muted-foreground/60"
                 spellCheck={false}
               />
-              <kbd className="text-[10px] text-muted-foreground font-mono px-1.5 py-0.5 rounded border border-border/60 bg-muted/40">
+              <kbd className="text-2xs text-muted-foreground font-mono px-1.5 py-0.5 rounded border border-border/60 bg-muted/40">
                 ⏎
               </kbd>
               <button
@@ -202,7 +202,7 @@ export function GlobalCalcBar() {
                 >
                   <div className="flex items-center gap-2">
                     <ArrowRight className="size-3.5 text-primary shrink-0" />
-                    <code className="flex-1 font-mono text-[13px] text-foreground break-all">
+                    <code className="flex-1 font-mono text-base text-foreground break-all">
                       {result}
                     </code>
                     <button
@@ -229,7 +229,7 @@ export function GlobalCalcBar() {
                 >
                   <div className="flex items-center gap-2 text-destructive">
                     <AlertCircle className="size-3.5 shrink-0" />
-                    <span className="text-[12px] font-mono break-all">{error}</span>
+                    <span className="text-sm font-mono break-all">{error}</span>
                   </div>
                 </motion.div>
               )}
@@ -238,7 +238,7 @@ export function GlobalCalcBar() {
             {/* History */}
             {history.length > 0 && (
               <div className="max-h-[200px] overflow-y-auto">
-                <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                <div className="px-3 pt-2 pb-1 text-2xs uppercase tracking-wider text-muted-foreground">
                   {t('histTitle')}
                 </div>
                 {history.map((h) => (
@@ -253,11 +253,11 @@ export function GlobalCalcBar() {
                     }}
                     className="w-full text-left px-3 py-1.5 hover:bg-accent/40 transition-colors flex items-center gap-2"
                   >
-                    <code className="flex-1 text-[11.5px] font-mono text-primary/90 truncate">
+                    <code className="flex-1 text-sm font-mono text-primary/90 truncate">
                       {h.input}
                     </code>
                     <ArrowRight className="size-3 text-muted-foreground shrink-0" />
-                    <code className="flex-1 text-[11.5px] font-mono text-foreground/80 truncate">
+                    <code className="flex-1 text-sm font-mono text-foreground/80 truncate">
                       {h.output}
                     </code>
                   </button>
@@ -266,7 +266,7 @@ export function GlobalCalcBar() {
             )}
 
             {/* Footer */}
-            <div className="px-3 py-1.5 border-t border-border/60 text-[10px] text-muted-foreground flex items-center justify-between">
+            <div className="px-3 py-1.5 border-t border-border/60 text-2xs text-muted-foreground flex items-center justify-between">
               <span className="font-mono">Alt+Space {t('commonClose')}</span>
               <span className="font-mono">↵ {t('commonRun')}</span>
             </div>

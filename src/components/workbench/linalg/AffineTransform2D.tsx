@@ -131,19 +131,19 @@ export function AffineTransform2D() {
       {/* Controls */}
       <div className="shrink-0 flex items-center gap-2 px-1 py-1 flex-wrap">
         <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-muted/40 border border-border/60">
-          <span className="text-[10px] text-muted-foreground font-mono">M =</span>
+          <span className="text-2xs text-muted-foreground font-mono">M =</span>
           {matrix.map((v, i) => (
             <div key={i} className="flex flex-col items-center">
-              <span className="text-[8px] text-muted-foreground/70 leading-none mb-0.5">{CELL_LABELS[i]}</span>
+              <span className="text-2xs text-muted-foreground/70 leading-none mb-0.5">{CELL_LABELS[i]}</span>
               <input type="number" step="0.1" value={v}
                 onChange={(e) => updateCell(i, e.target.value)}
-                className="w-11 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary" />
+                className="w-11 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary" />
             </div>
           ))}
         </div>
 
-        <div className="flex items-center gap-1 text-[10px] flex-wrap">
-          <p className="text-[10px] font-medium text-muted-foreground">
+        <div className="flex items-center gap-1 text-2xs flex-wrap">
+          <p className="text-2xs font-medium text-muted-foreground">
             类型：<span className="text-foreground">{kind}</span>
           </p>
           <label className="flex items-center gap-0.5 cursor-pointer ml-1">
@@ -156,7 +156,7 @@ export function AffineTransform2D() {
             <input type="checkbox" checked={showCircle} onChange={(e) => setShowCircle(e.target.checked)} className="accent-primary" />圆
           </label>
           <button type="button" onClick={() => setShowMath(!showMath)}
-            className="px-1.5 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 hover:bg-accent transition-colors">
+            className="px-1.5 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 hover:bg-accent transition-colors">
             原理
           </button>
         </div>
@@ -164,11 +164,11 @@ export function AffineTransform2D() {
 
       {/* Presets */}
       <div className="shrink-0 flex items-center gap-1 px-1 flex-wrap">
-        <span className="text-[10px] text-muted-foreground">预设:</span>
+        <span className="text-2xs text-muted-foreground">预设:</span>
         {PRESETS.map((p) => (
           <button key={p.label} type="button" title={p.desc}
             onClick={() => setMatrix([...p.m])}
-            className="px-2 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors">
+            className="px-2 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors">
             {p.label}
           </button>
         ))}
@@ -176,7 +176,7 @@ export function AffineTransform2D() {
 
       {/* SVG canvas + info */}
       <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
-        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/40">
+        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/60">
           <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="max-w-full max-h-full">
             {gridLines}
             <circle cx={osx} cy={osy} r={2.5} fill="currentColor" className="text-foreground/60" />
@@ -193,17 +193,17 @@ export function AffineTransform2D() {
           </svg>
         </div>
 
-        <div className="shrink-0 w-44 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/40 text-[10.5px] overflow-y-auto">
+        <div className="shrink-0 w-44 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/60 text-xs overflow-y-auto">
           <div className="font-medium text-foreground/80">齐次变换</div>
-          <FormulaRenderer latex={`M=${matrix3ToLatex(matrix)}`} className="text-[10px]" />
+          <FormulaRenderer latex={`M=${matrix3ToLatex(matrix)}`} className="text-2xs" />
           <div className="flex justify-between"><span className="text-muted-foreground">原点</span><span className="font-mono">({isFinite(ox) ? ox.toFixed(2) : '∞'}, {isFinite(oy) ? oy.toFixed(2) : '∞'})</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">|î|</span><span className="font-mono">{isFinite(ex) && isFinite(ey) ? Math.hypot(ex, ey).toFixed(3) : '∞'}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">|ĵ|</span><span className="font-mono">{isFinite(jy) && isFinite(jyy) ? Math.hypot(jy, jyy).toFixed(3) : '∞'}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">透视 w</span><span className="font-mono">{matrix[8].toFixed(3)}</span></div>
 
-          <div className="mt-1 pt-1 border-t border-border/40 space-y-1">
+          <div className="mt-1 pt-1 border-t border-border/60 space-y-1">
             <div className="font-medium text-muted-foreground">分类</div>
-            <div className="text-[9.5px] text-muted-foreground leading-tight">
+            <div className="text-2xs text-muted-foreground leading-tight">
               {kind === 'translation' && '平移：仅 [tx,ty] 非零，图形不变形。'}
               {kind === 'affine' && '仿射：线性 + 平移，平行线仍平行、面积等比缩放。'}
               {kind === 'perspective' && '透视：w 随坐标变化，平行线汇聚于灭点。'}
@@ -211,10 +211,10 @@ export function AffineTransform2D() {
           </div>
 
           {showMath && (
-            <div className="mt-1 pt-1 border-t border-border/40 space-y-1.5">
+            <div className="mt-1 pt-1 border-t border-border/60 space-y-1.5">
               <div className="font-medium text-muted-foreground">数学原理</div>
               <FormulaRenderer latex={`\\begin{pmatrix}x'\\\\y'\\\\w'\\end{pmatrix}=M\\begin{pmatrix}x\\\\y\\\\1\\end{pmatrix},\\quad (X,Y)=\\left(\\frac{x'}{w'},\\frac{y'}{w'}\\right)`} displayMode />
-              <div className="text-[9px] text-muted-foreground leading-tight">w&apos;=1 → 仿射；w&apos;≠1 → 透视。w&apos;→0 时点趋于无穷远。</div>
+              <div className="text-2xs text-muted-foreground leading-tight">w&apos;=1 → 仿射；w&apos;≠1 → 透视。w&apos;→0 时点趋于无穷远。</div>
             </div>
           )}
         </div>

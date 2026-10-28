@@ -89,7 +89,7 @@ function ViewLoading() {
     <div className="flex h-full w-full items-center justify-center bg-background/40">
       <div className="flex flex-col items-center gap-2">
         <div className="size-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-        <span className="text-[11px] text-muted-foreground">加载中…</span>
+        <span className="text-xs text-muted-foreground">加载中…</span>
       </div>
     </div>
   );
@@ -408,10 +408,10 @@ export function Workbench() {
                 <div className="grid place-items-center size-14 rounded-2xl bg-primary/8 border border-primary/20">
                   <PanelLeftClose className="size-6 text-primary/70" />
                 </div>
-                <p className="text-[13px] font-medium text-foreground/80">
+                <p className="text-base font-medium text-foreground/80">
                   {t('wbAllPanelsHidden')}
                 </p>
-                <p className="text-[11.5px] text-muted-foreground max-w-xs">
+                <p className="text-sm text-muted-foreground max-w-xs">
                   {t('wbAllPanelsHiddenHint')}
                 </p>
                 <div className="flex items-center gap-2">

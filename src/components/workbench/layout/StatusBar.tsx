@@ -118,7 +118,7 @@ export function StatusBar() {
     <footer
       className={cn(
         'relative shrink-0 h-6 flex items-center justify-between gap-2 px-2',
-        'glass border-t border-border text-[10.5px] font-mono',
+        'glass border-t border-border text-xs font-mono',
         'select-none',
       )}
     >
@@ -171,7 +171,7 @@ export function StatusBar() {
             }}
             placeholder={t('qcPlaceholder')}
             className={cn(
-              'h-4 w-full px-1.5 text-[10.5px] font-mono bg-muted/40 border border-border/60 rounded',
+              'h-4 w-full px-1.5 text-xs font-mono bg-muted/40 border border-border/60 rounded',
               'placeholder:text-muted-foreground/60',
               'focus:bg-background focus:border-primary/50 outline-none transition-colors',
             )}
@@ -188,7 +188,7 @@ export function StatusBar() {
               initial={{ opacity: 0, x: -4 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-1 text-emerald-500 text-[10.5px] truncate max-w-[120px]"
+              className="flex items-center gap-1 text-emerald-500 text-xs truncate max-w-[120px]"
             >
               <Check className="size-2.5 shrink-0" />
               <span className="truncate">{quickResult}</span>
@@ -200,7 +200,7 @@ export function StatusBar() {
               initial={{ opacity: 0, x: -4 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0 }}
-              className="text-destructive text-[10.5px] truncate max-w-[120px]"
+              className="text-destructive text-xs truncate max-w-[120px]"
             >
               {quickError}
             </motion.span>
@@ -217,7 +217,7 @@ export function StatusBar() {
           aria-expanded={conflictPanelOpen}
           aria-label={conflictBadgeLabel}
           className={cn(
-            'relative flex items-center gap-1 px-1.5 h-4 rounded text-[10px] transition-colors',
+            'relative flex items-center gap-1 px-1.5 h-4 rounded text-2xs transition-colors',
             summary.hasActionable
               ? 'text-amber-500 bg-amber-500/10 hover:bg-amber-500/20'
               : summary.total > 0
@@ -322,7 +322,7 @@ export function StatusBar() {
                       />
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-medium">{c.title}</div>
-                        <div className="text-[10.5px] text-muted-foreground mt-0.5">
+                        <div className="text-xs text-muted-foreground mt-0.5">
                           {c.description}
                         </div>
                         {c.fix && c.fixLabel && (
@@ -331,7 +331,7 @@ export function StatusBar() {
                             onClick={() => {
                               c.fix?.();
                             }}
-                            className="mt-1 text-[10.5px] text-primary hover:underline"
+                            className="mt-1 text-xs text-primary hover:underline"
                           >
                             {c.fixLabel}
                           </button>

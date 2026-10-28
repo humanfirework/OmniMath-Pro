@@ -118,7 +118,7 @@ export function RunResultsHost() {
       {panels.length > 0 && (
         <button
           onClick={clearPanels}
-          className="pointer-events-auto absolute top-2 right-2 z-50 text-[11px] px-2 py-1 rounded-md bg-accent/70 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="pointer-events-auto absolute top-2 right-2 z-50 text-xs px-2 py-1 rounded-md bg-accent/70 text-muted-foreground hover:bg-accent hover:text-foreground"
           title="关闭全部结果面板"
         >
           关闭全部
@@ -135,7 +135,7 @@ export function RunResultsHost() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92 }}
               transition={{ duration: 0.16 }}
-              className="pointer-events-auto absolute flex flex-col rounded-xl border border-border/70 shadow-2xl glass-strong overflow-hidden"
+              className="pointer-events-auto absolute flex flex-col rounded-xl border border-border/60 shadow-2xl glass-strong overflow-hidden"
               style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: win.z }}
               onPointerDown={() => bringToFront(panel.id)}
             >
@@ -145,7 +145,7 @@ export function RunResultsHost() {
                 onPointerDown={(e) => startDrag(panel.id, e)}
               >
                 <span className="size-2 rounded-full bg-primary/70" />
-                <span className="flex-1 truncate text-[12px] font-semibold">{panel.title}</span>
+                <span className="flex-1 truncate text-sm font-semibold">{panel.title}</span>
                 {/* 「这块图背后的数字是怎么来的」。节点侧早已有这个判断，
                     以前只在结果对象被新建时丢掉，所以预览面板有徽章、蓝图浮窗没有。
                     没有陈述时 ProvenanceBadge 自己返回 null，不会占位。 */}

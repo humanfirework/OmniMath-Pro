@@ -232,7 +232,7 @@ export function ExportDialog({
                     />
                     <span className="text-xs font-medium">{opt.label}</span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground leading-tight">
+                  <span className="text-2xs text-muted-foreground leading-tight">
                     {opt.hint}
                   </span>
                 </label>
@@ -286,7 +286,7 @@ export function ExportDialog({
                       />
                       <span className="text-xs font-medium">{opt.label}</span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground leading-tight">
+                    <span className="text-2xs text-muted-foreground leading-tight">
                       {opt.hint}
                     </span>
                   </label>

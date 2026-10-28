@@ -79,7 +79,7 @@ const Plot3DPanel = dynamic(
     ssr: false,
     loading: () => (
       <div className="h-full w-full grid place-items-center bg-background/40">
-        <div className="text-[12px] text-muted-foreground animate-pulse">
+        <div className="text-sm text-muted-foreground animate-pulse">
           {t('preview3DLoading')}
         </div>
       </div>
@@ -181,7 +181,7 @@ export function PreviewPanel() {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'relative h-full flex items-center gap-1.5 px-2.5 text-[11.5px] font-medium transition-colors shrink-0',
+                    'relative h-full flex items-center gap-1.5 px-2.5 text-sm font-medium transition-colors shrink-0',
                     isActive
                       ? 'text-primary'
                       : 'text-muted-foreground hover:text-foreground',
@@ -397,10 +397,10 @@ const FormulaView = memo(function FormulaView({
         >
           <Sparkles className="size-6 text-primary/70" />
         </motion.div>
-        <p className="text-[13px] font-medium text-foreground/80 mb-1">
+        <p className="text-base font-medium text-foreground/80 mb-1">
           {t('previewEmpty')}
         </p>
-        <p className="text-[11.5px] text-muted-foreground max-w-xs">
+        <p className="text-sm text-muted-foreground max-w-xs">
           {t('previewEmptyHint')}
         </p>
       </div>
@@ -424,11 +424,11 @@ const FormulaView = memo(function FormulaView({
             <div key={result.id} className="space-y-2">
               {/* Input */}
               <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground/80 mb-1.5 flex items-center gap-1.5">
+                <div className="text-2xs uppercase tracking-wider text-muted-foreground/80 mb-1.5 flex items-center gap-1.5">
                   <span className="size-1.5 rounded-full bg-amber-500/80" />
                   {t('previewInput')}
                 </div>
-                <div className="font-mono text-[12.5px] text-primary/90 break-all">
+                <div className="font-mono text-base text-primary/90 break-all">
                   {result.input}
                 </div>
               </div>
@@ -436,11 +436,11 @@ const FormulaView = memo(function FormulaView({
               {/* Output */}
               {result.error ? (
                 <div className="rounded-lg border border-destructive/40 bg-destructive/8 p-3">
-                  <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-destructive mb-1.5">
+                  <div className="flex items-center gap-1.5 text-2xs uppercase tracking-wider text-destructive mb-1.5">
                     <AlertCircle className="size-3" />
                     {t('previewError')}
                   </div>
-                  <div className="font-mono text-[12px] text-destructive break-all">
+                  <div className="font-mono text-sm text-destructive break-all">
                     {result.error}
                   </div>
                 </div>
@@ -453,7 +453,7 @@ const FormulaView = memo(function FormulaView({
                   previewSize === 'large' ? 'min-h-[180px]' : 'min-h-[100px]',
                 )}>
                   <div className="w-full">
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground/80 mb-2 flex items-center justify-center gap-1.5">
+                    <div className="text-2xs uppercase tracking-wider text-muted-foreground/80 mb-2 flex items-center justify-center gap-1.5">
                       <span className={cn(
                         'size-1.5 rounded-full',
                         isCurrent ? 'bg-emerald-500/80' : 'bg-muted-foreground/60',
@@ -468,15 +468,15 @@ const FormulaView = memo(function FormulaView({
                         showExport
                         collapsible
                         scrollbarOnHover
-                        className="text-[15px]"
+                        className="text-lg"
                       />
                     ) : (
-                      <code className="font-mono text-[14px] text-foreground break-all">
+                      <code className="font-mono text-lg text-foreground break-all">
                         {result.output}
                       </code>
                     )}
                     {/* Type badge + 可信度 + export */}
-                    <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                    <div className="mt-3 flex items-center justify-center gap-2 text-2xs text-muted-foreground">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-border/60 bg-muted/40 font-mono uppercase tracking-wide">
                         {result.type}
                       </span>
@@ -490,7 +490,7 @@ const FormulaView = memo(function FormulaView({
                         <button
                           type="button"
                           onClick={() => handleAIExplain(result)}
-                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium text-primary hover:bg-primary/10 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
                           aria-label="AI 解释结果"
                         >
                           <Sparkles className="size-3" />
@@ -500,7 +500,7 @@ const FormulaView = memo(function FormulaView({
                           <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                               aria-label={t('exportResult')}
                             >
                               <Download className="size-3" />
@@ -553,7 +553,7 @@ const LogView = memo(function LogView({
     return (
       <div className="h-full flex flex-col items-center justify-center text-center px-8 py-12">
         <Clock className="size-7 text-muted-foreground/60 mb-2" />
-        <p className="text-[12.5px] text-muted-foreground">{t('previewNoHistory')}</p>
+        <p className="text-base text-muted-foreground">{t('previewNoHistory')}</p>
       </div>
     );
   }
@@ -570,25 +570,25 @@ const LogView = memo(function LogView({
             onClick={() => onPick(r)}
             className="rounded-md border border-border/60 bg-card/60 hover:border-primary/40 hover:bg-accent/30 p-2.5 cursor-pointer interactive-card"
           >
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-1">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
               {/* 源码行号（L7）比「第几条结果」有用得多：失败时直接知道去哪一行改。
                   旧会话没有 line 字段时退回序号，避免显示 undefined。 */}
               <span className="font-mono">
                 {typeof r.line === 'number' ? `L${r.line}` : `[${i + 1}]`}
               </span>
-              <span className="text-[10px] uppercase tracking-wider">{r.type}</span>
-              <span className="ml-auto font-mono text-[10px]">
+              <span className="text-2xs uppercase tracking-wider">{r.type}</span>
+              <span className="ml-auto font-mono text-2xs">
                 {new Date(r.timestamp).toLocaleTimeString()}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <code className="font-mono text-[12px] text-primary/90 truncate flex-1">
+              <code className="font-mono text-sm text-primary/90 truncate flex-1">
                 {r.input}
               </code>
               <ArrowRight className="size-3 text-muted-foreground shrink-0" />
               <code
                 className={cn(
-                  'font-mono text-[12px] truncate flex-1',
+                  'font-mono text-sm truncate flex-1',
                   r.error ? 'text-destructive' : 'text-foreground/85',
                 )}
               >

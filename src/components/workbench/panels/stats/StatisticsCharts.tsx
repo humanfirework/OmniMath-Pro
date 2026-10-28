@@ -38,8 +38,8 @@ const QQ_DISTS: { value: string; label: string }[] = [
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border/40 bg-card/50 p-2 min-w-0">
-      <div className="text-[11px] font-semibold text-muted-foreground px-1">{title}</div>
+    <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-card/50 p-2 min-w-0">
+      <div className="text-xs font-semibold text-muted-foreground px-1">{title}</div>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -62,7 +62,7 @@ export function StatisticsCharts({ data, binRule = 'sturges', density = false }:
 
   if (empty) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-border/50 text-sm text-muted-foreground">
+      <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-border/60 text-sm text-muted-foreground">
         暂无数据，请输入或载入数据集
       </div>
     );
@@ -71,11 +71,11 @@ export function StatisticsCharts({ data, binRule = 'sturges', density = false }:
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10.5px] text-muted-foreground">QQ/PP 对照分布</span>
+        <span className="text-xs text-muted-foreground">QQ/PP 对照分布</span>
         <select
           value={qqKind}
           onChange={(e) => setQqKind(e.target.value)}
-          className="h-6 rounded border border-border/60 bg-background px-1.5 text-[11px] outline-none"
+          className="h-6 rounded border border-border/60 bg-background px-1.5 text-xs outline-none"
         >
           {QQ_DISTS.map((d) => (
             <option key={d.value} value={d.value}>

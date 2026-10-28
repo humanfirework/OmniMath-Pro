@@ -336,46 +336,46 @@ export function QuadraticFormViz({ matrix, onMatrixChange }: QuadraticFormVizPro
       {/* 顶部控制栏 */}
       <div className="shrink-0 flex items-center gap-2 px-1 py-1 flex-wrap">
         <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-muted/40 border border-border/60">
-          <span className="text-[10px] text-muted-foreground font-mono">A=[[</span>
+          <span className="text-2xs text-muted-foreground font-mono">A=[[</span>
           <input type="number" step="0.1" value={a}
             onChange={(e) => updateCell(0, e.target.value)}
-            className="w-12 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
+            className="w-12 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
             title="a (矩阵 [0,0])" />
           <input type="number" step="0.1" value={b}
             onChange={(e) => updateCell(1, e.target.value)}
-            className="w-12 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
+            className="w-12 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
             title="b (矩阵 [0,1] = [1,0]，对称)" />
-          <span className="text-[10px] text-muted-foreground font-mono">,</span>
+          <span className="text-2xs text-muted-foreground font-mono">,</span>
           <input type="number" step="0.1" value={c}
             onChange={(e) => updateCell(3, e.target.value)}
-            className="w-12 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
+            className="w-12 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
             title="c (矩阵 [1,1])" />
-          <span className="text-[10px] text-muted-foreground font-mono">]]</span>
+          <span className="text-2xs text-muted-foreground font-mono">]]</span>
         </div>
 
-        <Button size="sm" variant="outline" onClick={handleReset} className="h-6 px-2 text-[10.5px] gap-1">
+        <Button size="sm" variant="outline" onClick={handleReset} className="h-6 px-2 text-xs gap-1">
           <RotateCcw className="size-3" />
           重置
         </Button>
         <Button size="sm" variant={showMath ? 'default' : 'outline'}
           onClick={() => setShowMath(!showMath)}
-          className="h-6 px-2 text-[10.5px] gap-1" title="数学原理说明">
+          className="h-6 px-2 text-xs gap-1" title="数学原理说明">
           <Lightbulb className="size-3" />
           原理
         </Button>
 
-        <span className="px-2 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 font-mono">
+        <span className="px-2 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 font-mono">
           类型: <span className="font-medium" style={{ color: typeColor }}>{mtype}</span>
         </span>
       </div>
 
       {/* 预设 */}
       <div className="shrink-0 flex items-center gap-1 px-1 flex-wrap">
-        <span className="text-[10px] text-muted-foreground">预设:</span>
+        <span className="text-2xs text-muted-foreground">预设:</span>
         {PRESETS.map((p) => (
           <button key={p.hint} type="button"
             onClick={() => onMatrixChange?.(p.m)}
-            className="px-2 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
+            className="px-2 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
             title={p.hint}>
             {p.label}
           </button>
@@ -384,7 +384,7 @@ export function QuadraticFormViz({ matrix, onMatrixChange }: QuadraticFormVizPro
 
       {/* SVG 画布 + 信息面板 */}
       <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
-        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/40">
+        <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/60">
           <svg width={QF_SIZE} height={QF_SIZE} viewBox={`0 0 ${QF_SIZE} ${QF_SIZE}`} className="max-w-full max-h-full">
             <defs>
               <clipPath id="qf-clip"><rect x="0" y="0" width={QF_SIZE} height={QF_SIZE} /></clipPath>
@@ -417,39 +417,39 @@ export function QuadraticFormViz({ matrix, onMatrixChange }: QuadraticFormVizPro
         </div>
 
         {/* 信息面板 */}
-        <div className="shrink-0 w-48 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/40 text-[10.5px] overflow-y-auto">
+        <div className="shrink-0 w-48 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/60 text-xs overflow-y-auto">
           <div className="font-medium text-foreground/80">二次型信息</div>
           <div className="flex justify-between gap-1"><span className="text-muted-foreground shrink-0">f(x,y)</span><span className="font-mono text-right">{a}x²+{2 * b}xy+{c}y²</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">trace</span><span className="font-mono">{trace.toFixed(3)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">det</span><span className="font-mono">{det.toFixed(3)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Δ=b²-4ac</span><span className="font-mono" style={{ color: discColor }}>{disc.toFixed(3)}</span></div>
 
-          <div className="mt-1 pt-1 border-t border-border/40">
+          <div className="mt-1 pt-1 border-t border-border/60">
             <div className="font-medium text-muted-foreground mb-1">特征值</div>
             {eigen.values.map((lam, i) => (
-              <div key={i} className="flex justify-between font-mono text-[9.5px]">
+              <div key={i} className="flex justify-between font-mono text-2xs">
                 <span>λ{i + 1}</span>
                 <span>{lam.toFixed(4)}</span>
               </div>
             ))}
           </div>
 
-          <div className="mt-1 pt-1 border-t border-border/40">
+          <div className="mt-1 pt-1 border-t border-border/60">
             <div className="font-medium text-muted-foreground mb-1">主轴方向 (特征向量)</div>
             {eigen.vectors.map((v, i) => (
-              <div key={i} className="font-mono text-[9.5px]">
+              <div key={i} className="font-mono text-2xs">
                 v{i + 1} = ({v[0].toFixed(3)}, {v[1].toFixed(3)})
               </div>
             ))}
-            <div className="text-[9px] text-muted-foreground mt-0.5">主轴半长 = √(c/|λ|)</div>
+            <div className="text-2xs text-muted-foreground mt-0.5">主轴半长 = √(c/|λ|)</div>
           </div>
 
           {showMath && (
-            <div className="mt-1 pt-1 border-t border-border/40 space-y-1.5">
+            <div className="mt-1 pt-1 border-t border-border/60 space-y-1.5">
               <div className="font-medium text-muted-foreground">数学原理</div>
               <FormulaRenderer latex={`Q(\\mathbf{x})=\\mathbf{x}^{T}A\\mathbf{x}=ax^2+2bxy+cy^2`} displayMode />
               <FormulaRenderer latex={`A=\\begin{pmatrix}${a.toFixed(2)}&${b.toFixed(2)}\\\\${b.toFixed(2)}&${c.toFixed(2)}\\end{pmatrix}`} displayMode />
-              <div className="text-[9px] text-muted-foreground leading-tight space-y-0.5">
+              <div className="text-2xs text-muted-foreground leading-tight space-y-0.5">
                 <div>· 主轴定理：实对称矩阵可正交对角化，特征向量即椭圆/双曲线的主轴方向。</div>
                 <div>· 等高线 Q = c：在特征基下为 λ₁u² + λ₂w² = c，主轴半长 = √(c/λ)。</div>
                 <div>· det = ac − b²：&gt;0 定号（椭圆），&lt;0 不定（双曲线），=0 退化。</div>

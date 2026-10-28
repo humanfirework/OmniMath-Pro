@@ -314,8 +314,8 @@ class GLErrorBoundary extends Component<{ children: ReactNode; onRetry: () => vo
     if (this.state.failed) {
       return (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
-          <div className="text-[12px] text-foreground/80">3D 渲染器初始化失败（可能是 WebGL 上下文丢失）</div>
-          <Button size="sm" variant="outline" className="h-7 text-[11px] gap-1"
+          <div className="text-sm text-foreground/80">3D 渲染器初始化失败（可能是 WebGL 上下文丢失）</div>
+          <Button size="sm" variant="outline" className="h-7 text-xs gap-1"
             onClick={() => { this.setState({ failed: false }); this.props.onRetry(); }}>
             <RefreshCw className="size-3" /> 重新加载
           </Button>
@@ -382,7 +382,7 @@ function SizedCanvasMount({ matrix, showOriginal, fallback, onLost }: {
           <SceneContent matrix={matrix} showOriginal={showOriginal} />
         </Canvas>
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-[11px] text-muted-foreground">
+        <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
           {fallback}
         </div>
       )}
@@ -470,9 +470,9 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
         <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/40 border border-border/60">
           {[0, 3, 6].map((rowStart) => (
             <div key={rowStart} className="flex items-center gap-0.5">
-              {rowStart === 0 && <span className="text-[10px] text-muted-foreground font-mono mr-0.5">[[</span>}
-              {rowStart === 3 && <span className="text-[10px] text-muted-foreground font-mono mr-0.5"> [</span>}
-              {rowStart === 6 && <span className="text-[10px] text-muted-foreground font-mono mr-0.5"> [</span>}
+              {rowStart === 0 && <span className="text-2xs text-muted-foreground font-mono mr-0.5">[[</span>}
+              {rowStart === 3 && <span className="text-2xs text-muted-foreground font-mono mr-0.5"> [</span>}
+              {rowStart === 6 && <span className="text-2xs text-muted-foreground font-mono mr-0.5"> [</span>}
               {[0, 1, 2].map((col) => {
                 const idx = rowStart + col;
                 return (
@@ -481,26 +481,26 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
                     className="w-16 h-9 px-1 text-base font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary" />
                 );
               })}
-              {rowStart === 0 && <span className="text-[10px] text-muted-foreground font-mono ml-0.5">]</span>}
-              {rowStart === 3 && <span className="text-[10px] text-muted-foreground font-mono ml-0.5">]</span>}
-              {rowStart === 6 && <span className="text-[10px] text-muted-foreground font-mono ml-0.5">]]</span>}
+              {rowStart === 0 && <span className="text-2xs text-muted-foreground font-mono ml-0.5">]</span>}
+              {rowStart === 3 && <span className="text-2xs text-muted-foreground font-mono ml-0.5">]</span>}
+              {rowStart === 6 && <span className="text-2xs text-muted-foreground font-mono ml-0.5">]]</span>}
             </div>
           ))}
         </div>
 
         {/* Play / Reset / Math */}
         <div className="flex items-center gap-0.5">
-          <Button size="sm" variant="default" onClick={handlePlay} disabled={playing} className="h-6 px-2 text-[10.5px] gap-1">
+          <Button size="sm" variant="default" onClick={handlePlay} disabled={playing} className="h-6 px-2 text-xs gap-1">
             {playing ? <Pause className="size-3" /> : <Play className="size-3" />}
             {playing ? '播放中' : '播放'}
           </Button>
-          <Button size="sm" variant="outline" onClick={handleReset} className="h-6 px-2 text-[10.5px] gap-1">
+          <Button size="sm" variant="outline" onClick={handleReset} className="h-6 px-2 text-xs gap-1">
             <RotateCcw className="size-3" /> 重置
           </Button>
-          <Button size="sm" variant={showMath ? 'default' : 'outline'} onClick={() => setShowMath(!showMath)} className="h-6 px-2 text-[10.5px] gap-1">
+          <Button size="sm" variant={showMath ? 'default' : 'outline'} onClick={() => setShowMath(!showMath)} className="h-6 px-2 text-xs gap-1">
             <Lightbulb className="size-3" /> 原理
           </Button>
-          <Button size="sm" variant={showOriginal ? 'default' : 'outline'} onClick={() => setShowOriginal(!showOriginal)} className="h-6 px-2 text-[10.5px]" title="显示/隐藏变换前的原始单位立方体（灰虚线叠影）">
+          <Button size="sm" variant={showOriginal ? 'default' : 'outline'} onClick={() => setShowOriginal(!showOriginal)} className="h-6 px-2 text-xs" title="显示/隐藏变换前的原始单位立方体（灰虚线叠影）">
             原图
           </Button>
         </div>
@@ -513,11 +513,11 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
 
       {/* Presets */}
       <div className="shrink-0 flex items-center gap-1 px-1 flex-wrap">
-        <span className="text-[10px] text-muted-foreground">预设:</span>
+        <span className="text-2xs text-muted-foreground">预设:</span>
         {PRESETS_3D.map((p) => (
           <button key={p.hint} type="button"
             onClick={() => { onMatrixChange?.(sanitize3DMatrix(p.m)); setProgress(0); setPlaying(true); }}
-            className="px-2 py-0.5 text-[10px] rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
+            className="px-2 py-0.5 text-2xs rounded border border-border/60 bg-muted/30 hover:bg-accent hover:text-foreground transition-colors"
             title={p.hint}>
             {p.label}
           </button>
@@ -526,7 +526,7 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
 
       {/* 3D Canvas + info */}
       <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
-        <div className="flex-1 min-h-0 rounded-md border border-border/40 overflow-hidden bg-muted/20">
+        <div className="flex-1 min-h-0 rounded-md border border-border/60 overflow-hidden bg-muted/20">
           <GLErrorBoundary onRetry={() => setGlKey((k) => k + 1)}>
             <div key={glKey} className="h-full w-full">
               <SizedCanvasMount matrix={interpolatedMatrix} showOriginal={showOriginal} onLost={() => setGlKey((k) => k + 1)} fallback="正在初始化 3D 渲染…" />
@@ -535,57 +535,57 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
         </div>
 
         {/* Info panel */}
-        <div className="shrink-0 w-72 flex flex-col gap-1.5 p-3 rounded-md bg-muted/20 border border-border/40 text-[13px] overflow-y-auto">
+        <div className="shrink-0 w-72 flex flex-col gap-1.5 p-3 rounded-md bg-muted/20 border border-border/60 text-base overflow-y-auto">
           <div className="font-medium text-foreground/80">3D 变换信息</div>
           <div className="grid grid-cols-2 gap-1.5">
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">det</div>
+              <div className="text-xs text-muted-foreground leading-none">det</div>
               <div className="mt-1 font-mono font-medium text-base leading-none" style={{ color: Math.abs(det) < 0.01 ? 'oklch(0.65 0.2 25)' : 'inherit' }}>{det.toFixed(3)}</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">体积比</div>
+              <div className="text-xs text-muted-foreground leading-none">体积比</div>
               <div className="mt-1 font-mono text-base leading-none">{Math.abs(det).toFixed(3)}×</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">秩</div>
+              <div className="text-xs text-muted-foreground leading-none">秩</div>
               <div className="mt-1 font-mono text-base leading-none">{rank} / 3</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">迹</div>
+              <div className="text-xs text-muted-foreground leading-none">迹</div>
               <div className="mt-1 font-mono text-base leading-none">{trace.toFixed(3)}</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">|î|</div>
+              <div className="text-xs text-muted-foreground leading-none">|î|</div>
               <div className="mt-1 font-mono text-base leading-none">{Math.hypot(interpolatedMatrix[0], interpolatedMatrix[3], interpolatedMatrix[6]).toFixed(3)}</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">|ĵ|</div>
+              <div className="text-xs text-muted-foreground leading-none">|ĵ|</div>
               <div className="mt-1 font-mono text-base leading-none">{Math.hypot(interpolatedMatrix[1], interpolatedMatrix[4], interpolatedMatrix[7]).toFixed(3)}</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">|k̂|</div>
+              <div className="text-xs text-muted-foreground leading-none">|k̂|</div>
               <div className="mt-1 font-mono text-base leading-none">{Math.hypot(interpolatedMatrix[2], interpolatedMatrix[5], interpolatedMatrix[8]).toFixed(3)}</div>
             </div>
             <div className="rounded bg-background/30 px-2 py-1.5">
-              <div className="text-[11px] text-muted-foreground leading-none">进度</div>
+              <div className="text-xs text-muted-foreground leading-none">进度</div>
               <div className="mt-1 font-mono text-base leading-none">{Math.round(progress * 100)}%</div>
             </div>
           </div>
 
           {Math.abs(det) < 0.01 && (
-            <div className="mt-1 px-2 py-1 rounded bg-destructive/10 text-destructive text-[11px] leading-tight">det = 0：3D→2D/1D 降维</div>
+            <div className="mt-1 px-2 py-1 rounded bg-destructive/10 text-destructive text-xs leading-tight">det = 0：3D→2D/1D 降维</div>
           )}
 
           {/* 动态解读：用通俗语言说明当前变换的本质 */}
-          <div className="mt-1 px-2 py-1.5 rounded bg-primary/5 border border-primary/15 text-[11.5px] leading-snug text-foreground/80">
+          <div className="mt-1 px-2 py-1.5 rounded bg-primary/5 border border-primary/15 text-sm leading-snug text-foreground/80">
             {interpretation}
           </div>
 
           {showMath && (
-            <div className="mt-1 pt-1.5 border-t border-border/40 space-y-1.5">
+            <div className="mt-1 pt-1.5 border-t border-border/60 space-y-1.5">
               <div className="font-medium text-muted-foreground">数学原理</div>
               <FormulaRenderer latex={`\\det(T)=${det.toFixed(3)}`} displayMode />
-              <div className="text-[10.5px] text-muted-foreground leading-relaxed">
+              <div className="text-xs text-muted-foreground leading-relaxed">
                 3D 行列式 = 体积缩放因子<br />
                 迹 = 主对角线之和（对旋转约 1+2cosθ）<br />
                 秩 = 线性无关的行数（满秩=可逆）<br />
@@ -596,7 +596,7 @@ export function Transform3D({ matrix, onMatrixChange }: Transform3DProps) {
             </div>
           )}
 
-          <div className="mt-1 text-[10.5px] text-muted-foreground/70 leading-relaxed">
+          <div className="mt-1 text-xs text-muted-foreground/70 leading-relaxed">
             <div className="font-medium text-muted-foreground mb-0.5">提示</div>
             红箭头 = î（原 e₁）<br />
             绿箭头 = ĵ（原 e₂）<br />

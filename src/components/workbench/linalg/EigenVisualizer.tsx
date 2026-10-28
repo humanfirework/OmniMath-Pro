@@ -569,7 +569,7 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
   /* ---- 渲染 ---- */
   const cellInputs = (
     <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-muted/40 border border-border/60 flex-wrap">
-      <span className="text-[10px] text-muted-foreground font-mono">[[</span>
+      <span className="text-2xs text-muted-foreground font-mono">[[</span>
       {mtrx.map((v, i) => (
         <input
           key={i}
@@ -577,10 +577,10 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
           step="0.1"
           value={v}
           onChange={(e) => updateCell(i, e.target.value)}
-          className="w-11 h-6 px-1 text-[11px] font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
+          className="w-11 h-6 px-1 text-xs font-mono text-center bg-transparent border border-border/60 rounded focus:outline-none focus:border-primary"
         />
       ))}
-      <span className="text-[10px] text-muted-foreground font-mono">]]</span>
+      <span className="text-2xs text-muted-foreground font-mono">]]</span>
     </div>
   );
 
@@ -590,7 +590,7 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
         size="sm"
         variant={mode === 'eigen' ? 'default' : 'ghost'}
         onClick={() => setMode('eigen')}
-        className="h-6 px-2.5 text-[10.5px]"
+        className="h-6 px-2.5 text-xs"
       >
         特征值分析
       </Button>
@@ -598,7 +598,7 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
         size="sm"
         variant={mode === 'svd' ? 'default' : 'ghost'}
         onClick={() => setMode('svd')}
-        className="h-6 px-2.5 text-[10.5px]"
+        className="h-6 px-2.5 text-xs"
       >
         SVD 分解
       </Button>
@@ -611,7 +611,7 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
         size="sm"
         variant={dim === 2 ? 'default' : 'ghost'}
         onClick={() => handleDimChange(2)}
-        className="h-6 px-2.5 text-[10.5px]"
+        className="h-6 px-2.5 text-xs"
       >
         2×2
       </Button>
@@ -619,7 +619,7 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
         size="sm"
         variant={dim === 3 ? 'default' : 'ghost'}
         onClick={() => handleDimChange(3)}
-        className="h-6 px-2.5 text-[10.5px]"
+        className="h-6 px-2.5 text-xs"
       >
         3×3
       </Button>
@@ -637,13 +637,13 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
 
       {/* 错误提示 */}
       {eigenFull.error && mode === 'eigen' && (
-        <div className="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-destructive/10 text-destructive text-[10.5px]">
+        <div className="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-destructive/10 text-destructive text-xs">
           <AlertTriangle className="size-3.5 shrink-0" />
           <span>特征值计算失败：{eigenFull.error}</span>
         </div>
       )}
       {svdFull.error && mode === 'svd' && (
-        <div className="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-destructive/10 text-destructive text-[10.5px]">
+        <div className="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-destructive/10 text-destructive text-xs">
           <AlertTriangle className="size-3.5 shrink-0" />
           <span>SVD 分解失败：{svdFull.error}</span>
         </div>
@@ -653,29 +653,29 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
       <div className="flex-1 min-h-0 flex gap-2 overflow-hidden">
         {/* SVG 可视化 */}
         <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
-          <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/40 p-1">
+          <div className="flex-1 min-h-0 grid place-items-center overflow-auto bg-muted/20 rounded-md border border-border/60 p-1">
             {mode === 'eigen' ? (
               <TransformSVG m={vizM} eigenDirs={eigenDirs} />
             ) : svdSteps.length > 0 ? (
               <TransformSVG m={currentSvdM} />
             ) : (
-              <div className="text-[11px] text-muted-foreground p-4">SVD 不可用</div>
+              <div className="text-xs text-muted-foreground p-4">SVD 不可用</div>
             )}
           </div>
           {dim === 3 && (
-            <div className="shrink-0 text-[9.5px] text-muted-foreground px-1">
+            <div className="shrink-0 text-2xs text-muted-foreground px-1">
               * 3×3 矩阵：2D 图展示前 2×2 主子矩阵的投影变换
             </div>
           )}
           {mode === 'eigen' && hasComplexEigen && (
-            <div className="shrink-0 text-[9.5px] text-muted-foreground px-1">
+            <div className="shrink-0 text-2xs text-muted-foreground px-1">
               * 含复数特征值：无实特征向量方向，故 SVG 中不绘制紫色虚线箭头
             </div>
           )}
         </div>
 
         {/* 信息 / 公式面板 */}
-        <div className="shrink-0 w-56 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/40 text-[10.5px] overflow-y-auto">
+        <div className="shrink-0 w-56 flex flex-col gap-1.5 p-2 rounded-md bg-muted/20 border border-border/60 text-xs overflow-y-auto">
           {mode === 'eigen' ? (
             <EigenInfoPanel
               pairs={eigenFull.pairs}
@@ -705,7 +705,7 @@ export function EigenVisualizer({ matrix: matrixProp, onMatrixChange, dimension 
           >
             {({ step }) => (
               <div className="px-3 py-2 flex flex-col gap-1.5">
-                <div className="text-[10px] text-muted-foreground">{step.description}</div>
+                <div className="text-2xs text-muted-foreground">{step.description}</div>
                 {typeof step.matLatex === 'string' && (
                   <FormulaRenderer latex={step.matLatex} displayMode />
                 )}
@@ -738,19 +738,19 @@ function EigenInfoPanel({
   return (
     <>
       <div className="font-medium text-foreground/80">特征值分析</div>
-      <div className="text-[9.5px] text-muted-foreground">矩阵 A</div>
+      <div className="text-2xs text-muted-foreground">矩阵 A</div>
       <FormulaRenderer latex={aLatex} displayMode />
 
-      {!pairs && <div className="text-[10px] text-muted-foreground">计算中…</div>}
+      {!pairs && <div className="text-2xs text-muted-foreground">计算中…</div>}
 
       {pairs && (
-        <div className="mt-1 pt-1 border-t border-border/40 space-y-1.5">
+        <div className="mt-1 pt-1 border-t border-border/60 space-y-1.5">
           <div className="font-medium text-muted-foreground">
             特征值 / 特征向量（共 {pairs.length} 个）
           </div>
           {pairs.map((p, i) => (
             <div key={i} className="space-y-0.5">
-              <div className="font-mono text-[10px] text-foreground/85">
+              <div className="font-mono text-2xs text-foreground/85">
                 λ{i + 1} = {fmtEV(p.value, 4)}
                 {isComplex(p.value) && (
                   <span className="text-muted-foreground"> （复数）</span>
@@ -776,18 +776,18 @@ function EigenInfoPanel({
 
       {/* 复数特征值说明 */}
       {hasComplex && (
-        <div className="mt-1 px-1.5 py-1 rounded bg-muted/40 text-[9.5px] leading-tight text-muted-foreground">
+        <div className="mt-1 px-1.5 py-1 rounded bg-muted/40 text-2xs leading-tight text-muted-foreground">
           复数特征值成共轭对出现（a±bi），对应二维旋转分量。无实特征向量方向。
         </div>
       )}
 
       {/* 谱定理说明 */}
-      <div className="mt-1 pt-1 border-t border-border/40 space-y-1">
+      <div className="mt-1 pt-1 border-t border-border/60 space-y-1">
         <div className="flex items-center gap-1 font-medium text-foreground/80">
           <Lightbulb className="size-3" />
           谱定理
         </div>
-        <div className="text-[9.5px] leading-tight text-muted-foreground">
+        <div className="text-2xs leading-tight text-muted-foreground">
           {sym ? (
             <>
               当前矩阵 <span className="text-foreground/80">对称</span>：
@@ -823,7 +823,7 @@ function SvdInfoPanel({
   stepMatLatex?: string;
 }) {
   if (!svdFull) {
-    return <div className="text-[10px] text-muted-foreground">SVD 计算中…</div>;
+    return <div className="text-2xs text-muted-foreground">SVD 计算中…</div>;
   }
 
   const { u, v, s } = svdFull;
@@ -836,44 +836,44 @@ function SvdInfoPanel({
   return (
     <>
       <div className="font-medium text-foreground/80">SVD 分解</div>
-      <div className="text-[9.5px] text-muted-foreground">A = U · Σ · Vᵀ</div>
+      <div className="text-2xs text-muted-foreground">A = U · Σ · Vᵀ</div>
 
       <div className="mt-1 space-y-1">
-        <div className="text-[9.5px] text-muted-foreground">U（左奇异向量，{u.length}×{u[0]?.length}）</div>
+        <div className="text-2xs text-muted-foreground">U（左奇异向量，{u.length}×{u[0]?.length}）</div>
         <FormulaRenderer latex={matrixToLatex(u)} displayMode />
 
-        <div className="text-[9.5px] text-muted-foreground">Σ（奇异值对角阵）</div>
+        <div className="text-2xs text-muted-foreground">Σ（奇异值对角阵）</div>
         <FormulaRenderer latex={matrixToLatex(Sigma)} displayMode />
 
-        <div className="text-[9.5px] text-muted-foreground">Vᵀ（右奇异向量转置）</div>
+        <div className="text-2xs text-muted-foreground">Vᵀ（右奇异向量转置）</div>
         <FormulaRenderer latex={matrixToLatex(Vt)} displayMode />
       </div>
 
-      <div className="mt-1 pt-1 border-t border-border/40 space-y-1">
+      <div className="mt-1 pt-1 border-t border-border/60 space-y-1">
         <div className="font-medium text-muted-foreground">奇异值</div>
-        <div className="font-mono text-[10px] text-foreground/85">
+        <div className="font-mono text-2xs text-foreground/85">
           {s.map((sv, i) => `σ${i + 1}=${fmtNum(sv, 4)}`).join('  ')}
         </div>
         {n >= 2 && (
-          <div className="text-[9.5px] text-muted-foreground">
+          <div className="text-2xs text-muted-foreground">
             条件数 ≈ {fmtNum(s[0] / Math.max(1e-12, s[n - 1]), 3)}；秩 = {s.filter((x) => Math.abs(x) > 1e-9).length}
           </div>
         )}
       </div>
 
-      <div className="mt-1 pt-1 border-t border-border/40 space-y-1">
+      <div className="mt-1 pt-1 border-t border-border/60 space-y-1">
         <div className="font-medium text-muted-foreground">当前步骤（{currentStep + 1}/4）</div>
         {stepMatLatex ? (
           <FormulaRenderer latex={stepMatLatex} displayMode />
         ) : (
-          <div className="text-[9.5px] text-muted-foreground">—</div>
+          <div className="text-2xs text-muted-foreground">—</div>
         )}
-        <div className="text-[9px] text-muted-foreground leading-tight">
+        <div className="text-2xs text-muted-foreground leading-tight">
           {dim === 3 && '2D 图展示前 2×2 主子矩阵的对应变换。'}
         </div>
       </div>
 
-      <div className="mt-1 px-1.5 py-1 rounded bg-muted/40 text-[9px] leading-tight text-muted-foreground">
+      <div className="mt-1 px-1.5 py-1 rounded bg-muted/40 text-2xs leading-tight text-muted-foreground">
         几何意义：任意线性变换 = 旋转(Vᵀ) → 沿轴缩放(Σ) → 旋转(U)。Σ 的奇异值即各方向伸缩量。
       </div>
     </>

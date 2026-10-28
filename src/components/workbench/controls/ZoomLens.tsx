@@ -131,11 +131,11 @@ export function ZoomLens({
         {/* 步骤标签 + 说明 */}
         <div className="px-3 pt-2 flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="text-[11.5px] font-medium text-foreground truncate">
+            <div className="text-sm font-medium text-foreground truncate">
               {safeStep + 1}. {currentStepData.label}
             </div>
             {currentStepData.description && (
-              <div className="text-[10px] text-muted-foreground truncate">
+              <div className="text-2xs text-muted-foreground truncate">
                 {currentStepData.description}
               </div>
             )}
@@ -143,7 +143,7 @@ export function ZoomLens({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="text-[10px] text-muted-foreground hover:text-foreground px-1"
+            className="text-2xs text-muted-foreground hover:text-foreground px-1"
             aria-label={collapsed ? '展开控制条' : '折叠控制条'}
           >
             {collapsed ? '▾' : '▴'}

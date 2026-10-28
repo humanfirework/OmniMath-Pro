@@ -2733,15 +2733,15 @@ function NodePipelineInner() {
               <div className="flex flex-col items-center gap-3 rounded-xl border border-border/60 bg-background/85 px-6 py-5 shadow-2xl backdrop-blur-md">
                 <Loader2 className="size-6 animate-spin text-primary" />
                 <div className="flex flex-col items-center gap-1">
-                  <span className="text-[12.5px] font-medium text-foreground">
+                  <span className="text-base font-medium text-foreground">
                     流水线运行中…
                   </span>
                   {nodeProgress ? (
-                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
                       {nodeProgress.label ?? `${Math.round(nodeProgress.fraction * 100)}%`}
                     </span>
                   ) : runProgress && runProgress.total > 0 ? (
-                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
                       {runProgress.done} / {runProgress.total} 节点
                     </span>
                   ) : null}
@@ -2870,7 +2870,7 @@ function NodePipelineInner() {
               onPointerDown={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold flex items-center gap-1.5">
+                <span className="text-base font-semibold flex items-center gap-1.5">
                   <Settings className="size-3.5 text-primary" /> 仿真求解器配置
                 </span>
                 <button
@@ -2884,27 +2884,27 @@ function NodePipelineInner() {
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">起始 t0</label>
-                    <Input type="number" className="h-7 text-[12px] font-mono" value={String(simConfig.t0 ?? 0)}
+                    <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">起始 t0</label>
+                    <Input type="number" className="h-7 text-sm font-mono" value={String(simConfig.t0 ?? 0)}
                       onChange={(e) => setSimConfig((c) => ({ ...c, t0: Number(e.target.value) }))} />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">结束 tEnd</label>
-                    <Input type="number" className="h-7 text-[12px] font-mono" value={String(simConfig.tEnd ?? 10)}
+                    <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">结束 tEnd</label>
+                    <Input type="number" className="h-7 text-sm font-mono" value={String(simConfig.tEnd ?? 10)}
                       onChange={(e) => setSimConfig((c) => ({ ...c, tEnd: Number(e.target.value) }))} />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">步长 dt</label>
-                  <Input type="number" step={0.01} className="h-7 text-[12px] font-mono" value={String(simConfig.dt ?? 0.05)}
+                  <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">步长 dt</label>
+                  <Input type="number" step={0.01} className="h-7 text-sm font-mono" value={String(simConfig.dt ?? 0.05)}
                     onChange={(e) => setSimConfig((c) => ({ ...c, dt: Number(e.target.value) }))} />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">求解方法</label>
+                  <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">求解方法</label>
                   <Select
                     value={simConfig.method}
                     onValueChange={(v) => setSimConfig((c) => ({ ...c, method: v as 'euler' | 'rk4' | 'rkf45' }))}>
-                    <SelectTrigger className="h-7 text-[12px]">
+                    <SelectTrigger className="h-7 text-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -2916,10 +2916,10 @@ function NodePipelineInner() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-1">
-                <Button variant="outline" size="sm" className="h-7 text-[12px]" onClick={() => setSimConfigOpen(false)}>
+                <Button variant="outline" size="sm" className="h-7 text-sm" onClick={() => setSimConfigOpen(false)}>
                   关闭
                 </Button>
-                <Button size="sm" className="h-7 text-[12px]" onClick={() => { setSimConfigOpen(false); runPipeline(); }}>
+                <Button size="sm" className="h-7 text-sm" onClick={() => { setSimConfigOpen(false); runPipeline(); }}>
                   <Play className="size-3 mr-1" /> 运行仿真
                 </Button>
               </div>
@@ -2934,7 +2934,7 @@ function NodePipelineInner() {
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-3 h-9 border-b border-border/60 shrink-0">
-              <span className="text-[12px] font-semibold flex items-center gap-1.5">
+              <span className="text-sm font-semibold flex items-center gap-1.5">
                 <Bug className="size-3.5 text-destructive" /> 诊断
               </span>
               <button
@@ -2947,12 +2947,12 @@ function NodePipelineInner() {
             </div>
             <div className="flex-1 min-h-0 overflow-auto p-2.5 space-y-2">
               {errorNodes.length === 0 ? (
-                <div className="text-[11px] text-muted-foreground/70 py-6 text-center">
+                <div className="text-xs text-muted-foreground/70 py-6 text-center">
                   没有错误。当前流水线运行正常 ✓
                 </div>
               ) : (
                 <>
-                  <div className="text-[10px] text-muted-foreground/80 uppercase tracking-wider px-1">
+                  <div className="text-2xs text-muted-foreground/80 uppercase tracking-wider px-1">
                     {errorNodes.length} 个节点出错
                   </div>
                   {errorNodes.map((n) => (
@@ -2965,7 +2965,7 @@ function NodePipelineInner() {
                 </>
               )}
             </div>
-            <div className="px-3 py-2 border-t border-border/60 text-[10px] text-muted-foreground/70 shrink-0">
+            <div className="px-3 py-2 border-t border-border/60 text-2xs text-muted-foreground/70 shrink-0">
               点击节点可高亮其上游错误传播链。
             </div>
           </div>
@@ -2976,7 +2976,7 @@ function NodePipelineInner() {
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setView({ x: 40, y: 40, scale: 1 })}
-          className="absolute bottom-3 right-3 flex items-center gap-1.5 px-2 py-1 rounded-md glass border border-border text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+          className="absolute bottom-3 right-3 flex items-center gap-1.5 px-2 py-1 rounded-md glass border border-border text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           title="点击重置视图到 100%"
         >
           <ZoomIn className="size-3" />
@@ -2988,7 +2988,7 @@ function NodePipelineInner() {
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setMinimapOpen((v) => !v)}
-          className="absolute bottom-3 right-[78px] flex items-center gap-1 px-2 py-1 rounded-md glass border border-border text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
+          className="absolute bottom-3 right-[78px] flex items-center gap-1 px-2 py-1 rounded-md glass border border-border text-2xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
           title={minimapOpen ? '隐藏小地图' : '显示小地图'}
         >
           <MapIcon className="size-3" />
@@ -3003,7 +3003,7 @@ function NodePipelineInner() {
             onCenter={centerOnWorld}
           />
         )}
-        <div className="absolute bottom-3 left-3 hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md glass border border-border text-[10px] text-muted-foreground/80">
+        <div className="absolute bottom-3 left-3 hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md glass border border-border text-2xs text-muted-foreground/80">
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
@@ -3080,7 +3080,7 @@ function PipelineToolbar({
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 px-2 gap-1.5 text-[12px]"
+          className="h-8 px-2 gap-1.5 text-sm"
           onClick={onBack}
         >
           <ArrowLeft className="size-3.5" />
@@ -3089,11 +3089,11 @@ function PipelineToolbar({
         <div className="h-5 w-px bg-border/60" />
         <div className="flex items-center gap-1.5 min-w-0">
           <Workflow className="size-4 text-primary shrink-0" />
-          <span className="text-[13px] font-semibold text-gradient-teal truncate">
+          <span className="text-base font-semibold text-gradient-teal truncate">
             {t('pipelineTitle')}
           </span>
         </div>
-        <div className="hidden md:flex items-center gap-2 ml-2 text-[11px] text-muted-foreground">
+        <div className="hidden md:flex items-center gap-2 ml-2 text-xs text-muted-foreground">
           <span className="px-1.5 py-0.5 rounded border border-border/60 bg-muted/40 font-mono">
             {nodeCount} {t('npNodes')}
           </span>
@@ -3110,7 +3110,7 @@ function PipelineToolbar({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 px-2.5 gap-1.5 text-[12px] border-blue-500/50 text-blue-500 hover:bg-blue-500/10"
+            className="h-8 px-2.5 gap-1.5 text-sm border-blue-500/50 text-blue-500 hover:bg-blue-500/10"
             onClick={onDeleteSelected}
           >
             <Trash2 className="size-3.5" />
@@ -3188,7 +3188,7 @@ function PipelineToolbar({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 px-2.5 gap-1.5 text-[12px] border-teal-500/50 text-teal-500 hover:bg-teal-500/10"
+              className="h-8 px-2.5 gap-1.5 text-sm border-teal-500/50 text-teal-500 hover:bg-teal-500/10"
               onClick={onGroup}
               title="把选中节点归入一个可命名的 Frame"
             >
@@ -3198,7 +3198,7 @@ function PipelineToolbar({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 px-2.5 gap-1.5 text-[12px]"
+              className="h-8 px-2.5 gap-1.5 text-sm"
               onClick={onUngroup}
               title="移除选中节点的分组"
             >
@@ -3213,7 +3213,7 @@ function PipelineToolbar({
         <Button
           variant="default"
           size="sm"
-          className="h-8 px-3 gap-1.5 text-[12px] bg-primary/90 hover:bg-primary"
+          className="h-8 px-3 gap-1.5 text-sm bg-primary/90 hover:bg-primary"
           onClick={onRun}
           disabled={running}
         >
@@ -3229,7 +3229,7 @@ function PipelineToolbar({
         {staleCount > 0 && !running && (
           <span
             title={`${staleCount} ${t('npStaleBanner')}`}
-            className="inline-flex items-center gap-1 px-1.5 h-6 rounded border border-amber-500/50 bg-amber-500/10 text-[11px] text-amber-500 whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-1.5 h-6 rounded border border-amber-500/50 bg-amber-500/10 text-xs text-amber-500 whitespace-nowrap"
           >
             <AlertCircle className="size-3 shrink-0" />
             {staleCount} {t('npStaleBanner')}
@@ -3239,7 +3239,7 @@ function PipelineToolbar({
           <Button
             variant="destructive"
             size="sm"
-            className="h-8 px-3 gap-1.5 text-[12px]"
+            className="h-8 px-3 gap-1.5 text-sm"
             onClick={onStop}
             title="终止当前流水线"
           >
@@ -3250,7 +3250,7 @@ function PipelineToolbar({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 px-2.5 gap-1.5 text-[12px]"
+          className="h-8 px-2.5 gap-1.5 text-sm"
           onClick={onAddNode}
         >
           <Plus className="size-3.5" />
@@ -3258,7 +3258,7 @@ function PipelineToolbar({
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-8 px-2 gap-1.5 text-[12px]">
+            <Button variant="outline" size="sm" className="h-8 px-2 gap-1.5 text-sm">
               <LayoutTemplate className="size-3.5" />
               <span className="hidden sm:inline">模板</span>
             </Button>
@@ -3273,7 +3273,7 @@ function PipelineToolbar({
                 if (items.length === 0) return null;
                 return (
                   <div key={group.key} className="mb-1">
-                    <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                    <div className="px-2 py-1 text-2xs font-semibold uppercase tracking-wider text-muted-foreground/80">
                       {group.label}
                     </div>
                     {items.map((tpl) => (
@@ -3282,8 +3282,8 @@ function PipelineToolbar({
                         onSelect={() => onLoadTemplate(tpl.id)}
                         className="flex flex-col items-start gap-0.5 py-2"
                       >
-                        <span className="text-[12px] font-medium">{tpl.name}</span>
-                        <span className="text-[10px] text-muted-foreground leading-snug">{tpl.description}</span>
+                        <span className="text-sm font-medium">{tpl.name}</span>
+                        <span className="text-2xs text-muted-foreground leading-snug">{tpl.description}</span>
                       </DropdownMenuItem>
                     ))}
                   </div>
@@ -3295,27 +3295,27 @@ function PipelineToolbar({
         {/* 视图下拉：缩放 / 居中 / 自动布局 / 重置（收纳 5 个散落按钮） */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-8 px-2 gap-1 text-[12px]">
+            <Button variant="outline" size="sm" className="h-8 px-2 gap-1 text-sm">
               <Eye className="size-3.5" />
               <span className="hidden lg:inline">视图</span>
               <ChevronDown className="size-3 opacity-60" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuItem onSelect={onZoomIn} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onZoomIn} className="gap-2 text-sm">
               <ZoomIn className="size-3.5" /> 放大
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onZoomOut} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onZoomOut} className="gap-2 text-sm">
               <ZoomOut className="size-3.5" /> 缩小
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onCenter} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onCenter} className="gap-2 text-sm">
               <Scan className="size-3.5" /> 居中所有节点
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onAutoLayout} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onAutoLayout} className="gap-2 text-sm">
               <LayoutGrid className="size-3.5" /> 自动整理布局
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onResetView} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onResetView} className="gap-2 text-sm">
               <Maximize2 className="size-3.5" /> {t('npResetView')}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -3331,36 +3331,36 @@ function PipelineToolbar({
             <DropdownMenuItem
               onSelect={onRunToSelected}
               disabled={selectedCount === 0}
-              className="gap-2 text-[12px]"
+              className="gap-2 text-sm"
             >
               <FastForward className="size-3.5" /> 执行到选中
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onToggleDiagnostics} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onToggleDiagnostics} className="gap-2 text-sm">
               <Bug className="size-3.5" /> 诊断面板
               {errorCount > 0 && (
-                <span className="ml-auto min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-medium text-white">
+                <span className="ml-auto min-w-[18px] rounded-full bg-destructive px-1 text-center text-2xs font-medium text-white">
                   {errorCount}
                 </span>
               )}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onOpenSimConfig} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onOpenSimConfig} className="gap-2 text-sm">
               <Settings className="size-3.5" /> 仿真配置
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onExport} className="gap-2 text-[12px]">
+            <DropdownMenuItem onSelect={onExport} className="gap-2 text-sm">
               <FileCode2 className="size-3.5" /> {t('npExportScript')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={onUngroup}
               disabled={selectedCount === 0}
-              className="gap-2 text-[12px]"
+              className="gap-2 text-sm"
             >
               <Ungroup className="size-3.5" /> 取消分组
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={onClear}
-              className="gap-2 text-[12px] text-destructive focus:text-destructive"
+              className="gap-2 text-sm text-destructive focus:text-destructive"
             >
               <Trash2 className="size-3.5" /> {t('npClearAll')}
             </DropdownMenuItem>
@@ -3465,19 +3465,19 @@ function NodeCardImpl({
       >
         <div className="flex items-center gap-2 text-destructive">
           <AlertCircle className="size-4 shrink-0" />
-          <span className="text-[12px] font-medium">未知节点类型</span>
+          <span className="text-sm font-medium">未知节点类型</span>
         </div>
-        <div className="mt-1.5 text-[11px] text-muted-foreground font-mono break-all">
+        <div className="mt-1.5 text-xs text-muted-foreground font-mono break-all">
           {String(node.type)}
         </div>
-        <div className="mt-1.5 text-[10.5px] text-muted-foreground">
+        <div className="mt-1.5 text-xs text-muted-foreground">
           该节点可能来自旧版本数据，请删除后重新添加。
         </div>
         <button
           type="button"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          className="mt-2 h-6 px-2 rounded text-[11px] bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
+          className="mt-2 h-6 px-2 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
         >
           删除此节点
         </button>
@@ -3530,7 +3530,7 @@ function NodeCardImpl({
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <Icon className={cn('size-3.5 shrink-0', cat.text)} strokeWidth={2.2} />
-          <span className="text-[12px] truncate">{t(def.labelKey)}</span>
+          <span className="text-sm truncate">{t(def.labelKey)}</span>
         </div>
         <div className="flex items-center gap-0.5 shrink-0">
           {/* P2-8 节点静音（Blender 式 Mute）：跳过执行，首输入透传首输出 */}
@@ -3704,7 +3704,7 @@ function PortLabel({
   return (
     <div
       className={cn(
-        'absolute flex items-center gap-1.5 text-[11px]',
+        'absolute flex items-center gap-1.5 text-xs',
         isOutput ? 'right-3 flex-row-reverse' : 'left-3',
       )}
       style={{ top: y, height: PORT_ROW_H }}
@@ -3790,13 +3790,13 @@ function NodeDependencyBadge({
   if (deps.length === 0) return null;
   return (
     <div className="px-3 pb-1.5 -mt-0.5 flex items-center gap-1 flex-wrap">
-      <span className="text-[10px] text-muted-foreground/70 select-none">
+      <span className="text-2xs text-muted-foreground/70 select-none">
         {t('npDependsOn')}:
       </span>
       {deps.map((v) => (
         <span
           key={v}
-          className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary/90 border border-primary/15"
+          className="text-2xs font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary/90 border border-primary/15"
         >
           {v}
         </span>
@@ -3818,7 +3818,7 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'expression-input':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npExpression')}
           </label>
           <Input
@@ -3826,21 +3826,21 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
             value={String(node.config.expr ?? '')}
             onChange={(e) => onConfigChange({ expr: e.target.value })}
             placeholder="sin(x)"
-            className="h-7 text-[12px] font-mono"
+            className="h-7 text-sm font-mono"
           />
         </div>
       );
     case 'variable':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npVarName')}
           </label>
           <Select
             value={String(node.config.name ?? '')}
             onValueChange={(v) => onConfigChange({ name: v })}
           >
-            <SelectTrigger className="h-7 text-[12px]">
+            <SelectTrigger className="h-7 text-sm">
               <SelectValue placeholder={t('npNoVariables')} />
             </SelectTrigger>
             <SelectContent>
@@ -3858,14 +3858,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'constant':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npConstantName')}
           </label>
           <Select
             value={String(node.config.name ?? 'pi')}
             onValueChange={(v) => onConfigChange({ name: v })}
           >
-            <SelectTrigger className="h-7 text-[12px] font-mono">
+            <SelectTrigger className="h-7 text-sm font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -3879,14 +3879,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'arithmetic':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npOperator')}
           </label>
           <Select
             value={String(node.config.op ?? '+')}
             onValueChange={(v) => onConfigChange({ op: v })}
           >
-            <SelectTrigger className="h-7 text-[12px] font-mono">
+            <SelectTrigger className="h-7 text-sm font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -3900,14 +3900,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'function-apply':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npFunction')}
           </label>
           <Select
             value={String(node.config.fn ?? 'sin')}
             onValueChange={(v) => onConfigChange({ fn: v })}
           >
-            <SelectTrigger className="h-7 text-[12px] font-mono">
+            <SelectTrigger className="h-7 text-sm font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -3922,7 +3922,7 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
               value={String(node.config.customExpr ?? 'x')}
               onChange={(e) => onConfigChange({ customExpr: e.target.value })}
               placeholder="x^2 + 1"
-              className="h-7 text-[12px] font-mono"
+              className="h-7 text-sm font-mono"
             />
           )}
         </div>
@@ -3931,25 +3931,25 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
       return (
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+            <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
               {t('npXMin')}
             </label>
             <Input
               type="number"
               value={String(node.config.xMin ?? -10)}
               onChange={(e) => onConfigChange({ xMin: Number(e.target.value) })}
-              className="h-7 text-[12px] font-mono"
+              className="h-7 text-sm font-mono"
             />
           </div>
           <div>
-            <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+            <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
               {t('npXMax')}
             </label>
             <Input
               type="number"
               value={String(node.config.xMax ?? 10)}
               onChange={(e) => onConfigChange({ xMax: Number(e.target.value) })}
-              className="h-7 text-[12px] font-mono"
+              className="h-7 text-sm font-mono"
             />
           </div>
         </div>
@@ -3959,14 +3959,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'matrix-op':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npMatrixOp')}
           </label>
           <Select
             value={String(node.config.op ?? 'inv')}
             onValueChange={(v) => onConfigChange({ op: v })}
           >
-            <SelectTrigger className="h-7 text-[12px] font-mono">
+            <SelectTrigger className="h-7 text-sm font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -3987,14 +3987,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'derivative':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npVariable_')}
           </label>
           <Input
             type="text"
             value={String(node.config.variable ?? 'x')}
             onChange={(e) => onConfigChange({ variable: e.target.value })}
-            className="h-7 text-[12px] font-mono"
+            className="h-7 text-sm font-mono"
           />
         </div>
       );
@@ -4002,25 +4002,25 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
       return (
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+            <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
               {t('npLowerBound')}
             </label>
             <Input
               type="number"
               value={String(node.config.a ?? -1)}
               onChange={(e) => onConfigChange({ a: Number(e.target.value) })}
-              className="h-7 text-[12px] font-mono"
+              className="h-7 text-sm font-mono"
             />
           </div>
           <div>
-            <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+            <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
               {t('npUpperBound')}
             </label>
             <Input
               type="number"
               value={String(node.config.b ?? 1)}
               onChange={(e) => onConfigChange({ b: Number(e.target.value) })}
-              className="h-7 text-[12px] font-mono"
+              className="h-7 text-sm font-mono"
             />
           </div>
         </div>
@@ -4028,14 +4028,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'matrix-decompose':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npDecompMethod')}
           </label>
           <Select
             value={String(node.config.method ?? 'lu')}
             onValueChange={(v) => onConfigChange({ method: v })}
           >
-            <SelectTrigger className="h-7 text-[12px] font-mono"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-7 text-sm font-mono"><SelectValue /></SelectTrigger>
             <SelectContent>
               {['lu', 'qr', 'eigen', 'cholesky'].map((m) => (
                 <SelectItem key={m} value={m}>{m.toUpperCase()}</SelectItem>
@@ -4047,14 +4047,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'symbolic-integrate':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             {t('npVariable_')}
           </label>
           <Input
             type="text"
             value={String(node.config.variable ?? 'x')}
             onChange={(e) => onConfigChange({ variable: e.target.value })}
-            className="h-7 text-[12px] font-mono"
+            className="h-7 text-sm font-mono"
           />
         </div>
       );
@@ -4118,14 +4118,14 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
     case 'sim-sum':
       return (
         <div className="space-y-1">
-          <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+          <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
             符号 Signs（如 +-）
           </label>
           <Input
             type="text"
             value={String(node.config.signs ?? '++')}
             onChange={(e) => onConfigChange({ signs: e.target.value })}
-            className="h-7 text-[12px] font-mono"
+            className="h-7 text-sm font-mono"
           />
         </div>
       );
@@ -4151,7 +4151,7 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
       );
     case 'sim-clock':
     case 'sim-scope':
-      return <p className="text-[11px] text-muted-foreground/70">仿真节点，点击工具栏「▶ 运行仿真」查看结果。</p>;
+      return <p className="text-xs text-muted-foreground/70">仿真节点，点击工具栏「▶ 运行仿真」查看结果。</p>;
 
     /* ── 视觉 Vision 节点参数面板 ───────────────────────────
      * 之前这些节点没有对应的 case，全部落入 default 返回 null，
@@ -4319,7 +4319,7 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
       return (
         <div className="space-y-2">
           <div className="space-y-1">
-            <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">描边颜色 Color</label>
+            <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">描边颜色 Color</label>
             <input
               type="color"
               value={String(node.config.color ?? '#a78bfa')}
@@ -4349,7 +4349,7 @@ function NodeConfig({ node, onConfigChange, variables }: NodeConfigProps) {
       return (
         <div className="space-y-2">
           <div className="space-y-1">
-            <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">动画颜色 Color</label>
+            <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">动画颜色 Color</label>
             <input
               type="color"
               value={String(node.config.color ?? '#a78bfa')}
@@ -4374,14 +4374,14 @@ function NumField({
 }: { label: string; value: unknown; onChange: (v: number) => void }) {
   return (
     <div className="space-y-1">
-      <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+      <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
         {label}
       </label>
       <Input
         type="number"
         value={String(value ?? 0)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-7 text-[12px] font-mono"
+        className="h-7 text-sm font-mono"
       />
     </div>
   );
@@ -4396,8 +4396,8 @@ function ConfigSlider({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">{label}</label>
-        <span className="text-[10px] font-mono text-primary tabular-nums">{value}</span>
+        <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">{label}</label>
+        <span className="text-2xs font-mono text-primary tabular-nums">{value}</span>
       </div>
       <Slider
         value={[Number.isFinite(value) ? value : min]}
@@ -4417,9 +4417,9 @@ function ConfigSelect({
 }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
     <div className="space-y-1">
-      <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">{label}</label>
+      <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">{label}</label>
       <Select value={String(value)} onValueChange={onChange}>
-        <SelectTrigger className="h-7 text-[12px]">
+        <SelectTrigger className="h-7 text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -4437,7 +4437,7 @@ function ConfigToggle({
   label, value, onChange,
 }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-[11px] text-foreground/80 cursor-pointer py-0.5">
+    <label className="flex items-center justify-between gap-2 text-xs text-foreground/80 cursor-pointer py-0.5">
       <span>{label}</span>
       <input
         type="checkbox"
@@ -4479,7 +4479,7 @@ function VisionFileConfig({
 
   return (
     <div className="space-y-1.5">
-      <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">{label}</label>
+      <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">{label}</label>
       <input
         ref={inputRef}
         type="file"
@@ -4490,13 +4490,13 @@ function VisionFileConfig({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="w-full h-7 rounded-md bg-accent/60 hover:bg-accent text-[12px] font-medium flex items-center justify-center gap-1.5 transition-colors"
+        className="w-full h-7 rounded-md bg-accent/60 hover:bg-accent text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
       >
         <FileImage className="size-3.5 shrink-0" />
         <span className="truncate">{name || hint}</span>
       </button>
       {src && (
-        <div className="rounded-md border border-border/50 bg-muted/30 overflow-hidden">
+        <div className="rounded-md border border-border/60 bg-muted/30 overflow-hidden">
           {isImage ? (
             <img src={src} alt="预览" className="h-20 w-full object-contain" />
           ) : (
@@ -4508,7 +4508,7 @@ function VisionFileConfig({
         <button
           type="button"
           onClick={() => onConfigChange({ src: '', name: '' })}
-          className="text-[10px] text-destructive hover:underline"
+          className="text-2xs text-destructive hover:underline"
         >
           清除文件
         </button>
@@ -4580,7 +4580,7 @@ function SchemaConfig({
           case 'text':
             return (
               <div key={field.key} className="space-y-1">
-                <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+                <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
                   {field.label}
                 </label>
                 <Input
@@ -4588,7 +4588,7 @@ function SchemaConfig({
                   value={String(node.config[field.key] ?? field.default ?? '')}
                   onChange={(e) => onConfigChange({ [field.key]: e.target.value })}
                   placeholder={field.placeholder ?? ''}
-                  className="h-7 text-[12px] font-mono"
+                  className="h-7 text-sm font-mono"
                 />
               </div>
             );
@@ -4619,14 +4619,14 @@ function NumberInputConfig({ node, onConfigChange }: { node: PipelineNode; onCon
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+        <label className="text-2xs text-muted-foreground/80 uppercase tracking-wider">
           {t('npValue')}
         </label>
         <Input
           type="number"
           value={String(node.config.value ?? 0)}
           onChange={(e) => onConfigChange({ value: Number(e.target.value) })}
-          className="h-6 w-20 text-[12px] font-mono"
+          className="h-6 w-20 text-sm font-mono"
           step={step}
         />
       </div>
@@ -4674,13 +4674,13 @@ function MatrixConfig({ node, onConfigChange }: { node: PipelineNode; onConfigCh
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground/80">
+      <div className="flex items-center justify-between text-2xs text-muted-foreground/80">
         <span className="uppercase tracking-wider">{t('npMatrixSize')}: {rows}×{cols}</span>
         <div className="flex items-center gap-0.5">
-          <button type="button" onClick={addRow} className="size-4 grid place-items-center rounded hover:bg-accent text-[10px]" title={t('npAddRow')}>＋</button>
-          <button type="button" onClick={delRow} className="size-4 grid place-items-center rounded hover:bg-accent text-[10px]" title={t('npDelRow')}>－</button>
-          <button type="button" onClick={addCol} className="size-4 grid place-items-center rounded hover:bg-accent text-[10px]" title={t('npAddCol')}>＋</button>
-          <button type="button" onClick={delCol} className="size-4 grid place-items-center rounded hover:bg-accent text-[10px]" title={t('npDelCol')}>－</button>
+          <button type="button" onClick={addRow} className="size-4 grid place-items-center rounded hover:bg-accent text-2xs" title={t('npAddRow')}>＋</button>
+          <button type="button" onClick={delRow} className="size-4 grid place-items-center rounded hover:bg-accent text-2xs" title={t('npDelRow')}>－</button>
+          <button type="button" onClick={addCol} className="size-4 grid place-items-center rounded hover:bg-accent text-2xs" title={t('npAddCol')}>＋</button>
+          <button type="button" onClick={delCol} className="size-4 grid place-items-center rounded hover:bg-accent text-2xs" title={t('npDelCol')}>－</button>
         </div>
       </div>
       <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
@@ -4691,7 +4691,7 @@ function MatrixConfig({ node, onConfigChange }: { node: PipelineNode; onConfigCh
               type="number"
               value={cell.value}
               onChange={(e) => updateCell(r, c, e.target.value)}
-              className="h-6 w-full px-1 text-[11px] font-mono text-center rounded border border-border/60 bg-background/60 focus:border-primary/60 focus:outline-none"
+              className="h-6 w-full px-1 text-xs font-mono text-center rounded border border-border/60 bg-background/60 focus:border-primary/60 focus:outline-none"
             />
           )),
         )}
@@ -4720,14 +4720,14 @@ function DiagnosticRow({
     >
       <div className="flex items-center gap-1.5">
         <AlertCircle className="size-3 shrink-0 text-destructive" />
-        <span className="text-[11px] font-medium text-foreground truncate flex-1">
+        <span className="text-xs font-medium text-foreground truncate flex-1">
           {label}
         </span>
-        <span className="text-[9px] font-mono text-muted-foreground/60 truncate">
+        <span className="text-2xs font-mono text-muted-foreground/60 truncate">
           {node.id.slice(0, 8)}
         </span>
       </div>
-      <div className="mt-1 text-[10.5px] text-destructive/90 break-words leading-snug">
+      <div className="mt-1 text-xs text-destructive/90 break-words leading-snug">
         {node.error}
       </div>
     </button>
@@ -4786,7 +4786,7 @@ function NodeResultFooter({
 }) {
   if (node.error) {
     return (
-      <div className="flex items-center gap-1.5 text-[11px] text-destructive w-full">
+      <div className="flex items-center gap-1.5 text-xs text-destructive w-full">
         <AlertCircle className="size-3 shrink-0" />
         <span className="truncate">{node.error}</span>
       </div>
@@ -4795,7 +4795,7 @@ function NodeResultFooter({
   const stateNote = describeNodeState(node);
   if (stateNote) {
     return (
-      <div className={cn('flex items-center gap-1.5 text-[11px] w-full', stateNote.className)}>
+      <div className={cn('flex items-center gap-1.5 text-xs w-full', stateNote.className)}>
         <Info className="size-3 shrink-0" />
         <span className="truncate">{stateNote.text}</span>
       </div>
@@ -5092,7 +5092,7 @@ function NodePalette({
         <div className="flex items-center justify-between px-3 h-9 border-b border-border/60">
           <div className="flex items-center gap-1.5">
             <Plus className="size-3.5 text-primary" />
-            <span className="text-[12px] font-semibold">{t('npAddNodeTitle')}</span>
+            <span className="text-sm font-semibold">{t('npAddNodeTitle')}</span>
           </div>
           <button
             type="button"
@@ -5109,7 +5109,7 @@ function NodePalette({
             value={paletteSearch}
             onChange={(e) => setPaletteSearch(e.target.value)}
             placeholder="搜索节点..."
-            className="h-7 text-[12px]"
+            className="h-7 text-sm"
             autoFocus
           />
         </div>
@@ -5121,7 +5121,7 @@ function NodePalette({
             滚动查看下方节点，避免"看不到下面的节点"的困惑。 */}
         <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2.5 max-h-[calc(70vh-90px)]">
           {filteredGroups.length === 0 && (
-            <div className="text-center text-[11px] text-muted-foreground/70 py-6">
+            <div className="text-center text-xs text-muted-foreground/70 py-6">
               无匹配节点
             </div>
           )}
@@ -5133,7 +5133,7 @@ function NodePalette({
                 <button
                   type="button"
                   onClick={() => toggleGroup(groupKey)}
-                  className="w-full flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider mb-1 px-1 py-0.5 rounded hover:bg-accent/60 text-left"
+                  className="w-full flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider mb-1 px-1 py-0.5 rounded hover:bg-accent/60 text-left"
                   style={{ color: CATEGORY_COLOR[group.category].text }}
                 >
                   <span className={cn('size-1.5 rounded-full', CATEGORY_COLOR[group.category].stripe)} />
@@ -5153,7 +5153,7 @@ function NodePalette({
                   />
                 </button>
                 {!group.pinned && (
-                  <span className="text-[9px] text-muted-foreground/60 -mt-1 mb-1 px-1 block">
+                  <span className="text-2xs text-muted-foreground/60 -mt-1 mb-1 px-1 block">
                     {group.types.length} 项
                   </span>
                 )}
@@ -5169,7 +5169,7 @@ function NodePalette({
                           key={type}
                           type="button"
                           onClick={() => { recordRecent(type); onPick(type); }}
-                          className="group/row w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-[12px] text-left transition-all hover:bg-accent hover:translate-x-0.5 interactive-card"
+                          className="group/row w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm text-left transition-all hover:bg-accent hover:translate-x-0.5 interactive-card"
                         >
                           <div className={cn('size-6 grid place-items-center rounded-md shrink-0', cat.bg)}>
                             <Icon className={cn('size-3.5', cat.text)} />
@@ -5222,16 +5222,16 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         >
           <Workflow className="size-7 text-primary/70" />
         </motion.div>
-        <p className="text-[14px] font-medium text-foreground/80 mb-1">
+        <p className="text-lg font-medium text-foreground/80 mb-1">
           {t('pipelineTitle')}
         </p>
-        <p className="text-[12px] text-muted-foreground mb-4">
+        <p className="text-sm text-muted-foreground mb-4">
           {t('npDoubleClickHint')}
         </p>
         <Button
           variant="outline"
           size="sm"
-          className="h-8 px-3 gap-1.5 text-[12px]"
+          className="h-8 px-3 gap-1.5 text-sm"
           onClick={onAdd}
         >
           <Plus className="size-3.5" />

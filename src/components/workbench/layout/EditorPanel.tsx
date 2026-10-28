@@ -70,6 +70,8 @@ import { CodeEditor } from '@/components/workbench/layout/CodeEditor';
 import { SymbolPalette } from '@/components/workbench/SymbolPalette';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { DemosPanel } from '@/components/workbench/plots/DemosPanel';
+import { seriesColor } from '@/lib/theme/series';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const DEFAULT_SCRIPT = `# OmniMath Pro — 演示脚本
 # 按 Enter 运行，Shift+Enter 换行；用 --- 分隔独立计算块
@@ -278,7 +280,7 @@ export function EditorPanel() {
         let resultCount = 0;
         // 收集本次运行的 2D 绘图（供 target='independent' 时送入独立面板）。
         const runPlots: Array<{ expression: string; xRange: [number, number]; plotType: Plot2DType; color: string }> = [];
-        const PLOT_COLORS = ['#2dd4bf', '#fbbf24', '#fb7185', '#34d399', '#a78bfa', '#fb923c'];
+        // 曲线配色统一走 lib/theme/series（全站一套，不再各自维护数组）。
         let plotColorIdx = 0;
 
         for (const outcome of outcomes) {
@@ -319,7 +321,7 @@ export function EditorPanel() {
 
           // If plot, add to plots array
           if (result.plotExpression && result.plotType) {
-            const color = PLOT_COLORS[plotColorIdx % PLOT_COLORS.length];
+            const color = seriesColor(plotColorIdx);
             plotColorIdx++;
             const newPlot: Omit<PlotConfig, 'id'> = {
               expression: result.plotExpression,
@@ -483,7 +485,7 @@ export function EditorPanel() {
           {/* 代码 / Demos 输入界面切换已上移到顶栏 TitleBar，此处不再重复，避免工具栏拥挤 */}
           <div className="flex items-center gap-1.5">
             <FileCode2 className="size-3.5 text-primary" />
-            <span className="text-[11.5px] font-semibold tracking-tight hidden sm:inline">
+            <span className="text-sm font-semibold tracking-tight hidden sm:inline">
               {t('editorTitle')}
             </span>
           </div>
@@ -498,7 +500,7 @@ export function EditorPanel() {
                       type="button"
                       onClick={() => setInputMode(m.id)}
                       className={cn(
-                        'h-5 px-2 text-[10.5px] rounded transition-all font-medium',
+                        'h-5 px-2 text-xs rounded transition-all font-medium',
                         inputMode === m.id
                           ? 'bg-primary/15 text-primary shadow-sm'
                           : 'text-muted-foreground hover:text-foreground',
@@ -517,7 +519,7 @@ export function EditorPanel() {
         </div>
 
         {/* Center: stats */}
-        <div className="hidden md:flex items-center gap-2 text-[10.5px] text-muted-foreground font-mono">
+        <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground font-mono">
           <span>{lineCount} {t('editorLines')}</span>
           <span className="text-border">|</span>
           <span>{varCount} {t('editorVars')}</span>
@@ -581,7 +583,7 @@ export function EditorPanel() {
                 disabled={isRunning}
                 aria-label={t('editorRunToPanel')}
                 className={cn(
-                  'flex items-center gap-1.5 h-7 px-2.5 ml-1 rounded-md text-[11.5px] font-medium transition-all',
+                  'flex items-center gap-1.5 h-7 px-2.5 ml-1 rounded-md text-sm font-medium transition-all',
                   'text-primary border border-primary/30 hover:bg-primary/10',
                 )}
               >
@@ -598,7 +600,7 @@ export function EditorPanel() {
             whileTap={{ scale: 0.95 }}
             whileHover={{ scale: 1.02 }}
             className={cn(
-              'relative flex items-center gap-1.5 h-7 px-3 ml-1 rounded-md text-[11.5px] font-medium',
+              'relative flex items-center gap-1.5 h-7 px-3 ml-1 rounded-md text-sm font-medium',
               'text-primary-foreground transition-all',
               'bg-gradient-to-r from-primary to-primary/80',
             )}
@@ -672,7 +674,7 @@ export function EditorPanel() {
                 }}
                 className={cn(
                   'group flex items-center gap-1.5 h-7 pl-2.5 pr-1 shrink-0 cursor-pointer select-none',
-                  'border-r border-border/40 text-[11px] font-mono transition-colors',
+                  'border-r border-border/60 text-xs font-mono transition-colors',
                   isActive
                     ? 'bg-background text-foreground shadow-[inset_0_2px_0_0_var(--primary)]'
                     : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
@@ -694,44 +696,39 @@ export function EditorPanel() {
       )}
 
       {fsLoaded && openTabs.length === 0 ? (
-        /* Empty state — no open tabs */
-        <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-          <div className="grid place-items-center size-12 rounded-2xl bg-primary/10 text-primary">
-            <FileCode2 className="size-6" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-[13px] font-semibold text-foreground">
-              {tPending('editorTabsEmptyTitle')}
-            </p>
-            <p className="text-[11.5px] text-muted-foreground/80 max-w-[300px] leading-relaxed">
-              {tPending('editorTabsEmptyHint')}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveSidePanel('files')}
-            className="mt-1 flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-[12px] font-medium text-primary-foreground bg-gradient-to-r from-primary to-primary/80 hover:brightness-110 transition-all"
-          >
-            <PanelTop className="size-3.5" />
-            {tPending('editorTabsEmptyOpenAction')}
-          </button>
-        </div>
+        /* 空态：统一走 EmptyState（图标座 / 标题 / 说明 / 一个主操作） */
+        <EmptyState
+          className="flex-1 min-h-0"
+          icon={FileCode2}
+          title={tPending('editorTabsEmptyTitle')}
+          description={tPending('editorTabsEmptyHint')}
+          action={
+            <button
+              type="button"
+              onClick={() => setActiveSidePanel('files')}
+              className="flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <PanelTop className="size-3.5" />
+              {tPending('editorTabsEmptyOpenAction')}
+            </button>
+          }
+        />
       ) : (
         <>
           {/* Live preview bar (simple mode only) */}
           {inputMode === 'simple' && (
             <div className="shrink-0 min-h-10 max-h-48 flex items-start gap-2 px-2.5 py-2 border-b border-border/60 bg-muted/30 border-l-2 border-l-primary/60 overflow-x-auto overflow-y-auto">
-              <span className="text-[12px] font-medium text-muted-foreground shrink-0 mt-0.5">
+              <span className="text-sm font-medium text-muted-foreground shrink-0 mt-0.5">
                 {t('editorLivePreview')}:
               </span>
               {previewLatex ? (
                 <FormulaRenderer
                   latex={previewLatex}
                   displayMode
-                  className="min-w-0 flex-1 text-[13px]"
+                  className="min-w-0 flex-1 text-base"
                 />
               ) : (
-                <span className="text-[12px] text-muted-foreground/70 mt-0.5">
+                <span className="text-sm text-muted-foreground/70 mt-0.5">
                   {t('editorLivePreviewHint')}
                 </span>
               )}
@@ -762,7 +759,7 @@ export function EditorPanel() {
       <SymbolPalette />
 
       {/* Bottom info bar */}
-      <div className="shrink-0 h-6 flex items-center justify-between px-2.5 text-[10.5px] text-muted-foreground border-t border-border/60 bg-background/40">
+      <div className="shrink-0 h-6 flex items-center justify-between px-2.5 text-xs text-muted-foreground border-t border-border/60 bg-background/40">
         <div className="flex items-center gap-3 font-mono">
           <span>↵ {t('editorEnterToEval')}</span>
           <span className="hidden sm:inline">⇧↵ {t('editorShiftEnterNewLine')}</span>

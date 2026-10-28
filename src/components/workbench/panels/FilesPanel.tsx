@@ -171,7 +171,7 @@ export function FilesPanel() {
 
   if (!loaded) {
     return (
-      <div className="flex h-full items-center justify-center text-[11px] text-muted-foreground">
+      <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
         加载中...
       </div>
     );
@@ -236,11 +236,11 @@ export function FilesPanel() {
           {rootChildren.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
               <Folder className="size-8 text-muted-foreground/40" />
-              <p className="text-[11px] text-muted-foreground">暂无文件</p>
+              <p className="text-xs text-muted-foreground">暂无文件</p>
               <button
                 type="button"
                 onClick={handleNewFile}
-                className="rounded-md border border-border bg-muted/40 px-2.5 py-1 text-[10.5px] text-foreground/80 hover:bg-primary/10 hover:text-primary transition-colors"
+                className="rounded-md border border-border bg-muted/40 px-2.5 py-1 text-xs text-foreground/80 hover:bg-primary/10 hover:text-primary transition-colors"
               >
                 + 新建文件
               </button>
@@ -254,7 +254,7 @@ export function FilesPanel() {
           {/* 拖拽到根目录的放置区：始终可见，方便把文件夹里的文件拖出来。 */}
           <div
             className={cn(
-              'mt-1 mx-1.5 flex h-8 items-center justify-center gap-1.5 rounded-md border border-dashed text-[10.5px] transition-colors',
+              'mt-1 mx-1.5 flex h-8 items-center justify-center gap-1.5 rounded-md border border-dashed text-xs transition-colors',
               rootDragOver
                 ? 'border-primary bg-primary/10 text-primary'
                 : 'border-border/60 text-muted-foreground/50 hover:border-border hover:text-muted-foreground',
@@ -274,7 +274,7 @@ export function FilesPanel() {
       <Dialog open={nameDialog !== null} onOpenChange={(open) => { if (!open) setNameDialog(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-[13px]">
+            <DialogTitle className="text-base">
               {nameDialog?.type === 'file' ? '新建文件' : '新建文件夹'}
             </DialogTitle>
           </DialogHeader>
@@ -287,7 +287,7 @@ export function FilesPanel() {
               if (e.key === 'Escape') setNameDialog(null);
             }}
             placeholder={nameDialog?.type === 'file' ? '文件名.omni' : '文件夹名'}
-            className="text-[12px]"
+            className="text-sm"
           />
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setNameDialog(null)}>
@@ -463,7 +463,7 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
                   if (e.key === 'Escape') setRenaming(false);
                 }}
                 autoFocus
-                className="h-5 flex-1 rounded border border-primary/50 bg-background px-1 font-mono text-[11px] text-foreground outline-none"
+                className="h-5 flex-1 rounded border border-primary/50 bg-background px-1 font-mono text-xs text-foreground outline-none"
               />
             </div>
           ) : (
@@ -505,7 +505,7 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
                   <FileCode2 className="size-3.5 shrink-0 text-primary/70" />
                 </>
               )}
-              <span className="truncate font-mono text-[11px]">{node.name}</span>
+              <span className="truncate font-mono text-xs">{node.name}</span>
               {isActive && (
                 <span className="ml-auto w-[2px] h-3.5 rounded-full bg-primary shrink-0" />
               )}
@@ -513,7 +513,7 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
           )}
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent className="text-[11px]">
+      <ContextMenuContent className="text-xs">
         <ContextMenuItem onClick={handleRename}>
           <Pencil className="mr-2 size-3" />
           重命名
@@ -542,9 +542,9 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
       <Dialog open={deleteConfirm} onOpenChange={setDeleteConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-[13px]">确认删除</DialogTitle>
+            <DialogTitle className="text-base">确认删除</DialogTitle>
           </DialogHeader>
-          <p className="text-[11.5px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {isFolder
               ? `确定删除文件夹 "${node.name}" 及其所有内容？`
               : `确定删除文件 "${node.name}"？`}

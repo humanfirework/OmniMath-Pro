@@ -64,7 +64,7 @@ export function MobileWorkbench() {
             type="button"
             onClick={() => setTab(id)}
             className={cn(
-              'flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] transition-colors',
+              'flex-1 flex flex-col items-center justify-center gap-0.5 text-2xs transition-colors',
               tab === id
                 ? 'text-primary'
                 : 'text-muted-foreground hover:text-foreground',

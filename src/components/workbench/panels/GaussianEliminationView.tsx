@@ -117,8 +117,8 @@ export function GaussianEliminationView({
   return (
     <div className={cn('rounded-lg border border-border/60 bg-muted/20 overflow-hidden', className)}>
       {/* 标题栏 */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border/40 bg-background/40">
-        <span className="text-[11px] font-medium text-foreground/85">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border/60 bg-background/40">
+        <span className="text-xs font-medium text-foreground/85">
           {t('linalgGaussSteps')}
           <span className="ml-1.5 text-muted-foreground">({parsed.length})</span>
         </span>
@@ -126,7 +126,7 @@ export function GaussianEliminationView({
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
-            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground transition-colors"
           >
             {collapsed ? (
               <>
@@ -164,7 +164,7 @@ export function GaussianEliminationView({
                 <div className="flex items-center gap-2 shrink-0">
                   {/* 步骤编号 */}
                   <div className="grid place-items-center size-5 rounded-full bg-background/80 border border-border/60 shrink-0">
-                    <span className="text-[9.5px] font-mono font-semibold text-muted-foreground">
+                    <span className="text-2xs font-mono font-semibold text-muted-foreground">
                       {i + 1}
                     </span>
                   </div>
@@ -173,7 +173,7 @@ export function GaussianEliminationView({
                   {step.operation && (
                     <div className="flex items-center gap-1">
                       <Icon className={cn('size-3', cfg.color)} />
-                      <span className={cn('text-[10px] font-mono', cfg.color)}>
+                      <span className={cn('text-2xs font-mono', cfg.color)}>
                         {step.operation.replace(/\\leftrightarrow/g, '↔').replace(/\\div/g, '÷').replace(/\\text\{([^}]*)\}/g, '$1')}
                       </span>
                     </div>

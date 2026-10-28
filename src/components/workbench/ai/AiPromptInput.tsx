@@ -77,7 +77,7 @@ export function AiPromptInput({
             handleSubmit();
           }
         }}
-        className="min-h-7 max-h-[96px] min-w-0 flex-1 resize-none overflow-y-auto rounded-md border border-border/60 bg-background px-2 py-1 text-[11.5px] leading-5 outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20 placeholder:text-muted-foreground/60"
+        className="min-h-7 max-h-[96px] min-w-0 flex-1 resize-none overflow-y-auto rounded-md border border-border/60 bg-background px-2 py-1 text-sm leading-5 outline-none focus:border-primary/40 focus:ring-1 focus:ring-primary/20 placeholder:text-muted-foreground/60"
         style={{ height: 30 }}
       />
       <button
