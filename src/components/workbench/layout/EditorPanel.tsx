@@ -501,9 +501,9 @@ export function EditorPanel() {
   return (
     <div className="flex flex-col h-full bg-background/60">
       {/* Toolbar */}
-      <div className="shrink-0 h-9 flex items-center justify-between px-2.5 gap-2 border-b border-border/60 bg-background/40">
+      <div className="shrink-0 h-9 flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap border-b border-border/60 bg-background/40 px-3">
         {/* Left: label + mode switch */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex shrink-0 items-center gap-2 min-w-0">
           {/* 代码 / Demos 输入界面切换已上移到顶栏 TitleBar，此处不再重复，避免工具栏拥挤 */}
           <div className="flex items-center gap-1.5">
             <FileCode2 className="size-3.5 text-primary" />
@@ -522,7 +522,7 @@ export function EditorPanel() {
                       type="button"
                       onClick={() => setInputMode(m.id)}
                       className={cn(
-                        'h-5 px-2 text-xs rounded transition-all font-medium',
+                        'h-5 px-2 text-xs rounded transition-all font-medium whitespace-nowrap shrink-0',
                         inputMode === m.id
                           ? 'bg-primary/15 text-primary shadow-sm'
                           : 'text-muted-foreground hover:text-foreground',
@@ -540,8 +540,8 @@ export function EditorPanel() {
           )}
         </div>
 
-        {/* Center: stats */}
-        <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground font-mono">
+        {/* Center: stats —— 只在足够宽时显示，否则它会挤掉运行按钮 */}
+        <div className="hidden xl:flex shrink-0 items-center gap-2 text-xs text-muted-foreground font-mono whitespace-nowrap">
           <span>{lineCount} {t('editorLines')}</span>
           <span className="text-border">|</span>
           <span>{varCount} {t('editorVars')}</span>
@@ -605,7 +605,7 @@ export function EditorPanel() {
                 disabled={isRunning}
                 aria-label={t('editorRunToPanel')}
                 className={cn(
-                  'flex items-center gap-1.5 h-7 px-2.5 ml-1 rounded-md text-sm font-medium transition-all',
+                  'flex shrink-0 items-center gap-1.5 h-7 px-2.5 ml-1 rounded-md text-sm font-medium whitespace-nowrap transition-all',
                   'text-primary border border-primary/30 hover:bg-primary/10',
                 )}
               >
@@ -622,7 +622,7 @@ export function EditorPanel() {
             whileTap={{ scale: 0.95 }}
             whileHover={{ scale: 1.02 }}
             className={cn(
-              'relative flex items-center gap-1.5 h-7 px-3 ml-1 rounded-md text-sm font-medium',
+              'relative flex shrink-0 items-center gap-1.5 h-7 px-3 ml-1 rounded-md text-sm font-medium whitespace-nowrap',
               'text-primary-foreground transition-all',
               'bg-gradient-to-r from-primary to-primary/80',
             )}
