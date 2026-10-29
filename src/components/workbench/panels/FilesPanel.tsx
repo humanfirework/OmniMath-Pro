@@ -14,7 +14,8 @@
  * Sorting: folders first, then files, alphabetical within each group.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushAllPersisted } from '@/lib/store/persistence';
 import {
   FileCode2,
   Folder,
@@ -123,6 +124,10 @@ export function FilesPanel() {
     }
   }, [moveNode]);
   const refresh = useCallback(() => {
+    // 先把待写队列刷出去，再读盘。
+    // 否则「刚敲的几百毫秒还在 400ms 防抖里」时点刷新，读回来的就是上一版，
+    // 随后整块内存被覆盖 —— 表现为「内容自己倒回」。
+    flushAllPersisted();
     void loadFromStorage();
   }, [loadFromStorage]);
 
@@ -134,12 +139,13 @@ export function FilesPanel() {
     if (!loaded) void loadFromStorage();
   }, [loaded, loadFromStorage]);
 
-  const rootChildren = Object.values(nodes)
-    .filter((n) => n.parentId === null)
-    .sort((a, b) => {
-      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
-      return a.name.localeCompare(b.name, 'zh-CN');
-    });
+  // 子节点索引只算一次。
+  //
+  // 此前每个 FileTreeNode 各自 `Object.values(nodes).filter().sort()`，
+  // 于是 N 个节点 = N 次 O(N log N)；而 updateDocText 过去每按一个键就换
+  // 一次 nodes 引用，一次按键直接放大成 O(N²) —— 这就是「打字卡」的主因。
+  const childrenOf = useMemo(() => buildChildrenIndex(nodes), [nodes]);
+  const rootChildren = childrenOf(null);
 
   const handleNewFile = useCallback(() => {
     setNameDialog({ type: 'file', name: '新文件.omni', parentId: null });
@@ -213,7 +219,10 @@ export function FilesPanel() {
             <button
               type="button"
               onClick={refresh}
-              className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              // 首次加载还没完成时点刷新没有意义（并发闸会复用同一次加载，
+              // 用户看到的是「点了没反应」），直接禁用更诚实。
+              disabled={!loaded}
+              className="grid size-6 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
               aria-label="刷新"
             >
               <RefreshCw className="size-3.5" />
@@ -247,7 +256,7 @@ export function FilesPanel() {
             </div>
           ) : (
             rootChildren.map((node) => (
-              <FileTreeNode key={node.id} node={node} depth={0} />
+              <FileTreeNode key={node.id} node={node} depth={0} childrenOf={childrenOf} />
             ))
           )}
 
@@ -307,8 +316,37 @@ export function FilesPanel() {
 /*  Recursive tree node                                               */
 /* ------------------------------------------------------------------ */
 
-function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
-  const nodes = useFileSystemStore((s) => s.nodes);
+/** 父节点 id（根为 null）→ 已排序的子节点。 */
+type ChildrenIndex = (parentId: string | null) => FileNode[];
+
+const NO_CHILDREN: FileNode[] = [];
+
+function buildChildrenIndex(nodes: Record<string, FileNode>): ChildrenIndex {
+  const map = new Map<string | null, FileNode[]>();
+  for (const n of Object.values(nodes)) {
+    const key = n.parentId ?? null;
+    const list = map.get(key);
+    if (list) list.push(n);
+    else map.set(key, [n]);
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+      return a.name.localeCompare(b.name, 'zh-CN');
+    });
+  }
+  return (parentId) => map.get(parentId) ?? NO_CHILDREN;
+}
+
+function FileTreeNode({
+  node,
+  depth,
+  childrenOf,
+}: {
+  node: FileNode;
+  depth: number;
+  childrenOf: ChildrenIndex;
+}) {
   const activeFileId = useFileSystemStore((s) => s.activeFileId);
   const openFile = useFileSystemStore((s) => s.openFile);
   const toggleFolderExpanded = useFileSystemStore((s) => s.toggleFolderExpanded);
@@ -376,15 +414,8 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
     }
   }, [node.id, isFolder, moveNode]);
 
-  // Children (sorted: folders first, then files, alphabetical).
-  const children = isFolder
-    ? Object.values(nodes)
-        .filter((n) => n.parentId === node.id)
-        .sort((a, b) => {
-          if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
-          return a.name.localeCompare(b.name, 'zh-CN');
-        })
-    : [];
+  // Children (sorted: folders first, then files, alphabetical) —— 查索引，不再自己扫全表。
+  const children = isFolder ? childrenOf(node.id) : NO_CHILDREN;
 
   const handleClick = useCallback(() => {
     if (isFolder) {
@@ -533,7 +564,12 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
       {isFolder && expanded && children.length > 0 && (
         <div>
           {children.map((child) => (
-            <FileTreeNode key={child.id} node={child} depth={depth + 1} />
+            <FileTreeNode
+              key={child.id}
+              node={child}
+              depth={depth + 1}
+              childrenOf={childrenOf}
+            />
           ))}
         </div>
       )}

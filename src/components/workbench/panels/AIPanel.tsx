@@ -395,7 +395,10 @@ function ConfigCard({
 export function AIPanel() {
   const t = useT();
   const appendToActiveDoc = useFileSystemStore((s) => s.appendToActiveDoc);
-  const editorContent = useWorkbenchStore((s) => s.editorContent);
+  // 只订阅「有没有内容」这个布尔值。
+  // 此前直接订阅 editorContent 字符串 —— 哪怕 AI 面板在后台，每按一个键
+  // 都会把整块对话（消息列表 + 工具卡片 + markdown）重渲染一遍。
+  const hasEditorContent = useWorkbenchStore((s) => s.editorContent.trim().length > 0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -541,7 +544,8 @@ export function AIPanel() {
 
   /** 一键「AI 修复代码」：把当前编辑器内容 + 检测到的语义问题打包发给模型。 */
   const fixCode = useCallback(() => {
-    const content = editorContent;
+    // 用 getState() 读最新正文，而不是订阅 —— 订阅会把每次按键都变成一次重渲染。
+    const content = useWorkbenchStore.getState().editorContent;
     if (!content || !content.trim()) return;
     const knownVars = Object.keys(useWorkbenchStore.getState().variables ?? {});
     const diags = analyzeSemantics(content, { variables: knownVars });
@@ -568,7 +572,7 @@ export function AIPanel() {
       setInput('');
       void send(prompt);
     }, 60);
-  }, [editorContent, send]);
+  }, [send]);
 
   // 端到端闭环：接收外部「AI 解释」请求（如 PreviewPanel 的结果解释按钮），
   // 自动填充输入并发送，打通「计算 → 绘图 → AI 解释」链路。
@@ -961,7 +965,7 @@ export function AIPanel() {
           <button
             type="button"
             onClick={fixCode}
-            disabled={!editorContent?.trim() || loading}
+            disabled={!hasEditorContent || loading}
             className="inline-flex items-center gap-1 text-2xs px-2 py-0.5 rounded-full border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title={tAI('aiFixCodeHint', '把当前编辑器代码连同检测到的问题发送给 AI，一键修复')}
           >

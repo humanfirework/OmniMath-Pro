@@ -121,6 +121,8 @@ interface FileSystemState {
 
   // Persistence
   loadFromStorage: () => Promise<void>;
+  /** 真正读盘的实现；外部只应调 `loadFromStorage`（带并发闸）。 */
+  loadWorkspaceFromDisk: () => Promise<void>;
   saveToStorage: () => void;
 }
 
@@ -304,6 +306,9 @@ function genId(): string {
 /** 待写文档。只装「有改动的那几条」，不是整个库。 */
 let dirtyDocs = new Map<DocId, Document>();
 let docsSaver: Saver | null = null;
+
+/** 读盘的并发闸（见 `loadFromStorage`）。 */
+let loadInFlight: Promise<void> | null = null;
 
 function getDocsSaver(): Saver {
   if (!docsSaver) {
@@ -664,6 +669,14 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
         : s.activeFileId;
       return { nodes: next, docs, activeFileId, openTabs, activeTabId };
     });
+    // 删掉的可能是当前正在编辑的文档：必须把投影同步到「下一个活着的文档」。
+    //
+    // 少了这一步的后果不是显示问题而是数据损坏：
+    //   activeFileId 已经指向 B，editorContent 却还是 A 的正文；
+    //   此时用户敲一个字 → updateDocText(B, "A 的全文 + 这个字") → B 被覆盖并落盘。
+    //   而且点 B 的标签/文件树都会被 `activeFileId === id` 短路掉（"点了没反应"）。
+    if (get().openTabs.length === 0) get().ensureDraft();
+    syncProjection(get());
     get().saveToStorage();
   },
 
@@ -708,12 +721,14 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
       revision: nextDocRevision(cur, text),
       updatedAt: Date.now(),
     };
-    set((s) => ({
-      docs: { ...s.docs, [id]: next },
-      nodes: s.nodes[id]
-        ? { ...s.nodes, [id]: { ...s.nodes[id], updatedAt: next.updatedAt } }
-        : s.nodes,
-    }));
+    // 只写 docs，**不碰 nodes**。
+    //
+    // 此前这里顺手把 nodes[id].updatedAt 也更新了，于是每按一个键都产生
+    // 一个新的 nodes 对象引用 —— 而 FileTreeNode 每个实例都订阅整张 nodes
+    // 并在渲染体里 Object.values().filter().sort()，一次按键就放大成 O(N²)。
+    // 而 FileNode.updatedAt 全仓没有任何 UI 消费；要显示「最近修改」直接读
+    // docs[id].updatedAt 即可。
+    set((s) => ({ docs: { ...s.docs, [id]: next } }));
     dirtyDocs.set(id, next);
     getDocsSaver().schedule();
     syncProjection(get());
@@ -892,6 +907,25 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
   },
 
   loadFromStorage: async () => {
+    // 并发闸：首屏的 EditorPanel 与 FilesPanel 在同一批 commit 里各自判断
+    // `!loaded`，于是会**同时**调这个函数 —— 两遍读盘、两遍迁移/播种。
+    // 第二遍晚到，还会把用户刚敲进去、尚在 400ms 防抖里的正文覆盖掉
+    // （表现为「内容自己倒回上一版」）。这里让并发调用复用同一次加载。
+    if (loadInFlight) return loadInFlight;
+    loadInFlight = get()
+      .loadWorkspaceFromDisk()
+      .catch((err) => {
+        // 读盘失败不该变成 unhandled rejection（调用方多是 `void loadFromStorage()`），
+        // 否则界面上什么都不发生、控制台一条红字都没有。
+        reportPersistenceFailure(FS_KEY, err, '脚本库读取失败，已保留当前内存状态。');
+      })
+      .finally(() => {
+        loadInFlight = null;
+      });
+    return loadInFlight;
+  },
+
+  loadWorkspaceFromDisk: async () => {
     /* ── 1. 迁移前置：读老 localStorage 草稿（只读，顺带留一份备份） ── */
     const legacyEditorText = readLegacyEditorText();
 
@@ -967,7 +1001,11 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
     if (tree && tree.nodes && typeof tree.nodes === 'object') {
       const docs: Record<DocId, Document> = {};
       for (const d of loadedDocs) {
-        if (d && typeof d.id === 'string') docs[d.id] = d;
+        // 只认「节点还在」的文档。
+        // 此前是全量灌入 —— 于是删掉的文件，正文还留在 IndexedDB 里，
+        // 下次启动又被读回内存，「删除」在存储层根本不成立（只增不减）。
+        // 这里按当前树过滤：孤儿文档不再复活（空间回收留到后续 GC）。
+        if (d && typeof d.id === 'string' && tree.nodes[d.id]) docs[d.id] = d;
       }
       // 有节点没文档（异常/半写）：补空文档，保证编辑器一定能打开。
       let repaired = false;

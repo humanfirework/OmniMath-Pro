@@ -228,15 +228,33 @@ export function EditorPanel() {
   const varCount = Object.keys(variables).length;
 
   /* ─── Live preview LaTeX (simple mode only) ───────────────────── */
+  // 只在「光标停下 200ms」时取这一行的快照。
+  // 此前依赖整篇 editorContent —— 每按一个键都跑一次 split('\n') + math.parse
+  //   + KaTeX 排版，打字有明显的黏滞感；而预览条本来也只在停住时才有意义。
+  const [previewText, setPreviewText] = useState('');
+
+  const schedulePreview = useCallback((line: number) => {
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    previewTimerRef.current = setTimeout(() => {
+      setPreviewLine(line);
+      const text = useWorkbenchStore.getState().editorContent.split('\n')[line - 1] ?? '';
+      setPreviewText(text);
+    }, 200);
+  }, []);
+
+  // 切文档时清空预览：否则预览条会停在上一篇的那一行，
+  // 显示的内容和光标所在处对不上。previewLine 在这里第一次被读。
+  useEffect(() => {
+    setPreviewLine(1);
+    setPreviewText('');
+  }, [activeFileId]);
+
   const previewLatex = useMemo(() => {
     if (inputMode !== 'simple') return '';
-    const lines = editorContent.split('\n');
-    const line = lines[previewLine - 1];
-    if (!line) return '';
-    const trimmed = line.trim();
+    const trimmed = previewText.trim();
     if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) return '';
-    return inputToLatex(line, 'simple');
-  }, [previewLine, editorContent, inputMode]);
+    return inputToLatex(previewText, 'simple');
+  }, [previewText, inputMode]);
 
   /* ─── Run script ───────────────────────────────────────────────── */
   const runScriptTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -291,6 +309,10 @@ export function EditorPanel() {
             id: `r-${Date.now()}-${outcome.line.index}-${Math.random().toString(36).slice(2, 6)}`,
             input: line,
             line: outcome.line.span.startLine,
+            // 用**编译时**的 docId，不是 await 之后再从 store 读。
+            // 结果写入循环跑在 await 之后；期间用户切走文档的话，line 来自 A、
+            // docId 已经变成 B，点日志就会把 B 跳到 A 的行号（正是要消灭的现象）。
+            docId: compiled.docId === 'scratch' ? undefined : compiled.docId,
             output: result.result,
             latex,
             timestamp: Date.now(),
@@ -743,13 +765,12 @@ export function EditorPanel() {
               onRun={runScript}
               onCursorChange={(line, col) => {
                 setCursor({ line, col });
-                // Debounced preview update.
-                if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
-                previewTimerRef.current = setTimeout(() => setPreviewLine(line), 200);
+                schedulePreview(line);
               }}
               language={inputMode}
               placeholder={t('editorPlaceholder')}
               fontSize={editorFontSize}
+              docId={activeFileId}
             />
           </div>
         </>

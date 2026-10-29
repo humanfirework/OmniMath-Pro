@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useMemo, useRef } from 'react';
-import { EditorState, EditorSelection, Compartment, StateField } from '@codemirror/state';
+import { EditorState, EditorSelection, Compartment, StateField, Annotation, Transaction } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, hoverTooltip, showTooltip } from '@codemirror/view';
 import { defaultKeymap, historyKeymap, history } from '@codemirror/commands';
 import { bracketMatching, indentUnit, indentOnInput, foldGutter, codeFolding, foldKeymap, StreamLanguage, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
@@ -29,6 +29,7 @@ import { checkSyntax } from '@/lib/editor/syntaxCheck';
 import { semanticDiagnostics } from '@/lib/editor/semanticCheck';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 
 export interface CodeEditorProps {
   value: string;
@@ -38,7 +39,15 @@ export interface CodeEditorProps {
   language?: 'simple' | 'python' | 'matlab';
   placeholder?: string;
   fontSize?: number;
+  /** 当前文档 id。变化时清空撤销栈 —— 否则 Ctrl+Z 会跨文档污染正文。 */
+  docId?: string | null;
 }
+
+/**
+ * 标记「这次 transaction 来自 store 回灌，不是用户输入」。
+ * 回灌既不进撤销栈，也不经 onChange 回写。
+ */
+const externalSync = Annotation.define<boolean>();
 
 export function CodeEditor({
   value,
@@ -48,6 +57,7 @@ export function CodeEditor({
   language = 'simple',
   placeholder,
   fontSize: fontSizeProp,
+  docId = null,
 }: CodeEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -58,6 +68,12 @@ export function CodeEditor({
   const onCursorChangeRef = useRef(onCursorChange);
   const wheelRafRef = useRef<number | null>(null);
   const langRef = useRef(language);
+  /** 由挂载 effect 注入：用当前 extensions 造一个全新的 EditorState。 */
+  const buildStateRef = useRef<((doc: string) => EditorState) | null>(null);
+  /** 最新正文（切文档时重建 state 要用，避免闭包拿到旧值）。 */
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const prevDocIdRef = useRef(docId);
 
   const storeFontSize = useSettingsStore((s) => s.editorFontSize);
   const fontSize = fontSizeProp ?? storeFontSize;
@@ -261,7 +277,16 @@ export function CodeEditor({
     });
 
     const updateListener = EditorView.updateListener.of((update) => {
-      if (update.docChanged) {
+      // 回灌（store → 编辑器）不进撤销栈、也不回写。
+      // 否则切到 B 之后按一次 Ctrl+Z，撤销的是「整篇替换」，等于把 A 的正文
+      // 又写回 B（并且经 onChange 落盘）。这条曾经造成跨文件内容污染。
+      // 只看「有没有一条 docChanged 的 transaction 是用户产生的」。
+      // 之前是「整个 update 里只要有一条外部同步就跳过」—— 单 transaction 时等价，
+      // 但 view.dispatch(a, b) 批量派发时会把用户输入一起吞掉。
+      const userTyped = update.transactions.some(
+        (tr) => tr.docChanged && !tr.annotation(externalSync),
+      );
+      if (userTyped) {
         onChangeRef.current(update.state.doc.toString());
       }
       if (update.selectionSet || update.docChanged) {
@@ -294,42 +319,54 @@ export function CodeEditor({
       },
     ]);
 
-    const state = EditorState.create({
-      doc: value,
-      extensions: [
-        lineNumbers(),
-        foldGutter({ openText: '▾', closedText: '▸' }),
-        history(),
-        bracketMatching(),
-        closeBrackets(),
-        autocompletion(),
-        highlightActiveLine(),
-        highlightActiveLineGutter(),
-        highlightSelectionMatches(),
-        indentUnit.of('  '),
-        indentOnInput(),
-        codeFolding(),
-        lintGutter(),
-        syntaxHighlighting(mathHighlightStyle),
-        // Theme wrapped in a compartment so font-size zoom can reconfigure
-        // it without recreating the entire editor.
-        themeCompartment.current.of(editorTheme),
-        EditorView.lineWrapping,
-        runKeymap,
-        keymap.of([
-          ...defaultKeymap,
-          ...historyKeymap,
-          ...foldKeymap,
-          ...closeBracketsKeymap,
-          ...completionKeymap,
-          ...searchKeymap,
-        ]),
-        langCompartment.current.of(langExt),
-        syntaxLinter,
-        updateListener,
-        EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
-      ],
-    });
+    /**
+     * 用同一套 extensions 造一个新的 EditorState。
+     *
+     * 为什么需要「重建」而不是 reconfigure：`history()` 返回的是模块级单例
+     * field 实例，`state.reconfigure` 遇到同一个 field 会把旧 state 的值原样
+     * 搬过去（@codemirror/state 的 `slot.reconfigure`），也就是**撤销栈根本清不掉**。
+     * 换文档必须换 field 实例 —— 也就是换整个 EditorState。
+     */
+    const buildState = (doc: string) =>
+      EditorState.create({
+        doc,
+        extensions: [
+          lineNumbers(),
+          foldGutter({ openText: '▾', closedText: '▸' }),
+          history(),
+          bracketMatching(),
+          closeBrackets(),
+          autocompletion(),
+          highlightActiveLine(),
+          highlightActiveLineGutter(),
+          highlightSelectionMatches(),
+          indentUnit.of('  '),
+          indentOnInput(),
+          codeFolding(),
+          lintGutter(),
+          syntaxHighlighting(mathHighlightStyle),
+          // Theme wrapped in a compartment so font-size zoom can reconfigure
+          // it without recreating the entire editor.
+          themeCompartment.current.of(editorTheme),
+          EditorView.lineWrapping,
+          runKeymap,
+          keymap.of([
+            ...defaultKeymap,
+            ...historyKeymap,
+            ...foldKeymap,
+            ...closeBracketsKeymap,
+            ...completionKeymap,
+            ...searchKeymap,
+          ]),
+          langCompartment.current.of(langExt),
+          syntaxLinter,
+          updateListener,
+          EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
+        ],
+      });
+
+    buildStateRef.current = buildState;
+    const state = buildState(value);
 
     const view = new EditorView({ state, parent: containerRef.current });
     viewRef.current = view;
@@ -363,9 +400,26 @@ export function CodeEditor({
     if (current !== value) {
       view.dispatch({
         changes: { from: 0, to: current.length, insert: value },
+        annotations: [
+          externalSync.of(true),
+          // 整篇替换不该成为一步「可撤销的编辑」。
+          Transaction.addToHistory.of(false),
+        ],
       });
     }
   }, [value]);
+
+  /* ─── 切文档：重建 state，撤销栈随之清零 ─────────────────────── */
+  // 撤销栈按 EditorState 走；换文档后旧栈里的 change 坐标对不上新正文，
+  // 一次 Ctrl+Z 就会把上一篇的内容按旧坐标写进来（并落盘）。
+  useEffect(() => {
+    if (prevDocIdRef.current === docId) return;
+    prevDocIdRef.current = docId;
+    const view = viewRef.current;
+    const build = buildStateRef.current;
+    if (!view || !build) return;
+    view.setState(build(valueRef.current));
+  }, [docId]);
 
   /* ─── Switch language extension ──────────────────────────────── */
   useEffect(() => {
@@ -419,8 +473,23 @@ export function CodeEditor({
   /* ─── 消费「跳到某一行」意图（日志 / 诊断点击） ─── */
   const pendingGoto = useWorkbenchStore((s) => s.pendingGoto);
   useEffect(() => {
+    if (!pendingGoto) return;
+    // 结果带着「它属于哪个文档」：先切过去，否则会把当前文档跳到不相干的行号。
+    const targetDocId = pendingGoto.docId;
+    if (targetDocId && targetDocId !== docId) {
+      // 目标文档可能已经被删了：openFile 对不存在的节点是 no-op，
+      // 若直接 return 意图会永远留着，之后每次切文档都被拽回去。
+      const target = useFileSystemStore.getState().nodes[targetDocId];
+      if (!target || target.type !== 'file') {
+        useWorkbenchStore.setState({ pendingGoto: null });
+        return;
+      }
+      useFileSystemStore.getState().openFile(targetDocId);
+      // 切文档后 docId 变化会重新触发本 effect，那一轮才真正定位。
+      return;
+    }
     const view = viewRef.current;
-    if (!view || !pendingGoto) return;
+    if (!view) return;
     const doc = view.state.doc;
     const lineNo = Math.max(1, Math.min(doc.lines, Math.floor(pendingGoto.line)));
     const lineInfo = doc.line(lineNo);
@@ -432,7 +501,9 @@ export function CodeEditor({
     view.focus();
     // 消费掉，避免重新挂载时又跳一次。
     useWorkbenchStore.setState({ pendingGoto: null });
-  }, [pendingGoto]);
+    // 依赖里带上 docId：跨文档跳转时先 openFile，docId 变化会重新触发本 effect，
+    // 那一轮才真正定位。
+  }, [pendingGoto, docId]);
 
   return <div ref={containerRef} className="cm-editor-container h-full w-full overflow-hidden" />;
 }

@@ -12,6 +12,13 @@ export interface CalculationResult {
   input: string;
   /** 源码行号（1-based）。运行结果按行锚定，点击可回到脚本对应位置。 */
   line?: number;
+  /**
+   * 这条结果出自哪个文档。
+   *
+   * 没有它，`line` 就是个孤立的数字：切换文件后点旧日志，会把**当前**文档
+   * 跳到同一个行号（越界则夹到末行），看起来像「点了却跳到不相干的地方」。
+   */
+  docId?: string;
   output: string;
   latex: string;
   timestamp: number;
@@ -159,8 +166,8 @@ interface WorkbenchState {
    * 日志/诊断点击后写这里，CodeEditor 消费并清空 —— 这样「编辑器此刻没挂载」
    * 也不会丢掉跳转意图（挂载后第一次 effect 就会消费）。
    */
-  pendingGoto: { line: number; col: number; token: number } | null;
-  jumpToLine: (line: number, col?: number) => void;
+  pendingGoto: { line: number; col: number; docId?: string; token: number } | null;
+  jumpToLine: (line: number, col?: number, docId?: string) => void;
 
   // Actions
   // 正文写入统一走 useFileSystemStore（updateDocText / replaceDoc / insertTextAtCursor）。
@@ -487,9 +494,9 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   editorVisible: true,
   onboardingPractice: false,
   pendingGoto: null,
-  jumpToLine: (line, col = 1) => {
+  jumpToLine: (line, col = 1, docId) => {
     if (!Number.isFinite(line) || line < 1) return;
-    set({ pendingGoto: { line: Math.floor(line), col, token: Date.now() } });
+    set({ pendingGoto: { line: Math.floor(line), col, docId, token: Date.now() } });
   },
 
   // 正文写入统一走 useFileSystemStore（updateDocText / replaceDoc / ...）。

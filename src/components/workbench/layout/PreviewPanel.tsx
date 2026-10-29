@@ -62,8 +62,8 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { Plot2DPanel } from '@/components/workbench/plots/Plot2DPanel';
 import { AIPanel } from '@/components/workbench/panels/AIPanel';
+import { toast } from 'sonner';
 import { useWorkbenchStore } from '@/lib/store/workbench';
-import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useLayoutStore } from '@/lib/store/layoutStore';
 import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -133,7 +133,6 @@ export function PreviewPanel() {
   }, [activeTab, setActiveTab]);
   const currentResult = useWorkbenchStore((s) => s.currentResult);
   const results = useWorkbenchStore((s) => s.results);
-  const insertTextAtCursor = useFileSystemStore((s) => s.insertTextAtCursor);
   const jumpToLine = useWorkbenchStore((s) => s.jumpToLine);
   const viewMode = useWorkbenchStore((s) => s.viewMode);
 
@@ -331,14 +330,14 @@ export function PreviewPanel() {
                 <LogView
                   results={results}
                   onPick={(r) => {
-                    // 点日志 = 跳到那一行源码，**不是**把整篇脚本替换成这一行。
-                    // 旧实现 onPick={setEditorContent} 会让用户正在写的脚本
-                    // 被一条历史记录覆盖掉。
+                    // 点日志 = 跳到那一行源码（并带上它所属的文档），
+                    // **不是**把整篇脚本替换成这一行，也不是插一段进来。
                     if (typeof r.line === 'number') {
-                      jumpToLine(r.line);
+                      jumpToLine(r.line, 1, r.docId);
                     } else {
-                      // 没有行号的手工输入：退化为插入到光标处，同样不覆盖。
-                      insertTextAtCursor(r.input);
+                      toast.info('该记录没有源码位置', {
+                        description: '它来自快捷计算或历史会话，不对应脚本里的某一行。',
+                      });
                     }
                   }}
                 />

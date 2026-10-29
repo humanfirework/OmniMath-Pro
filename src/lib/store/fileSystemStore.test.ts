@@ -29,6 +29,7 @@ import {
   type PersistFailure,
 } from './persistence';
 import type { Document } from '@/lib/model/document';
+import { useWorkbenchStore } from './workbench';
 
 /* ─── Helpers ──────────────────────────────────────────────────── */
 
@@ -255,13 +256,62 @@ describe('tab synchronization in other actions', () => {
     expect(store().activeFileId).toBe('c');
   });
 
-  it('deleteNode of the last open file yields the empty state', () => {
+  it('删掉最后一个文件 → 自动给草稿，且编辑器正文随之切换', () => {
     seed(makeFile('a'));
     store().openFile('a');
     store().deleteNode('a');
-    expect(store().openTabs).toEqual([]);
-    expect(store().activeTabId).toBeNull();
-    expect(store().activeFileId).toBeNull();
+    // 不再留空：草稿是固定 id，反复删也只有一个。
+    expect(store().openTabs).toEqual(['__scratch__']);
+    expect(store().activeTabId).toBe('__scratch__');
+    expect(store().activeFileId).toBe('__scratch__');
+    // 关键：投影必须跟着换文档（否则 activeFileId 指向新文档、正文还是旧的，
+    // 用户敲一个字就会把旧正文写进新文档）。
+    expect(useWorkbenchStore.getState().editorContent).toBe('');
+  });
+
+  it('删掉 A 之后继续打字，A 的正文不会被写进 B', () => {
+    seed(makeFile('a'), makeFile('b'));
+    store().openFile('a');
+    store().updateDocText('a', 'AAA');
+    store().openFile('b');
+    store().deleteNode('a');
+
+    // 这一步就是过去会造成数据损坏的操作：删完 A 直接打字。
+    store().updateDocText('b', 'BBB!');
+
+    expect(store().docs['a']).toBeUndefined();
+    expect(store().docs['b']?.text).toBe('BBB!');
+    expect(store().docs['b']?.text).not.toContain('AAA');
+  });
+
+  it('并发调用 loadFromStorage 只读一次盘', async () => {
+    // 统计「读文档表」的次数：一次加载只会读它一次，两遍并发就会是 2。
+    // （不数 backend.get：迁移逻辑本身也会读别的 key。）
+    let docReads = 0;
+    const { backend } = fakeIdb(null);
+    setFsIdbBackendForTests({
+      ...backend,
+      getAllDocs: async () => {
+        docReads++;
+        return backend.getAllDocs();
+      },
+    });
+
+    await Promise.all([store().loadFromStorage(), store().loadFromStorage()]);
+    expect(docReads).toBe(1);
+  });
+
+  it('删掉 A 后编辑器立刻显示相邻的 B，而不是 A 的残留正文', () => {
+    seed(makeFile('a'), makeFile('b'));
+    store().openFile('a');
+    store().updateDocText('a', 'AAA');
+    store().openFile('b');
+    store().updateDocText('b', 'BBB');
+    store().openFile('a'); // 回到 A，正文是 AAA
+
+    store().deleteNode('a');
+    expect(store().activeFileId).toBe('b');
+    expect(useWorkbenchStore.getState().editorContent).toBe('BBB');
   });
 });
 
