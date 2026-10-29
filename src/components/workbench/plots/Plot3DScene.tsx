@@ -524,17 +524,20 @@ function Grid3D({
   sizeY,
   theme,
   upAxis,
+  floor = 0,
 }: {
   sizeX: number;
   sizeY: number;
   theme: 'dark' | 'light';
   upAxis: 'y' | 'z';
+  /** 网格平面的高度（z-up 时是 z 值）。默认 0，落到底面后不再穿过曲面。 */
+  floor?: number;
 }) {
   const palette = THEME[theme];
   const maxXY = Math.max(sizeX, sizeY);
   return (
     <Grid
-      position={[0, 0, 0]}
+      position={upAxis === 'z' ? [0, 0, floor] : [0, 0, 0]}
       rotation={upAxis === 'z' ? [-Math.PI / 2, 0, 0] : [0, 0, 0]}
       args={[2 * sizeX, 2 * sizeY]}
       cellSize={Math.max(0.25, maxXY / 10)}
@@ -757,10 +760,30 @@ function SceneContents({
     return { sizeX: snap(mx), sizeY: snap(my), sizeZ: snap(mz) };
   }, [surfaces]);
 
+  // 网格托到曲面**下方**，而不是贴在原点。
+  //
+  // 之前网格是 z=0 的平面：只要曲面有一部分在 z<0（比如 z = x²−y²），
+  // 网格就会横穿曲面，看起来像「曲面插在一块玻璃里」。
+  const gridFloor = useMemo(() => {
+    if (upAxis !== 'z' || surfaces.length === 0) return 0;
+    let lo = Number.POSITIVE_INFINITY;
+    for (const s of surfaces) {
+      if (s.validTriangleCount > 0) lo = Math.min(lo, s.zRange[0]);
+    }
+    if (!Number.isFinite(lo)) return 0;
+    // 留 2% 轴长的间隙，避免与曲面共面产生 z-fighting。
+    return lo - Math.max(0.2, sizeZ * 0.02);
+  }, [surfaces, upAxis, sizeZ]);
+
   return (
     <>
       <color attach="background" args={[palette.bg]} />
-      <fog attach="fog" args={[palette.fogColor, palette.fogNear, palette.fogFar]} />
+      {/*
+        雾：只用来给远处的网格收边，不能盖住曲面本身。
+        原来 near=14 / far=40，而 OrbitControls 的 maxDistance 就是 40 ——
+        用户一缩小，整个场景（曲面 + 轴 + 网格）一起褪成背景色，
+        看起来像「糊成一团、没有边界」。这里把雾推到视距之外。 */}
+      <fog attach="fog" args={[palette.fogColor, 34, 70]} />
 
       {/* Lighting — soft natural lighting like math software */}
       <ambientLight intensity={theme === 'dark' ? 0.7 : 0.8} />
@@ -805,7 +828,9 @@ function SceneContents({
       {showAxes && <Axes3D sizeX={sizeX} sizeY={sizeY} sizeZ={sizeZ} theme={theme} />}
 
       {/* Grid */}
-      {showGrid && <Grid3D sizeX={sizeX} sizeY={sizeY} theme={theme} upAxis={upAxis} />}
+      {showGrid && (
+        <Grid3D sizeX={sizeX} sizeY={sizeY} theme={theme} upAxis={upAxis} floor={gridFloor} />
+      )}
 
       {/* Camera controls — fully orbit / zoom / pan enabled */}
       <OrbitControls

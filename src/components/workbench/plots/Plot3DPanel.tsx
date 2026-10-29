@@ -145,7 +145,10 @@ export function Plot3DPanel() {
   const [showGrid, setShowGrid] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
   const [colorMode, setColorMode] = useState<'height' | 'solid'>('height');
-  const [upAxis, setUpAxis] = useState<'y' | 'z'>('y');
+  // 默认 z 轴向上 —— 数学软件的惯例（MATLAB / GeoGebra / Mathematica 都是）。
+  // 之前的 'y' 让「函数值」落在 three.js 的 Z 轴上，屏幕上朝斜后方，
+  // 于是曲面第一眼是「躺着的一块皮」，高度方向看不出来。
+  const [upAxis, setUpAxis] = useState<'y' | 'z'>('z');
   const [showControls, setShowControls] = useState(true);
   /** 曲面之上叠加四边形网格线（数学软件经典外观）。 */
   const [showMeshLines, setShowMeshLines] = useState(true);
@@ -913,6 +916,9 @@ export function Plot3DPanel() {
                 colorMode={colorMode}
                 upAxis={upAxis}
                 resetSignal={resetSignal}
+                // 展开态也要能调网格线与视角，否则全屏后这两个开关就"消失"了。
+                showMeshLines={showMeshLines}
+                cameraPreset={cameraPreset}
                 captureRef={captureRef}
               />
             </div>
