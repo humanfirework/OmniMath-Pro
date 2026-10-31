@@ -3640,6 +3640,13 @@ svg *::after {
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  /* 高度层语义色（见 :root 注释） */
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-sunken: var(--surface-sunken);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -3740,6 +3747,16 @@ svg *::after {
   --background: oklch(0.972 0.014 190);
   --foreground: oklch(0.235 0.03 200);   /* tinted slate ink — softer than near-black */
 
+  /* ── 高度层（elevation）───────────────────────────────────────
+     此前界面有 142 种 bg-* 取值、31 档 alpha，同一行左右两块底色不同，
+     预览列切 tab 整列会跳变。这里定 5 层语义，替换规则只有一条：
+     子层永远是父层 + 1，跨层跳两档就会「看不出边界」。 */
+  --surface-0: oklch(0.972 0.014 190);      /* 工作区底（画布/编辑器） */
+  --surface-1: oklch(0.992 0.006 190);      /* 面板 / 卡片 */
+  --surface-2: oklch(0.999 0.004 190);      /* 浮层 / 弹层 / 对话框 */
+  --surface-3: oklch(1 0 0);                /* 浮在面板上的悬浮控件 */
+  --surface-sunken: oklch(0.955 0.014 190); /* 凹槽：输入框 / 画布内嵌 */
+
   /* Node editor canvas — slightly recessed so the graph reads as a distinct surface */
   --canvas: oklch(0.965 0.012 190);
 
@@ -3837,6 +3854,13 @@ svg *::after {
      so the whole UI shares one cohesive atmosphere with the accent) */
   --background: oklch(0.22 0.012 200);
   --foreground: oklch(0.95 0.008 190);    /* soft tinted near-white */
+
+  /* 高度层：暗色下「越高越亮」，与亮色同序，避免两套心智模型 */
+  --surface-0: oklch(0.22 0.012 200);
+  --surface-1: oklch(0.275 0.014 200);
+  --surface-2: oklch(0.31 0.015 200);
+  --surface-3: oklch(0.345 0.016 200);
+  --surface-sunken: oklch(0.19 0.012 200);
 
   /* Node editor canvas — Blender-style charcoal, clearly recessed from the
      surrounding panels so the wire graph sits on its own surface. */

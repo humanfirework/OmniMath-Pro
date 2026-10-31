@@ -501,7 +501,7 @@ export function EditorPanel() {
   return (
     <div className="flex flex-col h-full bg-background/60">
       {/* Toolbar */}
-      <div className="shrink-0 h-9 flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap border-b border-border/60 bg-background/40 px-3">
+      <div className="shrink-0 h-9 flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap border-b border-border/60 bg-surface-1 px-3">
         {/* Left: label + mode switch */}
         <div className="flex shrink-0 items-center gap-2 min-w-0">
           {/* 代码 / Demos 输入界面切换已上移到顶栏 TitleBar，此处不再重复，避免工具栏拥挤 */}

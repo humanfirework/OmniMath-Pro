@@ -158,9 +158,9 @@ export function PreviewPanel() {
   }, [currentResult]);
 
   return (
-    <div className="flex flex-col h-full bg-card/30">
+    <div className="flex flex-col h-full bg-surface-1">
       {/* Tab bar */}
-      <div className="shrink-0 h-9 flex items-center justify-between px-1.5 border-b border-border/60 bg-background/40">
+      <div className="shrink-0 h-9 flex items-center justify-between gap-2 border-b border-border/60 bg-surface-1 px-3">
         <div className="flex items-center h-full overflow-x-auto scrollbar-none">
           {TABS.map((tab, idx) => {
             const Icon = tab.icon;

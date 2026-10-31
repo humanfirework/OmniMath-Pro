@@ -20,6 +20,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { PanelHeader } from '@/components/workbench/ui/panel-header';
+import { IconButton } from '@/components/workbench/ui/icon-button';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import { t, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -121,35 +123,25 @@ export function SidePanel() {
   }, []);
 
   return (
-    <div className="flex flex-col h-full bg-card/40">
-      {/* Header */}
-      <div className="shrink-0 h-9 flex items-center justify-between px-2 border-b border-border/60 bg-background/40">
-        <div className="flex items-center gap-1.5 px-1">
-          {(() => {
-            const Icon = PANEL_ICON[activeSidePanel];
-            return <Icon className="size-3.5 text-primary shrink-0" />;
-          })()}
-          <span className="text-sm font-semibold tracking-tight text-foreground/85">
-            {t(PANEL_TITLE_KEY[activeSidePanel])}
-          </span>
-        </div>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={toggleSidePanel}
-              aria-label={t('abHideSidebar')}
-              className={cn(
-                'grid place-items-center size-6 rounded-md text-muted-foreground',
-                'hover:bg-accent hover:text-foreground transition-colors',
-              )}
-            >
-              <PanelLeftClose className="size-3.5" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t('abHideSidebar')}</TooltipContent>
-        </Tooltip>
-      </div>
+    <div className="flex flex-col h-full bg-surface-1">
+      <PanelHeader
+        level="panel"
+        icon={(() => {
+          const Icon = PANEL_ICON[activeSidePanel];
+          return <Icon className="size-3.5" />;
+        })()}
+        title={t(PANEL_TITLE_KEY[activeSidePanel])}
+        actions={
+          <IconButton
+            size="xs"
+            bare
+            label={t('abHideSidebar')}
+            onClick={toggleSidePanel}
+          >
+            <PanelLeftClose className="size-3.5" />
+          </IconButton>
+        }
+      />
 
       {/* Body — all visited panels stay mounted; only the active one is visible */}
       <div className="flex-1 min-h-0 relative">
