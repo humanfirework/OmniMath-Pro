@@ -23,6 +23,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBoardStore } from '@/lib/store/boardStore';
 import { legacyToObjects, objectsToLegacy } from '@/lib/board/adapter';
+import { hitTest, translateObject } from '@/lib/board/hitTest';
+import { objectBounds } from '@/lib/board/types';
 import { motion } from 'framer-motion';
 import {
   Pencil,
@@ -44,11 +46,12 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize2,
+  MousePointer2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t, useLocale } from '@/lib/i18n';
 
-type Tool = 'pen' | 'eraser';
+type Tool = 'pen' | 'eraser' | 'select';
 type Background = 'dot' | 'grid' | 'ruled' | 'blank';
 type ShapeId = 'line' | 'rect' | 'triangle' | 'circle' | 'axes';
 
@@ -65,7 +68,8 @@ interface Stroke {
   points: Point[];
   color: string;
   width: number;
-  style: Tool;
+  /** 笔迹只有这两种；`select` 是工具，不是笔迹属性。 */
+  style: 'pen' | 'eraser';
   recognized?: 'circle' | 'rectangle' | 'triangle' | 'line' | null;
   /** 像素画笔画：每个 point 是一个被吸附到网格的像素格（渲染为实心方块）。 */
   pixel?: boolean;
@@ -507,7 +511,49 @@ export function WhiteboardCanvas() {
     hydrate();
   }, [hydrate]);
 
-  const strokes = useMemo(() => objectsToLegacy(docObjects), [docObjects]);
+  // 键盘：Delete 删选中、Ctrl/Cmd+Z 撤销、Ctrl+Shift+Z 重做。
+  // 白板此前完全没有快捷键 —— 画错了只能去点工具栏按钮。
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing =
+        el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+      if (typing) return;
+      const st = useBoardStore.getState();
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (st.selection.length === 0) return;
+        e.preventDefault();
+        st.removeObjects(st.selection);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) st.redoStep();
+        else st.undoStep();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // 拖动期间不写 store：只在渲染时叠加一个偏移，松手才提交一条撤销。
+  const [dragDelta, setDragDelta] = useState({ dx: 0, dy: 0 });
+  const dragRef = useRef<{ startX: number; startY: number } | null>(null);
+  // 回调里读最新偏移，避免把 dragDelta 塞进 useCallback 依赖（会重建整个事件链）。
+  const dragDeltaRef = useRef(dragDelta);
+  dragDeltaRef.current = dragDelta;
+  const selectionIds = useBoardStore((s) => s.selection);
+  const setSelection = useBoardStore((s) => s.setSelection);
+
+  const displayObjects = useMemo(() => {
+    if (dragDelta.dx === 0 && dragDelta.dy === 0) return docObjects;
+    const sel = new Set(selectionIds);
+    return docObjects.map((o) =>
+      sel.has(o.id) ? translateObject(o, dragDelta.dx, dragDelta.dy) : o,
+    );
+  }, [docObjects, dragDelta, selectionIds]);
+
+  const strokes = useMemo(() => objectsToLegacy(displayObjects), [displayObjects]);
   // 当前正在绘制的笔画：独立于已提交的 strokes，避免绘制过程中污染撤销栈。
   const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
   const [tool, setTool] = useState<Tool>('pen');
@@ -583,6 +629,26 @@ export function WhiteboardCanvas() {
         e.preventDefault();
         return;
       }
+      // 选择工具：命中 → 选中并进入拖动；落空 → 清空选择。
+      if (tool === 'select') {
+        e.preventDefault();
+        const p = getSvgPoint(e.clientX, e.clientY);
+        const st = useBoardStore.getState();
+        const hit = hitTest(st.doc.objects, p, 6, viewRef.current.k);
+        if (hit) {
+          st.setSelection([hit.id]);
+          dragRef.current = { startX: p.x, startY: p.y };
+          setDragDelta({ dx: 0, dy: 0 });
+          try {
+            svgRef.current?.setPointerCapture(e.pointerId);
+          } catch {
+            /* ignore */
+          }
+        } else {
+          st.setSelection([]);
+        }
+        return;
+      }
       e.preventDefault();
       // setPointerCapture can throw on some browsers if pointerId is invalid
       // (e.g. pointercancel already fired). Wrap in try/catch to be safe.
@@ -594,7 +660,7 @@ export function WhiteboardCanvas() {
       drawingRef.current = true;
       const p = getSvgPoint(e.clientX, e.clientY);
       // 激活工具：图形工具优先于笔/橡皮；否则按 tool。
-      const activeTool: Tool = shapeTool ? 'pen' : tool;
+      const activeTool: 'pen' | 'eraser' = shapeTool ? 'pen' : tool === 'eraser' ? 'eraser' : 'pen';
       const strokeWidth = activeTool === 'eraser' ? eraserSize : width;
       const isPixel = pixelMode && activeTool === 'pen' && !shapeTool;
       const point: Point =
@@ -629,6 +695,12 @@ export function WhiteboardCanvas() {
   const rafPendingRef = useRef(false);
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      // 拖动选中的对象：只更新偏移，松手才写 store（一次动作一条撤销）。
+      if (dragRef.current) {
+        const p = getSvgPoint(e.clientX, e.clientY);
+        setDragDelta({ dx: p.x - dragRef.current.startX, dy: p.y - dragRef.current.startY });
+        return;
+      }
       // 平移模式：更新 view 的 translate。
       if (panningRef.current) {
         const s = panStartRef.current;
@@ -714,6 +786,23 @@ export function WhiteboardCanvas() {
   );
 
   const handlePointerUp = useCallback(() => {
+    // 提交拖动：把偏移真正写进对象，并清掉临时偏移。
+    if (dragRef.current) {
+      const { dx, dy } = dragDeltaRef.current;
+      dragRef.current = null;
+      setDragDelta({ dx: 0, dy: 0 });
+      if (dx !== 0 || dy !== 0) {
+        const st = useBoardStore.getState();
+        const sel = new Set(st.selection);
+        if (sel.size > 0) {
+          st.replaceAll(
+            st.doc.objects.map((o) => (sel.has(o.id) ? translateObject(o, dx, dy) : o)),
+            '移动',
+          );
+        }
+      }
+      return;
+    }
     if (panningRef.current) {
       panningRef.current = false;
       return;
@@ -868,6 +957,23 @@ export function WhiteboardCanvas() {
         </div>
         <div className="w-px h-5 bg-border/60" />
         {/* Tool toggle */}
+        <button
+          type="button"
+          onClick={() => {
+            setShapeTool(null);
+            setTool('select');
+          }}
+          className={cn(
+            'grid place-items-center size-7 rounded-md transition-colors',
+            tool === 'select'
+              ? 'bg-primary/15 text-primary'
+              : 'text-muted-foreground hover:text-foreground hover:bg-accent/60',
+          )}
+          aria-label="选择"
+          title="选择 / 拖动（点中图形后可拖动，Delete 删除）"
+        >
+          <MousePointer2 className="size-3.5" />
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -1197,6 +1303,29 @@ export function WhiteboardCanvas() {
               <g key={stroke.id}>{strokeElements(stroke)}</g>
             ))}
             {liveStroke && <g>{strokeElements(liveStroke)}</g>}
+            {/* 选中框：对象现在可以被选中与拖动，必须有可见反馈 —— 
+                否则点一下只有「能拖」而没有「选中了什么」的提示。 */}
+            {tool === 'select' &&
+              displayObjects
+                .filter((o) => selectionIds.includes(o.id))
+                .map((o) => {
+                  const b = objectBounds(o);
+                  return (
+                    <rect
+                      key={`sel-${o.id}`}
+                      x={b.x1 - 4}
+                      y={b.y1 - 4}
+                      width={Math.max(1, b.x2 - b.x1) + 8}
+                      height={Math.max(1, b.y2 - b.y1) + 8}
+                      fill="none"
+                      stroke="var(--primary, #0ea5e9)"
+                      strokeWidth="1.5"
+                      strokeDasharray="5 3"
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                    />
+                  );
+                })}
             {/* 橡皮擦范围指示器：显示当前橡皮的擦除直径（用户坐标，随缩放缩放）。
                 仅用虚线描边，不加半透明填充，避免看起来像「把网格擦淡/擦掉」。 */}
             {eraserCursor && tool === 'eraser' && !shapeTool && (

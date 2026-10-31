@@ -427,7 +427,7 @@ const FormulaView = memo(function FormulaView({
                   <span className="size-1.5 rounded-full bg-amber-500/80" />
                   {t('previewInput')}
                 </div>
-                <div className="font-mono text-base text-primary/90 break-all">
+                <div className="font-mono text-base text-foreground/90 break-all">
                   {result.input}
                 </div>
               </div>
@@ -581,7 +581,7 @@ const LogView = memo(function LogView({
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <code className="font-mono text-sm text-primary/90 truncate flex-1">
+              <code className="min-w-0 flex-1 truncate font-mono text-sm text-foreground/90">
                 {r.input}
               </code>
               <ArrowRight className="size-3 text-muted-foreground shrink-0" />
