@@ -21,6 +21,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBoardStore } from '@/lib/store/boardStore';
+import { legacyToObjects, objectsToLegacy } from '@/lib/board/adapter';
 import { motion } from 'framer-motion';
 import {
   Pencil,
@@ -486,29 +488,28 @@ function pointToSegmentDist(p: Point, a: Point, b: Point): number {
 
 export function WhiteboardCanvas() {
   useLocale();
-  // Persist strokes & background to localStorage so they survive viewMode switches
-  // (the component unmounts when leaving the whiteboard view).
-  const [strokes, setStrokes] = useState<Stroke[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed?.strokes)) return parsed.strokes;
-      return [];
-    } catch {
-      return [];
-    }
-  });
-  const [redoStack, setRedoStack] = useState<Stroke[][]>([]);
-  const [undoStack, setUndoStack] = useState<Stroke[][]>([]);
-  // 当前正在绘制的笔画：独立于已提交的 strokes，避免绘制过程中污染 undo 快照。
+  // 数据源换成 boardStore（唯一真源）。
+  // 渲染层仍然吃旧的 Stroke（通过 adapter 投影），所以像素级行为不变；
+  // 但「板子上有什么」现在对其它模块可见，撤销栈也不再是整包快照数组。
+  const hydrate = useBoardStore((s) => s.hydrate);
+  const docObjects = useBoardStore((s) => s.doc.objects);
+  const docBackground = useBoardStore((s) => s.doc.background);
+  const setDocBackground = useBoardStore((s) => s.setBackground);
+  const replaceAllObjects = useBoardStore((s) => s.replaceAll);
+  const undoStep = useBoardStore((s) => s.undoStep);
+  const redoStep = useBoardStore((s) => s.redoStep);
+  const undoCount = useBoardStore((s) => s.undo.length);
+  const redoCount = useBoardStore((s) => s.redo.length);
+  const skippedOnLoad = useBoardStore((s) => s.skippedOnLoad);
+  const persistError = useBoardStore((s) => s.persistError);
+
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
+
+  const strokes = useMemo(() => objectsToLegacy(docObjects), [docObjects]);
+  // 当前正在绘制的笔画：独立于已提交的 strokes，避免绘制过程中污染撤销栈。
   const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
-  // 撤销/重做栈的引用镜像，供事件回调在不重建闭包的情况下读取最新值。
-  const undoStackRef = useRef<Stroke[][]>(undoStack);
-  const redoStackRef = useRef<Stroke[][]>(redoStack);
-  undoStackRef.current = undoStack;
-  redoStackRef.current = redoStack;
   const [tool, setTool] = useState<Tool>('pen');
   const [color, setColor] = useState<string>(PRESET_COLORS[0]);
   const [width, setWidth] = useState<number>(PRESET_WIDTHS[1]);
@@ -523,19 +524,9 @@ export function WhiteboardCanvas() {
   const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
   const eraserCursorRef = useRef<{ x: number; y: number } | null>(null);
   const eraserCursorRaf = useRef(false);
-  const [background, setBackground] = useState<Background>(() => {
-    if (typeof window === 'undefined') return 'dot' as Background;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return 'dot' as Background;
-      const parsed = JSON.parse(raw);
-      const b = parsed?.background;
-      if (b === 'dot' || b === 'grid' || b === 'ruled' || b === 'blank') return b;
-      return 'dot' as Background;
-    } catch {
-      return 'dot' as Background;
-    }
-  });
+  // 背景现在存在 doc 里（跟着板子走），这里只是起个别名，调用点不用改。
+  const background = docBackground;
+  const setBackground = setDocBackground;
 
   const drawingRef = useRef(false);
   const currentStrokeRef = useRef<Stroke | null>(null);
@@ -552,15 +543,7 @@ export function WhiteboardCanvas() {
   const MIN_K = 0.25;
   const MAX_K = 8;
 
-  // Persist strokes + background whenever they change.
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ strokes, background }));
-    } catch {
-      // storage full or serialization error — silently ignore (don't crash)
-    }
-  }, [strokes, background]);
+  // 落盘交给 boardStore（300ms 合并写入 + 配额失败可见），组件不再自己写 localStorage。
 
   const getSvgPoint = useCallback((clientX: number, clientY: number): Point => {
     const svg = svgRef.current;
@@ -576,14 +559,15 @@ export function WhiteboardCanvas() {
   }, []);
 
   /**
-   * 提交一次「动作」：把当前笔画列表压入撤销栈，更新为 next，并清空重做栈。
-   * 所有会改变笔画数据的操作（绘制完成 / 擦除 / 清空）都经由它，保证撤销/重做一致。
+   * 提交一次「动作」：把新的对象表写进 store —— 撤销由 store 记一条 patch。
+   * 所有会改变板面内容的操作（绘制完成 / 擦除结算 / 清空）都经由它。
    */
-  const commitStrokes = useCallback((next: Stroke[]) => {
-    setUndoStack((u) => [...u, strokesRef.current]);
-    setStrokes(next);
-    setRedoStack([]);
-  }, []);
+  const commitStrokes = useCallback(
+    (next: Stroke[]) => {
+      replaceAllObjects(legacyToObjects(next));
+    },
+    [replaceAllObjects],
+  );
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
@@ -768,22 +752,12 @@ export function WhiteboardCanvas() {
 
   // 快照式撤销：从撤销栈顶恢复，同时把当前状态压入重做栈（不嵌套 setState）。
   const handleUndo = useCallback(() => {
-    const u = undoStackRef.current;
-    if (u.length === 0) return;
-    const prev = u[u.length - 1];
-    setUndoStack(u.slice(0, -1));
-    setRedoStack([...redoStackRef.current, strokesRef.current]);
-    setStrokes(prev);
-  }, []);
+    undoStep();
+  }, [undoStep]);
 
   const handleRedo = useCallback(() => {
-    const r = redoStackRef.current;
-    if (r.length === 0) return;
-    const next = r[r.length - 1];
-    setRedoStack(r.slice(0, -1));
-    setUndoStack([...undoStackRef.current, strokesRef.current]);
-    setStrokes(next);
-  }, []);
+    redoStep();
+  }, [redoStep]);
 
   const handleClear = useCallback(() => {
     if (strokesRef.current.length === 0) return;
@@ -1129,7 +1103,7 @@ export function WhiteboardCanvas() {
         <button
           type="button"
           onClick={handleUndo}
-          disabled={strokes.length === 0}
+          disabled={undoCount === 0}
           className="grid place-items-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="undo"
         >
@@ -1138,7 +1112,7 @@ export function WhiteboardCanvas() {
         <button
           type="button"
           onClick={handleRedo}
-          disabled={redoStack.length === 0}
+          disabled={redoCount === 0}
           className="grid place-items-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="redo"
         >
@@ -1265,11 +1239,21 @@ export function WhiteboardCanvas() {
       </div>
 
       {/* Status bar */}
-      <div className="shrink-0 flex items-center justify-between px-3 py-1 border-t border-border/60 bg-card/30 text-xs text-muted-foreground">
-        <span>
-          {strokes.length} 笔 · {tool === 'pen' ? '钢笔' : '橡皮'} · 识别 {recognize ? '开' : '关'} · 背景 {BACKGROUNDS.find((b) => b.id === background)?.label}
+      <div className="shrink-0 flex items-center justify-between gap-3 border-t border-border/60 bg-surface-1 px-3 py-1 text-xs text-muted-foreground">
+        <span className="truncate">
+          {strokes.length} 个对象 · {tool === 'pen' ? '钢笔' : '橡皮'} · 识别 {recognize ? '开' : '关'} · 背景 {BACKGROUNDS.find((b) => b.id === background)?.label}
         </span>
-        <span>提示：使用工具栏的撤销 / 重做 / 清空按钮</span>
+        {skippedOnLoad > 0 && (
+          <span className="shrink-0 text-amber" title="旧版数据里有无法解析的笔迹，已跳过">
+            迁移跳过 {skippedOnLoad} 个
+          </span>
+        )}
+        {persistError && (
+          <span className="shrink-0 text-rose" title={persistError}>
+            保存失败
+          </span>
+        )}
+        <span className="shrink-0">撤销 {undoCount} / 重做 {redoCount}</span>
       </div>
     </div>
   );
