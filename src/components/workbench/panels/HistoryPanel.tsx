@@ -280,7 +280,7 @@ export default function HistoryPanel() {
       <div className="px-3 pt-3 pb-2 space-y-2 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
-            <History className="size-3.5 text-primary/70" />
+            <History className="size-3.5 text-muted-foreground" />
             {t('histTitle')}
             <span className="text-muted-foreground">({filtered.length})</span>
           </div>

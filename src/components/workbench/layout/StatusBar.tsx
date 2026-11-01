@@ -122,12 +122,6 @@ export function StatusBar() {
         'select-none',
       )}
     >
-      {/* teal accent stripe */}
-      <div
-        aria-hidden
-        className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary"
-        style={{ boxShadow: '0 0 6px oklch(0.7 0.15 165 / 60%)' }}
-      />
 
       {/* Left */}
       <div className="flex items-center gap-2 pl-1.5">

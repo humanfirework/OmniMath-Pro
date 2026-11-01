@@ -67,6 +67,7 @@ import { GaussianEliminationView } from '@/components/workbench/panels/GaussianE
 import { AiPromptInput } from '@/components/workbench/ai/AiPromptInput';
 import { useAIContextStore } from '@/lib/store/aiContextStore';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { SERIES_COLORS } from '@/lib/theme/series';
 import {
   solveEquation,
   fmtComplex,
@@ -116,7 +117,9 @@ interface ExampleGroup {
   items: Array<{ expr: string; label: string; hint?: string }>;
 }
 
-const PLOT_COLORS = ['#2dd4bf', '#fbbf24', '#fb7185', '#34d399', '#a78bfa', '#fb923c'];
+// 系列色只允许一个来源（lib/theme/series.ts）。此前这里复制了一份，
+// 导致第 3 条曲线在求解器里是玫红、在编辑器里是紫色。
+const PLOT_COLORS = SERIES_COLORS;
 
 /** 将表达式/方程送入 2D 绘图并跳转回 workbench 视图 */
 function useSendToPlot() {

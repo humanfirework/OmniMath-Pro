@@ -72,11 +72,11 @@ function paletteArrays(): string[] {
  */
 const BASELINE = {
   /** 目标 ≤120：只保留主按钮 / 当前 tab / 选中态 / 焦点环。 */
-  textPrimary: 275,
+  textPrimary: 268,
   /** 目标 ≤20：收敛到 surface-0..3 + sunken 五层。 */
   backgrounds: 144,
   /** 目标 1：全部走 lib/theme/series.ts。 */
-  palettes: 10,
+  palettes: 8,
 };
 
 describe('设计令牌棘轮', () => {

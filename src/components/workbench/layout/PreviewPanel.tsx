@@ -192,7 +192,6 @@ export function PreviewPanel() {
                     <motion.span
                       layoutId="preview-tab-indicator"
                       className="absolute left-1.5 right-1.5 bottom-0 h-[2px] bg-primary rounded-t-full"
-                      style={{ boxShadow: '0 0 8px oklch(0.7 0.15 165 / 60%)' }}
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}

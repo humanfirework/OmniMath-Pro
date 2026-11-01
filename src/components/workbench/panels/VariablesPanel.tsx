@@ -104,10 +104,7 @@ export function VariablesPanel() {
       <div className="shrink-0 px-3 pt-3 pb-2 border-b border-border/60">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5">
-            <VariableIcon className="size-3.5 text-primary" />
-            <span className="text-base font-semibold tracking-tight">
-              {t('varsTitle')}
-            </span>
+            {/* 标题已由 SidePanel 的容器头渲染，这里不再重复 */}
             {entries.length > 0 && (
               <span className="text-2xs text-muted-foreground bg-muted rounded-full px-1.5 py-0.5">
                 {entries.length}

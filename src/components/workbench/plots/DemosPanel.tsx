@@ -23,8 +23,10 @@ import { setScopeVar, getScope } from '@/lib/engine/mathInstance';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { ParameterSliders } from './ParameterSliders';
+import { SERIES_COLORS } from '@/lib/theme/series';
 
-const PLOT_COLORS = ['#2dd4bf', '#fbbf24', '#fb7185', '#34d399', '#a78bfa', '#fb923c'];
+// 与编辑器/3D 共用同一套系列色（此前这里是第 4 份拷贝，顺序还不同）。
+const PLOT_COLORS = SERIES_COLORS;
 
 /** 坐标系的友好名称（用于识别提示）。 */
 function coordLabel(plotType: PlotType): string {

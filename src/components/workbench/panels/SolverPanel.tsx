@@ -1502,10 +1502,6 @@ export function SolverPanel() {
       {/* Header */}
       <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-border/60">
         <div className="flex items-center gap-1.5">
-          <FunctionSquare className="size-3.5 text-primary" />
-          <span className="text-base font-semibold tracking-tight">
-            {t('solverTitle')}
-          </span>
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="ml-auto">

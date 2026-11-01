@@ -392,10 +392,6 @@ export function LinearAlgebraPanel() {
       {/* Header */}
       <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-border/60">
         <div className="flex items-center gap-1.5 mb-1">
-          <Grid3x3 className="size-3.5 text-primary" />
-          <span className="text-base font-semibold tracking-tight">
-            {t('linalgTitle')}
-          </span>
           <Badge variant="outline" className="h-4 px-1.5 text-2xs ml-auto">
             {matrices.length}
           </Badge>

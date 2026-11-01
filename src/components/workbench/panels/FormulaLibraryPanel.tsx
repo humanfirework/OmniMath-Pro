@@ -584,10 +584,6 @@ export function FormulaLibraryPanel() {
       {/* Header */}
       <div className="shrink-0 px-3 pt-3 pb-2 border-b border-border/60">
         <div className="flex items-center gap-1.5 mb-2">
-          <BookOpen className="size-3.5 text-primary" />
-          <span className="text-base font-semibold tracking-tight">
-            {t('formulasTitle')}
-          </span>
           <Button
             variant="ghost"
             size="sm"

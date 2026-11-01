@@ -1332,7 +1332,7 @@ function DataPreviewTable({ data }: { data: number[] }) {
           onClick={() => setOpen((o) => !o)}
           className="flex items-center gap-1.5 text-xs font-medium text-foreground/85 hover:text-foreground"
         >
-          <Table2 className="size-3.5 text-primary" />
+          <Table2 className="size-3.5 text-muted-foreground" />
           数据预览 ({data.length})
           <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
         </button>
