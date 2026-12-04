@@ -232,11 +232,16 @@ export function FloatingCalculator() {
   // 避免悬浮按钮压住弹层（面板已打开则保持，避免把用户困住）。
   const isMobile = useIsMobile();
   const activePreviewTab = useWorkbenchStore((s) => s.activePreviewTab);
+  const viewMode = useWorkbenchStore((s) => s.viewMode);
+  const previewVisible = useWorkbenchStore((s) => s.previewVisible);
   const commandPaletteOpen = useWorkbenchStore((s) => s.commandPaletteOpen);
   const settingsOpen = useSettingsStore((s) => s.open);
-  const hideFab = !open && (
-    (isMobile && activePreviewTab === 'ai') || commandPaletteOpen || settingsOpen
-  );
+  // AI 面板底部就是输入框与发送键：手机上一直让位；桌面上仅当 AI 标签
+  // 真正可见时让位，避免离开工作台后悬浮计算器也被一并藏掉。
+  const aiTabVisible =
+    activePreviewTab === 'ai' &&
+    (isMobile || (viewMode === 'workbench' && previewVisible));
+  const hideFab = !open && (aiTabVisible || commandPaletteOpen || settingsOpen);
 
   // 科学模式函数分区折叠状态（按分类收缩/展开，功能多时更清爽）。
   // 默认所有分区都是「收起」的 —— 打开即折叠，避免一开始就排满一长屏；

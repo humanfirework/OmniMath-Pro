@@ -746,32 +746,39 @@ export function AIPanel() {
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-col items-center justify-center text-center py-8"
             >
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="grid place-items-center size-12 rounded-2xl border mb-3"
-                style={{
-                  backgroundColor: 'color-mix(in oklab, var(--primary) 8%, transparent)',
-                  borderColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
-                }}
-              >
-                <Sparkles
-                  className="size-5"
-                  style={{ color: 'color-mix(in oklab, var(--primary) 80%, transparent)' }}
+              <div className="relative mb-3">
+                <motion.div
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                  className="grid place-items-center size-14 rounded-2xl border"
+                  style={{
+                    backgroundColor: 'color-mix(in oklab, var(--primary) 8%, transparent)',
+                    borderColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
+                  }}
+                >
+                  <Sparkles
+                    className="size-6"
+                    style={{ color: 'color-mix(in oklab, var(--primary) 80%, transparent)' }}
+                  />
+                </motion.div>
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -inset-2 rounded-[22px] border border-dashed"
+                  style={{ borderColor: 'color-mix(in oklab, var(--primary) 16%, transparent)' }}
                 />
-              </motion.div>
-              <p className="text-[12.5px] font-medium text-foreground/85 mb-1">
+              </div>
+              <p className="text-[13px] font-medium text-foreground/85 mb-1">
                 {t('aiTitle')}
               </p>
-              <p className="text-[11px] text-muted-foreground max-w-[260px] mb-4">
+              <p className="text-[11px] leading-relaxed text-muted-foreground max-w-sm mb-4">
                 {t('aiWelcomeHint')}
               </p>
-              <div className="grid gap-1.5 w-full max-w-[280px]">
+              <div className="grid w-full max-w-md gap-1.5 sm:grid-cols-2">
                 {QUICK_PROMPTS.map((p) => (
                   <button
                     key={p}
                     onClick={() => send(p)}
-                    className="backdrop-blur-sm border rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition-colors text-left text-foreground/80 hover:text-foreground"
+                    className="cursor-pointer rounded-lg border px-3 py-2 text-left text-[11.5px] leading-relaxed text-foreground/80 backdrop-blur-sm transition-colors hover:text-foreground"
                     style={{
                       backgroundColor: 'var(--ai-quick-bg)',
                       borderColor: 'var(--ai-quick-border)',
