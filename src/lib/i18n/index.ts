@@ -872,6 +872,8 @@ export interface TranslationDict {
   aiThinking: string;
   aiWelcome: string;
   aiWelcomeHint: string;
+  aiConfigureCta: string;
+  aiKeyLocalHint: string;
   aiInputPlaceholder: string;
   aiSuggest1: string;
   aiSuggest2: string;
@@ -2219,6 +2221,8 @@ const zhCN: TranslationDict = {
   aiThinking: "思考中…",
   aiWelcome: "你好！我是 OmniMath AI 助手。",
   aiWelcomeHint: "可以让我解释公式、求解方程或绘制图像。",
+  aiConfigureCta: "配置 AI 助手",
+  aiKeyLocalHint: "密钥只保存在本机，不会上传服务器",
   aiInputPlaceholder: "问任何数学问题…",
   aiSuggest1: "解释欧拉公式",
   aiSuggest2: "求解 x^2 - 5x + 6 = 0",
@@ -3557,6 +3561,8 @@ const en: TranslationDict = {
   aiThinking: "Thinking…",
   aiWelcome: "Hi! I'm the OmniMath AI assistant.",
   aiWelcomeHint: "Ask me to explain formulas, solve equations, or plot graphs.",
+  aiConfigureCta: "Configure AI assistant",
+  aiKeyLocalHint: "Your key stays on this device and is never uploaded.",
   aiInputPlaceholder: "Ask any math question…",
   aiSuggest1: "Explain Euler's identity",
   aiSuggest2: "Solve x^2 - 5x + 6 = 0",
