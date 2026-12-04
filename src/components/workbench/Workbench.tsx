@@ -40,6 +40,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { usePortraitTablet } from '@/hooks/use-portrait-tablet';
 import { TitleBar } from '@/components/workbench/layout/TitleBar';
+import { BrandMark } from '@/components/BrandMark';
 import { ActivityBar } from '@/components/workbench/layout/ActivityBar';
 import {
   LazyEditorPanel,
@@ -110,9 +111,23 @@ const GlobalCalcBar = lazy(() =>
 function ViewLoading() {
   return (
     <div className="flex h-full w-full items-center justify-center bg-background/40">
-      <div className="flex flex-col items-center gap-2">
-        <div className="size-5 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
-        <span className="text-[11px] text-muted-foreground">加载中…</span>
+      <div className="flex flex-col items-center gap-3">
+        <div className="relative grid size-14 place-items-center">
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full border border-dashed border-primary/25 animate-spin-slow motion-reduce:animate-none"
+            style={{ animationDuration: '12s' }}
+          />
+          <BrandMark variant="soft" className="size-9" />
+        </div>
+        <div className="flex flex-col items-center gap-1.5">
+          <span className="text-[11.5px] font-medium text-foreground/70">
+            正在准备视图…
+          </span>
+          <span className="h-0.5 w-24 overflow-hidden rounded-full bg-border/50">
+            <span className="block h-full w-1/2 rounded-full bg-primary/70 animate-pulse motion-reduce:animate-none" />
+          </span>
+        </div>
       </div>
     </div>
   );

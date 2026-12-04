@@ -19,12 +19,12 @@ import { BrandMark } from '@/components/BrandMark';
 const MAX_MS = 1100;
 
 const GLYPHS = [
-  { text: '∫', x: -74, y: -34, delay: 0.1 },
-  { text: 'Σ', x: 72, y: -28, delay: 0.18 },
-  { text: 'π', x: -68, y: 34, delay: 0.24 },
-  { text: '√', x: 78, y: 38, delay: 0.3 },
-  { text: '∞', x: -34, y: -66, delay: 0.36 },
-  { text: '∂', x: 38, y: 66, delay: 0.42 },
+  { text: '∫', x: -76, y: -36, delay: 0.1 },
+  { text: 'Σ', x: 74, y: -30, delay: 0.18 },
+  { text: 'π', x: -70, y: 34, delay: 0.24 },
+  { text: '√', x: 80, y: 38, delay: 0.3 },
+  { text: '∞', x: -36, y: -68, delay: 0.36 },
+  { text: '∂', x: 40, y: 68, delay: 0.42 },
 ];
 
 export function SplashScreen({ onFinish }: { onFinish: () => void }) {
@@ -56,25 +56,54 @@ export function SplashScreen({ onFinish }: { onFinish: () => void }) {
           exit={{ opacity: 0, scale: 1.015 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
         >
+          {/* 细点阵底纹：中心清晰、四周淡出，像一页工程纸 */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage:
+                'radial-gradient(color-mix(in oklab, var(--primary) 26%, transparent) 1px, transparent 1px)',
+              backgroundSize: '22px 22px',
+              maskImage: 'radial-gradient(circle at center, #000 0%, transparent 70%)',
+              WebkitMaskImage:
+                'radial-gradient(circle at center, #000 0%, transparent 70%)',
+            }}
+          />
+
           {/* 柔和品牌光晕 */}
           <div aria-hidden className="pointer-events-none absolute inset-0">
-            <div className="absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
-            <div className="absolute left-1/2 top-1/2 size-[220px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-2xl" />
+            <div className="absolute left-1/2 top-1/2 size-[440px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
+            <div className="absolute left-1/2 top-1/2 size-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-2xl" />
           </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
             className="relative flex flex-col items-center gap-5 p-6"
           >
-            <div className="relative grid size-36 place-items-center">
-              {/* 缓慢旋转的虚线环 */}
+            <div className="relative grid size-40 place-items-center">
+              {/* 外层渐变弧环：缓慢顺时针旋转 */}
               <motion.div
                 aria-hidden
-                className="absolute inset-3 rounded-full border border-dashed border-primary/25"
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background:
+                    'conic-gradient(from 0deg, transparent 0deg, color-mix(in oklab, var(--primary) 55%, transparent) 52deg, transparent 132deg, transparent 360deg)',
+                  mask: 'radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px))',
+                  WebkitMask:
+                    'radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1.5px))',
+                }}
                 animate={{ rotate: 360 }}
-                transition={{ duration: 18, ease: 'linear', repeat: Infinity }}
+                transition={{ duration: 26, ease: 'linear', repeat: Infinity }}
+              />
+
+              {/* 内层虚线环：缓慢逆时针旋转 */}
+              <motion.div
+                aria-hidden
+                className="absolute inset-[13px] rounded-full border border-dashed border-primary/20"
+                animate={{ rotate: -360 }}
+                transition={{ duration: 36, ease: 'linear', repeat: Infinity }}
               />
 
               {/* 环绕的数学符号 */}
@@ -82,7 +111,7 @@ export function SplashScreen({ onFinish }: { onFinish: () => void }) {
                 <motion.span
                   key={g.text}
                   aria-hidden
-                  className="absolute select-none font-serif text-[15px] text-primary/45"
+                  className="absolute select-none font-serif text-[16px] text-primary/45"
                   style={{ left: '50%', top: '50%', x: g.x, y: g.y }}
                   initial={{ opacity: 0, scale: 0.7 }}
                   animate={{ opacity: 1, scale: 1, y: [g.y, g.y - 3, g.y] }}
@@ -101,41 +130,69 @@ export function SplashScreen({ onFinish }: { onFinish: () => void }) {
                 </motion.span>
               ))}
 
-              {/* 品牌花标 */}
+              {/* 品牌花标：轻微旋转落位 + 呼吸光晕 */}
+              <motion.span
+                aria-hidden
+                className="absolute size-[104px] rounded-[30px]"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: [0, 0.5, 0], scale: [0.92, 1.28, 1.42] }}
+                transition={{
+                  duration: 2.6,
+                  delay: 0.35,
+                  repeat: Infinity,
+                  ease: 'easeOut',
+                }}
+                style={{
+                  border:
+                    '1px solid color-mix(in oklab, var(--primary) 30%, transparent)',
+                }}
+              />
               <motion.div
-                initial={{ scale: 0.82, opacity: 0 }}
-                animate={{ scale: [0.82, 1.04, 1], opacity: 1 }}
-                transition={{ duration: 0.55, ease: [0.2, 0.8, 0.2, 1] }}
+                initial={{ scale: 0.8, opacity: 0, rotate: -8 }}
+                animate={{ scale: [0.8, 1.04, 1], opacity: 1, rotate: 0 }}
+                transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
                 style={{
                   filter:
                     'drop-shadow(0 18px 36px color-mix(in oklab, var(--primary) 28%, transparent))',
                 }}
               >
-                <BrandMark variant="solid" className="size-24" title="OmniMath Pro" />
+                <BrandMark variant="solid" className="size-[92px]" title="OmniMath Pro" />
               </motion.div>
             </div>
 
             <div className="flex flex-col items-center gap-1.5">
-              <div className="text-gradient-teal text-[22px] font-semibold tracking-tight">
+              <div className="text-gradient-teal text-[23px] font-semibold tracking-[0.01em]">
                 OmniMath Pro
               </div>
-              <div className="text-[11px] tracking-[0.18em] text-muted-foreground">
-                写下数学 · 看见答案
+              <div className="flex items-center gap-2">
+                <span aria-hidden className="h-px w-5 bg-primary/25" />
+                <div className="text-[10.5px] tracking-[0.2em] text-muted-foreground">
+                  写下数学 · 看见答案
+                </div>
+                <span aria-hidden className="h-px w-5 bg-primary/25" />
               </div>
             </div>
 
             {/* 进度条：不依赖真实加载进度，只表达“正在进入” */}
-            <div className="relative h-0.5 w-40 overflow-hidden rounded-full bg-border/60">
+            <div className="relative h-[3px] w-44 overflow-hidden rounded-full bg-border/50">
               <motion.div
-                className="absolute inset-y-0 left-0 rounded-full bg-primary"
+                className="absolute inset-y-0 left-0 rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(90deg, color-mix(in oklab, var(--primary) 45%, transparent), var(--primary))',
+                  boxShadow:
+                    '0 0 12px color-mix(in oklab, var(--primary) 45%, transparent)',
+                }}
                 initial={{ width: '8%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: MAX_MS / 1000, ease: 'easeInOut' }}
               />
+              <div aria-hidden className="absolute inset-0 animate-shimmer opacity-70" />
             </div>
           </motion.div>
 
-          <div className="absolute bottom-6 text-[10px] text-muted-foreground/60">
+          <div className="absolute bottom-6 flex items-center gap-2 text-[10px] text-muted-foreground/60">
+            <span aria-hidden className="size-1 rounded-full bg-primary/70 animate-pulse-subtle" />
             点击任意位置进入
           </div>
         </motion.div>
