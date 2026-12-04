@@ -88,6 +88,7 @@ export interface TranslationDict {
   previewEmptyHint: string;
   previewClearAll: string;
   previewNoHistory: string;
+  previewLogEmptyHint: string;
   previewDownload: string;
   previewZoomIn: string;
   previewZoomOut: string;
@@ -1441,6 +1442,7 @@ const zhCN: TranslationDict = {
   previewEmptyHint: "在编辑器中输入表达式，按 Ctrl+Enter 或点「运行」",
   previewClearAll: "全部清除",
   previewNoHistory: "暂无计算历史",
+  previewLogEmptyHint: "每次运行的结果都会自动记录在这里，点击可回填表达式。",
   previewDownload: "下载",
   previewZoomIn: "放大",
   previewZoomOut: "缩小",
@@ -2782,6 +2784,7 @@ const en: TranslationDict = {
   previewEmptyHint: "Type an expression, then press Ctrl+Enter or tap Run",
   previewClearAll: "Clear All",
   previewNoHistory: "No calculations yet",
+  previewLogEmptyHint: "Every run is recorded here automatically — click one to reuse the expression.",
   previewDownload: "Download",
   previewZoomIn: "Zoom In",
   previewZoomOut: "Zoom Out",
