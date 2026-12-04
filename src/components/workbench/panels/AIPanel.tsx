@@ -684,8 +684,14 @@ export function AIPanel() {
             {t('aiTitle')}
           </span>
           {!config.apiKey && (
-            <span
-              className="text-[9.5px] px-1.5 py-0.5 rounded-full border"
+            <button
+              type="button"
+              onClick={() => {
+                setConfig(loadAIConfig());
+                setShowConfig(true);
+              }}
+              title="配置 AI 助手"
+              className="text-[9.5px] px-1.5 py-0.5 rounded-full border transition-colors hover:brightness-110"
               style={{
                 backgroundColor: 'color-mix(in oklab, var(--primary) 12%, transparent)',
                 borderColor: 'color-mix(in oklab, var(--primary) 22%, transparent)',
@@ -693,7 +699,7 @@ export function AIPanel() {
               }}
             >
               {t('aiNotConfigured')}
-            </span>
+            </button>
           )}
         </div>
         <div className="flex items-center gap-0.5">
@@ -770,9 +776,28 @@ export function AIPanel() {
               <p className="text-[13px] font-medium text-foreground/85 mb-1">
                 {t('aiTitle')}
               </p>
-              <p className="text-[11px] leading-relaxed text-muted-foreground max-w-sm mb-4">
+              <p className="text-[11px] leading-relaxed text-muted-foreground max-w-sm mb-3">
                 {t('aiWelcomeHint')}
               </p>
+              {!config.apiKey && (
+                <div className="mb-4 flex flex-col items-center gap-1">
+                  <Button
+                    size="sm"
+                    className="h-8 gap-1.5 px-3 text-[11.5px]"
+                    onClick={() => {
+                      setConfig(loadAIConfig());
+                      setShowConfig(true);
+                    }}
+                  >
+                    <KeyRound className="size-3.5" />
+                    {t('aiConfigureCta')}
+                  </Button>
+                  <span className="text-[10px] text-muted-foreground/70">
+                    {t('aiKeyLocalHint')}
+                  </span>
+                </div>
+              )}
+              {config.apiKey && <div className="mb-4" />}
               <div className="grid w-full max-w-md gap-1.5 sm:grid-cols-2">
                 {QUICK_PROMPTS.map((p) => (
                   <button
