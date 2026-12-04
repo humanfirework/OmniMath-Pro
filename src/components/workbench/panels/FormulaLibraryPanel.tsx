@@ -33,6 +33,8 @@ import {
   ChevronDown,
   ChevronRight,
   Tags,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
@@ -360,8 +362,14 @@ export function FormulaLibraryPanel() {
   const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
   const [categoryManageOpen, setCategoryManageOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<GroupKey>>(
-    () => new Set([...ALL_CATEGORIES, UNCATEGORIZED_SENTINEL]),
+    () =>
+      new Set([
+        ...ALL_CATEGORIES.filter((c) => c !== 'algebra'),
+        UNCATEGORIZED_SENTINEL,
+      ]),
   );
+  const [latexCopied, setLatexCopied] = useState(false);
+  const latexCopyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Tracks which group ids appeared in the persisted COLLAPSE_KEY string at
   // mount, so the custom-categories load effect can distinguish:
@@ -372,7 +380,7 @@ export function FormulaLibraryPanel() {
   const persistedCollapseIdsRef = useRef<Set<GroupKey> | null>(null);
 
   // Load persisted collapse state on mount (SSR-safe). Falls back to the
-  // all-collapsed default if the key is missing, empty, or malformed.
+  // default (first group expanded) if the key is missing, empty, or malformed.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let raw: string | null = null;
@@ -430,8 +438,7 @@ export function FormulaLibraryPanel() {
     });
   }, []);
 
-  const toggleGroup = (g: GroupKey) => {
-    setCollapsedGroups((prev) => {
+  const toggleGroup = (g: GroupKey) => {    setCollapsedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(g)) next.delete(g);
       else next.add(g);
@@ -529,6 +536,33 @@ export function FormulaLibraryPanel() {
     });
     setSelected(null);
   };
+
+  // Copy the selected formula's raw LaTeX to the clipboard, with a short
+  // "copied" confirmation on the button.
+  const copyLatex = async () => {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(selected.latex);
+      setLatexCopied(true);
+      if (latexCopyTimerRef.current) clearTimeout(latexCopyTimerRef.current);
+      latexCopyTimerRef.current = setTimeout(() => setLatexCopied(false), 1500);
+    } catch {
+      // clipboard unavailable (permissions / insecure context) — stay silent
+    }
+  };
+
+  // Reset the copied state when switching formulas, and clear any pending
+  // timer when the panel unmounts.
+  useEffect(() => {
+    setLatexCopied(false);
+  }, [selected?.id]);
+
+  useEffect(
+    () => () => {
+      if (latexCopyTimerRef.current) clearTimeout(latexCopyTimerRef.current);
+    },
+    [],
+  );
 
   const handleCreateCategory = (name: string, color?: string) => {
     const created: CustomCategory = {
@@ -669,10 +703,10 @@ export function FormulaLibraryPanel() {
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground mb-3"
+                  className="-ml-1 mb-3 inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[11.5px] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
                 >
                   <ArrowLeft className="size-3.5" />
-                  {t('commonClose')}
+                  {t('formulasBackToList')}
                 </button>
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
@@ -703,7 +737,29 @@ export function FormulaLibraryPanel() {
                       </Badge>
                     )}
                   </div>
-                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 glow-card-teal">
+                  <div className="relative rounded-lg border border-primary/30 bg-primary/5 p-3 pt-8 glow-card-teal">
+                    <button
+                      type="button"
+                      onClick={copyLatex}
+                      title={t('formulasCopyLatex')}
+                      aria-label={t('formulasCopyLatex')}
+                      className={cn(
+                        'absolute right-1.5 top-1.5 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[10px] transition-colors hover:bg-accent/60 hover:text-foreground',
+                        latexCopied ? 'text-primary' : 'text-muted-foreground',
+                      )}
+                    >
+                      {latexCopied ? (
+                        <>
+                          <Check className="size-3" />
+                          {t('commonCopied')}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3" />
+                          LaTeX
+                        </>
+                      )}
+                    </button>
                     <FormulaRenderer latex={selected.latex} displayMode />
                   </div>
                   <p className="text-[12px] text-foreground/80 leading-relaxed">
@@ -719,7 +775,7 @@ export function FormulaLibraryPanel() {
                   </div>
                   <Button
                     onClick={() => setEditorContent(selected.example)}
-                    className="w-full h-8 text-[12px] gap-1.5"
+                    className="w-full h-9 sm:h-8 text-[12px] gap-1.5"
                     size="sm"
                   >
                     <Plus className="size-3.5" />
@@ -731,7 +787,7 @@ export function FormulaLibraryPanel() {
                         variant="outline"
                         size="sm"
                         onClick={() => openEditForm(selected)}
-                        className="flex-1 h-8 text-[12px] gap-1.5"
+                        className="flex-1 h-9 sm:h-8 text-[12px] gap-1.5"
                       >
                         <Pencil className="size-3.5" />
                         {t('commonEdit')}
@@ -740,7 +796,7 @@ export function FormulaLibraryPanel() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleDelete(selected)}
-                        className="flex-1 h-8 text-[12px] gap-1.5 text-destructive hover:text-destructive"
+                        className="flex-1 h-9 sm:h-8 text-[12px] gap-1.5 text-destructive hover:text-destructive"
                       >
                         <Trash2 className="size-3.5" />
                         {t('commonDelete')}
