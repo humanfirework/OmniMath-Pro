@@ -706,7 +706,7 @@ export function AIPanel() {
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground sm:h-6 sm:w-6"
             onClick={() => {
               setConfig(loadAIConfig());
               setShowConfig((v) => !v);
@@ -719,7 +719,7 @@ export function AIPanel() {
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-2 text-[10.5px] text-muted-foreground hover:text-foreground"
+              className="h-8 px-2 text-[10.5px] text-muted-foreground hover:text-foreground sm:h-6"
               onClick={() => {
                 setMessages([]);
                 setError(null);
