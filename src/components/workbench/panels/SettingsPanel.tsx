@@ -111,14 +111,14 @@ import { toast } from 'sonner';
 type Category = 'appearance' | 'editor' | 'layout' | 'data' | 'backup' | 'export' | 'language' | 'shortcuts' | 'advanced' | 'about';
 
 // 版本号优先取构建期注入的 NEXT_PUBLIC_APP_VERSION（与 package.json 对齐），
-// 缺失时回退到 package.json 中的版本（0.2.28）。
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.2.28';
+// 缺失时回退到 package.json 中的版本（0.2.29）。
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.2.29';
 // 关于页相关链接（仓库地址取自 package.json: humanfirework/OmniMath-Pro）。
-const ABOUT_LINKS: { emoji: string; label: string; url: string }[] = [
-  { emoji: '📖', label: '官方文档', url: 'https://github.com/humanfirework/OmniMath-Pro#readme' },
-  { emoji: '🐛', label: '反馈问题', url: 'https://github.com/humanfirework/OmniMath-Pro/issues' },
+const ABOUT_LINKS: { emoji: string; label: string; labelKey?: keyof TranslationDict; url: string }[] = [
+  { emoji: '📖', label: '官方文档', labelKey: 'settingsLinkDocs', url: 'https://github.com/humanfirework/OmniMath-Pro#readme' },
+  { emoji: '🐛', label: '反馈问题', labelKey: 'settingsLinkIssues', url: 'https://github.com/humanfirework/OmniMath-Pro/issues' },
   { emoji: '⭐', label: 'GitHub', url: 'https://github.com/humanfirework/OmniMath-Pro' },
-  { emoji: '💬', label: '讨论社区', url: 'https://github.com/humanfirework/OmniMath-Pro/discussions' },
+  { emoji: '💬', label: '讨论社区', labelKey: 'settingsLinkDiscussions', url: 'https://github.com/humanfirework/OmniMath-Pro/discussions' },
 ];
 
 export function SettingsPanel() {
@@ -434,7 +434,7 @@ export function SettingsPanel() {
       if (!inTauri()) {
         setUpdateInfo({
           available: false,
-          notes: '请在桌面应用中检查更新',
+          notes: t('settingsUpdateDesktopOnly'),
         });
         return;
       }
@@ -449,55 +449,69 @@ export function SettingsPanel() {
         setUpdateInfo({
           available: true,
           latest: latestVersion,
-          notes: `发现新版本：v${latestVersion}（当前 v${currentVersion}）`,
+          notes: `${t('settingsCurrentVersion')} v${currentVersion}`,
         });
-        toast.success(`发现新版本 v${latestVersion}`);
+        toast.success(`${t('settingsUpdateAvailable')} v${latestVersion}`);
       } else {
         setUpdateInfo({
           available: false,
           latest: currentVersion,
-          notes: '已是最新版本',
+          notes: '',
         });
-        toast.success('已是最新版本');
+        toast.success(`${t('settingsCurrentVersion')} v${APP_VERSION} ${t('settingsUpToDateSuffix')}`);
       }
     } catch {
       setUpdateInfo({
         available: false,
-        notes: '检查更新失败，请稍后重试',
+        notes: t('settingsUpdateFailed'),
       });
-      toast.error('检查更新失败');
+      toast.error(t('settingsUpdateFailed'));
     } finally {
       setCheckingUpdate(false);
     }
   };
 
-  // labelKey 走 i18n；高级区暂无对应词条，直接用 label 字面量（与"检查更新"等既有写法一致）
+  // 分类标签统一走 i18n（settings* 词条），保持中英文一致。
   const categories: { id: Category; labelKey?: keyof TranslationDict; label?: string; icon: typeof Palette }[] = [
     { id: 'appearance', labelKey: 'settingsAppearance', icon: Palette },
     { id: 'editor', labelKey: 'settingsEditor', icon: Code2 },
     { id: 'layout', labelKey: 'settingsLayout', icon: Layout },
-    { id: 'data', label: '学习数据', icon: GraduationCap },
-    { id: 'backup', label: '备份与同步', icon: HardDriveDownload },
+    { id: 'data', labelKey: 'settingsData', icon: GraduationCap },
+    { id: 'backup', labelKey: 'settingsBackup', icon: HardDriveDownload },
     { id: 'export', labelKey: 'settingsExport', icon: Download },
     { id: 'language', labelKey: 'settingsLanguage', icon: Languages },
     { id: 'shortcuts', labelKey: 'settingsShortcuts', icon: Keyboard },
-    { id: 'advanced', label: '高级', icon: SlidersHorizontal },
+    { id: 'advanced', labelKey: 'settingsAdvanced', icon: SlidersHorizontal },
     { id: 'about', labelKey: 'settingsAbout', icon: Info },
   ];
 
+  const activeCategory = categories.find((c) => c.id === category);
+  const activeCategoryLabel = activeCategory?.labelKey
+    ? t(activeCategory.labelKey)
+    : activeCategory?.label;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-2xl min-h-[460px] max-h-[85vh] p-0 gap-0 overflow-hidden flex flex-col">
-        <DialogHeader className="shrink-0 px-5 py-3 border-b border-border/60">
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Palette className="size-4 text-primary" />
-            {t('settingsTitle')}
+      <DialogContent className="sm:max-w-[min(56rem,calc(100vw-3rem))] min-h-0 sm:min-h-[560px] max-h-[88vh] p-0 gap-0 overflow-hidden flex flex-col">
+        <DialogHeader className="shrink-0 px-4 py-3.5 border-b border-border/60 sm:px-6 sm:py-4">
+          <DialogTitle className="flex items-center gap-2.5 text-left">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-primary/20 bg-primary/10">
+              <Palette className="size-4 text-primary" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold leading-tight tracking-tight sm:text-base">
+                {t('settingsTitle')}
+              </span>
+              <span className="mt-0.5 block truncate text-[10.5px] font-normal text-muted-foreground sm:text-[11px]">
+                {t('settingsSubtitle')}
+              </span>
+            </span>
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-1 min-h-0">
-          {/* 左侧分类导航 */}
-          <div className="w-44 shrink-0 border-r border-border/60 bg-muted/20 p-2 space-y-0.5">
+        <div className="flex flex-1 min-h-0 flex-col sm:flex-row">
+          {/* 分类导航：移动端横向滚动 chips，桌面端左侧竖排 */}
+          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-border/60 bg-muted/20 px-2 py-2 scrollbar-none sm:w-52 sm:flex-col sm:gap-0.5 sm:overflow-visible sm:border-b-0 sm:border-r sm:px-2.5 sm:py-3">
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isActive = category === cat.id;
@@ -507,32 +521,39 @@ export function SettingsPanel() {
                   type="button"
                   onClick={() => setCategory(cat.id)}
                   className={cn(
-                    'w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-[12px] font-medium transition-colors',
+                    'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-[12px] font-medium transition-colors sm:w-full sm:px-3 sm:py-2.5',
                     isActive
-                      ? 'bg-primary/10 text-primary'
+                      ? 'bg-primary/10 text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_22%,transparent)]'
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/40',
                   )}
                 >
-                  <Icon className="size-3.5" />
+                  <Icon className="size-3.5 shrink-0" />
                   {cat.labelKey ? t(cat.labelKey) : cat.label}
                 </button>
               );
             })}
-            <div className="pt-2 mt-2 border-t border-border/40">
+            <div className="ml-auto flex shrink-0 items-center pl-1 sm:ml-0 sm:mt-2 sm:w-full sm:border-t sm:border-border/40 sm:pt-2">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleReset}
-                className="w-full justify-start gap-2 text-[11px] text-muted-foreground hover:text-destructive"
+                className="h-8 gap-2 px-2.5 text-[11px] text-muted-foreground hover:text-destructive sm:w-full sm:justify-start sm:px-3"
+                title={t('settingsResetAll')}
               >
-                <RotateCcw className="size-3" />
-                {t('settingsResetAll')}
+                <RotateCcw className="size-3.5 shrink-0" />
+                <span className="hidden sm:inline">{t('settingsResetAll')}</span>
               </Button>
             </div>
           </div>
 
           {/* 右侧设置内容 */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-5">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+            <div className="mb-3.5 flex items-center gap-2 sm:mb-4">
+              <span className="h-3.5 w-1 rounded-full bg-primary/70" />
+              <h2 className="text-[13px] font-semibold tracking-tight">
+                {activeCategoryLabel}
+              </h2>
+            </div>
             {category === 'appearance' && (
               <motion.div
                 initial={{ opacity: 0, x: 8 }}
@@ -581,7 +602,7 @@ export function SettingsPanel() {
                           onClick={() => setAccentTheme(item.id)}
                           aria-pressed={active}
                           className={cn(
-                            'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs transition-colors',
+                            'inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs transition-colors sm:h-8',
                             active
                               ? 'border-primary/50 bg-primary/10 text-foreground'
                               : 'border-border/60 text-muted-foreground hover:bg-accent/50 hover:text-foreground',
@@ -601,7 +622,7 @@ export function SettingsPanel() {
 
                 <SettingRow label={t('settingsFontPreset')}>
                   <Select value={fontPreset ?? 'modern'} onValueChange={(v) => setFontPreset(v as 'modern' | 'scholarly' | 'system')}>
-                    <SelectTrigger className="w-40 h-8 text-xs">
+                    <SelectTrigger className="w-40 h-9 text-xs sm:h-8">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -666,7 +687,7 @@ export function SettingsPanel() {
               >
                 <SettingRow label={t('editorTitle') + ' ' + t('menuRun')}>
                   <Select value={inputMode} onValueChange={(v) => setInputMode(v as typeof inputMode)}>
-                    <SelectTrigger className="w-40 h-8 text-xs">
+                    <SelectTrigger className="w-40 h-9 text-xs sm:h-8">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1149,12 +1170,12 @@ export function SettingsPanel() {
                   </div>
                   <h3 className="text-base font-semibold">OmniMath Pro</h3>
                   <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1.5">
-                    Version {APP_VERSION}
+                    {t('settingsVersionLabel')} {APP_VERSION}
                     <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-[1px] text-[9px] font-semibold tracking-wide text-amber-600 dark:text-amber-400">
                       Beta
                     </span>
                   </p>
-                  <p className="text-[11px] text-muted-foreground mt-2">专业的数学计算与可视化工具</p>
+                  <p className="text-[11px] text-muted-foreground mt-2">{t('settingsTagline')}</p>
                 </div>
 
                 <SettingRow label={locale === 'en' ? 'Launch animation' : '启动动画'}>
@@ -1192,7 +1213,7 @@ export function SettingsPanel() {
                 </SettingRow>
 
                 {/* Update check */}
-                <SettingRow label="检查更新">
+                <SettingRow label={t('settingsCheckUpdate')}>
                   <Button
                     variant="outline"
                     size="sm"
@@ -1201,7 +1222,7 @@ export function SettingsPanel() {
                     className="gap-2 h-8 text-xs"
                   >
                     <RefreshCw className={cn('size-3.5', checkingUpdate && 'animate-spin')} />
-                    {checkingUpdate ? '检查中...' : '检查更新'}
+                    {checkingUpdate ? t('settingsChecking') : t('settingsCheckUpdate')}
                   </Button>
                 </SettingRow>
 
@@ -1221,8 +1242,8 @@ export function SettingsPanel() {
                     >
                       <div className="font-medium">
                         {updateInfo.available
-                          ? `发现新版本: v${updateInfo.latest}`
-                          : `当前版本 v${APP_VERSION} 已是最新`}
+                          ? `${t('settingsUpdateAvailable')} v${updateInfo.latest}`
+                          : `${t('settingsCurrentVersion')} v${APP_VERSION} ${t('settingsUpToDateSuffix')}`}
                       </div>
                       {updateInfo.notes && (
                         <div className="mt-1 text-[11px] opacity-80">{updateInfo.notes}</div>
@@ -1233,7 +1254,7 @@ export function SettingsPanel() {
 
                 {/* Links */}
                 <div className="space-y-2">
-                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">相关链接</div>
+                  <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{t('settingsLinks')}</div>
                   <div className="grid grid-cols-2 gap-2">
                     {ABOUT_LINKS.map((link) => (
                       <button
@@ -1242,7 +1263,7 @@ export function SettingsPanel() {
                         onClick={() => window.open(link.url, '_blank', 'noopener,noreferrer')}
                         className="rounded-md border border-border/60 px-3 py-2 text-xs text-left hover:bg-accent/40 transition-colors"
                       >
-                        {link.emoji} {link.label}
+                        {link.emoji} {link.labelKey ? t(link.labelKey) : link.label}
                       </button>
                     ))}
                   </div>
@@ -1258,20 +1279,20 @@ export function SettingsPanel() {
 
         {/* 底栏：说明自动保存并提供明确的关闭动作，
             也避免短分类（如外观）下方留下大块空白。 */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/60 bg-background/60 px-5 py-2.5">
-          <span className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
-            <span className="grid size-4 place-items-center rounded-full bg-emerald-500/10">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/60 bg-background/60 px-4 py-2.5 sm:px-5 sm:py-3">
+          <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+            <span className="grid size-4 shrink-0 place-items-center rounded-full bg-emerald-500/10">
               <Check className="size-2.5 text-emerald-500" />
             </span>
-            更改会自动保存到本机
+            <span className="truncate">{t('settingsAutosaveLocal')}</span>
           </span>
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-3 text-[11px]"
+            className="h-8 shrink-0 px-3.5 text-[11.5px]"
             onClick={() => setOpen(false)}
           >
-            关闭
+            {t('commonClose')}
           </Button>
         </div>
       </DialogContent>
@@ -1335,7 +1356,7 @@ export function SettingsPanel() {
 function ExperimentalBadge() {
   return (
     <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400">
-      实验性
+      {t('settingsExperimental')}
     </span>
   );
 }
@@ -1351,12 +1372,12 @@ function SettingRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex items-center gap-1.5">
-        <Label className="text-xs text-foreground/85 font-normal">{label}</Label>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Label className="text-[12.5px] font-normal text-foreground/90">{label}</Label>
         {experimental && <ExperimentalBadge />}
       </div>
-      {children}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }
