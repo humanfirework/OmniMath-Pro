@@ -111,7 +111,7 @@ import { toast } from 'sonner';
 type Category = 'appearance' | 'editor' | 'layout' | 'data' | 'backup' | 'export' | 'language' | 'shortcuts' | 'advanced' | 'about';
 
 // 版本号优先取构建期注入的 NEXT_PUBLIC_APP_VERSION（与 package.json 对齐），
-// 缺失时回退到 package.json 中的版本（0.2.8）。
+// 缺失时回退到 package.json 中的版本（0.2.9）。
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.2.1';
 // 关于页相关链接（仓库地址取自 package.json: humanfirework/OmniMath-Pro）。
 const ABOUT_LINKS: { emoji: string; label: string; url: string }[] = [
@@ -1237,6 +1237,25 @@ export function SettingsPanel() {
               </motion.div>
             )}
           </div>
+        </div>
+
+        {/* 底栏：说明自动保存并提供明确的关闭动作，
+            也避免短分类（如外观）下方留下大块空白。 */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/60 bg-background/60 px-5 py-2.5">
+          <span className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+            <span className="grid size-4 place-items-center rounded-full bg-emerald-500/10">
+              <Check className="size-2.5 text-emerald-500" />
+            </span>
+            更改会自动保存到本机
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 px-3 text-[11px]"
+            onClick={() => setOpen(false)}
+          >
+            关闭
+          </Button>
         </div>
       </DialogContent>
 
