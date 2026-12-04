@@ -40,6 +40,21 @@ export default function Home() {
     return () => window.removeEventListener('omnimath:play-splash', replay);
   }, []);
 
+  // 静态首屏启动页（layout.tsx 中的 #boot-splash）在 React 首次绘制后
+  // 柔和淡出；双 rAF 确保工作台已经真正画出第一帧，避免白屏或闪跳。
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        document.body.classList.add('app-ready');
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      if (second) cancelAnimationFrame(second);
+    };
+  }, []);
+
   const finishSplash = useCallback(() => {
     try {
       localStorage.setItem('omnimath-splash-seen-v2', '1');
