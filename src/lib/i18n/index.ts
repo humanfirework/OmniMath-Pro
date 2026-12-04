@@ -325,6 +325,10 @@ export interface TranslationDict {
   formulasDescription: string;
   formulasExampleInput: string;
   formulasCustomEmpty: string;
+  formulasCustomEmptyHint: string;
+  formulasEmptySearchTitle: string;
+  formulasEmptySearchHint: string;
+  formulasClearSearch: string;
   formulasCategoryManage: string;
   formulasCategoryAdd: string;
   formulasCategoryName: string;
@@ -1670,6 +1674,10 @@ const zhCN: TranslationDict = {
   formulasDescription: "描述",
   formulasExampleInput: "示例输入",
   formulasCustomEmpty: "暂无自定义公式",
+  formulasCustomEmptyHint: "把常用公式收藏在这里，随时一键插入编辑器。",
+  formulasEmptySearchTitle: "没有找到相关公式",
+  formulasEmptySearchHint: "换个关键词试试，或清空搜索浏览全部公式。",
+  formulasClearSearch: "清空搜索",
   formulasCategoryManage: "分类管理",
   formulasCategoryAdd: "新增分类",
   formulasCategoryName: "分类名称",
@@ -3003,6 +3011,10 @@ const en: TranslationDict = {
   formulasDescription: "Description",
   formulasExampleInput: "Example input",
   formulasCustomEmpty: "No custom formulas",
+  formulasCustomEmptyHint: "Save frequently used formulas here for one-click insertion.",
+  formulasEmptySearchTitle: "No matching formulas",
+  formulasEmptySearchHint: "Try another keyword, or clear the search to browse everything.",
+  formulasClearSearch: "Clear search",
   formulasCategoryManage: "Manage categories",
   formulasCategoryAdd: "Add category",
   formulasCategoryName: "Category name",

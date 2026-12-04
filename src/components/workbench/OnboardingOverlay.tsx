@@ -280,6 +280,16 @@ export function OnboardingOverlay() {
     setVisible(true);
   }, []);
 
+  // 设置面板可手动重播引导：首次引导被跳过或想再看一遍时都能找回。
+  useEffect(() => {
+    const replay = () => {
+      setStep(0);
+      setVisible(true);
+    };
+    window.addEventListener('omnimath:play-onboarding', replay);
+    return () => window.removeEventListener('omnimath:play-onboarding', replay);
+  }, []);
+
   const dismiss = useCallback(() => {
     try {
       localStorage.setItem(ONBOARDED_KEY, '1');
