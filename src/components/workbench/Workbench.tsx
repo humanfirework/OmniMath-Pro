@@ -626,6 +626,7 @@ export function Workbench() {
           <RunResultsHost />
           {settingsMounted && <LazySettingsPanel />}
           <OnboardingOverlay />
+          <PracticeGuide />
         </>
       );
     }
@@ -642,6 +643,7 @@ export function Workbench() {
         <RunResultsHost />
         {settingsMounted && <LazySettingsPanel />}
         <OnboardingOverlay />
+        <PracticeGuide />
       </>
     );
   }
