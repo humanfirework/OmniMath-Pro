@@ -20,12 +20,24 @@ export default function Home() {
       // 深链（?view=pipeline / whiteboard …）说明用户是直奔某个工具的，
       // 不要用品牌动画再挡一次；系统开启“减少动态效果”时同样跳过。
       const params = new URLSearchParams(window.location.search);
+      // `?splash=1` 用于预览/演示启动动画，即使已经看过也强制显示。
+      if (params.get('splash') === '1') {
+        setShowSplash(true);
+        return;
+      }
       if (params.get('view')) return;
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       setShowSplash(true);
     } catch {
       setShowSplash(true);
     }
+  }, []);
+
+  // 设置面板可以手动重播启动动画。
+  useEffect(() => {
+    const replay = () => setShowSplash(true);
+    window.addEventListener('omnimath:play-splash', replay);
+    return () => window.removeEventListener('omnimath:play-splash', replay);
   }, []);
 
   const finishSplash = useCallback(() => {

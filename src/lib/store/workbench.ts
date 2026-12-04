@@ -71,6 +71,8 @@ export interface VariableEntry {
 export type SidePanelTab = 'history' | 'variables' | 'formulas' | 'linalg' | 'solver' | 'files' | 'stats';
 export type PreviewTab = 'formula' | 'plot2d' | 'plot3d' | 'log' | 'pipeline' | 'ai';
 export type Theme = 'dark' | 'light';
+/** 视觉主题：墨青（默认专业） / 樱花（柔和粉色）。与明暗模式独立。 */
+export type AccentTheme = 'ink' | 'sakura';
 export type ViewMode =
   | 'workbench'
   | 'home'
@@ -117,6 +119,7 @@ interface WorkbenchState {
 
   // UI
   theme: Theme;
+  accentTheme: AccentTheme;
   locale: Locale;
   activeSidePanel: SidePanelTab;
   sidePanelCollapsed: boolean;
@@ -175,6 +178,7 @@ interface WorkbenchState {
 
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  setAccentTheme: (theme: AccentTheme) => void;
   setLocale: (locale: Locale) => void;
   setActiveSidePanel: (tab: SidePanelTab) => void;
   toggleSidePanel: () => void;
@@ -302,6 +306,7 @@ function loadInitial(): Partial<WorkbenchState> {
     // 枚举值白名单校验 — 防止损坏/旧版本 localStorage 值导致功能异常
     const VALID_INPUT_MODES = ['simple', 'python', 'matlab'] as const;
     const VALID_THEMES = ['dark', 'light'] as const;
+    const VALID_ACCENTS = ['ink', 'sakura'] as const;
     const VALID_LOCALES = ['zh-CN', 'en'] as const;
     const VALID_VIEW_MODES = ['workbench', 'home', 'pipeline', 'whiteboard', 'focus', 'linalg', 'solver', 'stats', 'control', 'education'] as const;
     const VALID_AB_POSITIONS = ['left', 'right'] as const;
@@ -331,6 +336,7 @@ function loadInitial(): Partial<WorkbenchState> {
         : [],
       plotParams: sanitizePlotParams(data.plotParams),
       theme: VALID_THEMES.includes(data.theme) ? data.theme : 'dark',
+      accentTheme: VALID_ACCENTS.includes(data.accentTheme) ? data.accentTheme : 'ink',
       locale: VALID_LOCALES.includes(data.locale) ? data.locale : 'zh-CN',
       activeSidePanel: VALID_SIDE_PANELS.includes(data.activeSidePanel) ? data.activeSidePanel : 'files',
       sidePanelCollapsed: typeof data.sidePanelCollapsed === 'boolean' ? data.sidePanelCollapsed : false,
@@ -406,6 +412,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
   plotParams: {},
 
   theme: 'dark',
+  accentTheme: 'ink',
   locale: 'zh-CN',
   activeSidePanel: 'files',
   sidePanelCollapsed: true,
@@ -573,6 +580,13 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     get().saveToStorage();
   },
   toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
+  setAccentTheme: (accentTheme) => {
+    set({ accentTheme });
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-accent', accentTheme);
+    }
+    get().saveToStorage();
+  },
   setLocale: (locale) => { set({ locale }); setI18nLocale(locale); get().saveToStorage(); },
   setActiveSidePanel: (tab) => { set({ activeSidePanel: tab, sidePanelCollapsed: false }); get().saveToStorage(); },
   toggleSidePanel: () => { set((s) => ({ sidePanelCollapsed: !s.sidePanelCollapsed })); get().saveToStorage(); },
@@ -610,6 +624,7 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
             curveSets: s.curveSets,
             plotParams: s.plotParams,
             theme: s.theme,
+            accentTheme: s.accentTheme,
             locale: s.locale,
             activeSidePanel: s.activeSidePanel,
             sidePanelCollapsed: s.sidePanelCollapsed,
@@ -646,6 +661,10 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
         } else {
           document.documentElement.classList.remove('dark');
         }
+        document.documentElement.setAttribute(
+          'data-accent',
+          initial.accentTheme ?? 'ink',
+        );
       }
       // 同步 i18n 模块语言，避免「存储里是英文、t() 却仍是中文」的部分切换。
       if (initial.locale) setI18nLocale(initial.locale);
