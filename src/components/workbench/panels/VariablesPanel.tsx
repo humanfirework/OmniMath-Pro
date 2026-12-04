@@ -13,7 +13,7 @@
  * Empty state hint when no variables.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Variable as VariableIcon,
@@ -34,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { setScopeVar } from '@/lib/engine';
 import { t, useLocale } from '@/lib/i18n';
+import type { TranslationDict } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { VariableEntry } from '@/lib/store/workbench';
 
@@ -47,16 +48,68 @@ const TYPE_COLORS: Record<string, string> = {
   unit: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
 };
 
+const TYPE_LABEL_KEY: Partial<Record<string, keyof TranslationDict>> = {
+  number: 'varsTypeNumber',
+  matrix: 'varsTypeMatrix',
+  complex: 'varsTypeComplex',
+  string: 'varsTypeString',
+  boolean: 'varsTypeBoolean',
+  function: 'varsTypeFunction',
+  unit: 'varsTypeUnit',
+};
+
+/**
+ * Pick a "nice" symmetric half-range (1/2/5 × 10^n) that comfortably
+ * contains the value, so the slider domain stays stable while dragging
+ * instead of being recomputed from the live value on every frame.
+ */
+function niceSpan(value: number): number {
+  const target = Math.max(5, Math.abs(value) * 1.5);
+  const exp = Math.floor(Math.log10(target));
+  const base = Math.pow(10, exp);
+  const m = target / base;
+  const mult = m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10;
+  return mult * base;
+}
+
+/** Extract a 2-D numeric grid from a plain array or a mathjs matrix object. */
+function matrixData(v: unknown): number[][] | null {
+  if (Array.isArray(v)) {
+    return v.length > 0 ? (Array.isArray(v[0]) ? (v as number[][]) : [v as number[]]) : null;
+  }
+  if (v && typeof v === 'object') {
+    const obj = v as { data?: unknown; toArray?: () => unknown };
+    // Live mathjs matrices expose toArray(), not a .data getter.
+    if (typeof obj.toArray === 'function') {
+      try {
+        const arr = obj.toArray();
+        if (Array.isArray(arr)) {
+          return arr.length > 0
+            ? Array.isArray(arr[0])
+              ? (arr as number[][])
+              : [arr as number[]]
+            : null;
+        }
+      } catch {
+        // fall through to the serialized shape
+      }
+    }
+    // Rehydrated from localStorage: { mathjs: 'DenseMatrix', data: [...] }.
+    if (Array.isArray(obj.data)) {
+      if (Array.isArray(obj.data[0])) return obj.data as number[][];
+      return [obj.data as number[]];
+    }
+  }
+  return null;
+}
+
 function previewValue(v: unknown): string {
   if (v === null || v === undefined) return '∅';
   if (typeof v === 'number') return formatNum(v);
   if (typeof v === 'boolean') return String(v);
   if (typeof v === 'string') return `"${v}"`;
-  if (Array.isArray(v)) {
-    const rows = v.length;
-    const cols = Array.isArray(v[0]) ? (v[0] as unknown[]).length : 1;
-    return `[${rows}×${cols}]`;
-  }
+  const grid = matrixData(v);
+  if (grid) return `[${grid.length}×${grid[0].length}]`;
   if (typeof v === 'object') {
     if ('re' in (v as any) && 'im' in (v as any)) {
       const re = (v as any).re as number;
@@ -118,7 +171,7 @@ export function VariablesPanel() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+              className="h-8 px-2 text-[11px] text-muted-foreground hover:text-destructive sm:h-6"
               onClick={clearVariables}
             >
               <Trash2 className="size-3 mr-1" />
@@ -139,8 +192,18 @@ export function VariablesPanel() {
                 exit={{ opacity: 0 }}
                 className="flex flex-col items-center justify-center py-16 text-center px-6"
               >
-                <div className="grid place-items-center size-14 rounded-2xl bg-primary/8 border border-primary/20 mb-3">
-                  <VariableIcon className="size-6 text-primary/70" />
+                <div className="relative grid place-items-center size-16 mb-3">
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 rounded-full border border-dashed border-primary/25 animate-[spin_26s_linear_infinite] motion-reduce:animate-none"
+                  />
+                  <span
+                    aria-hidden
+                    className="absolute inset-3 rounded-full bg-primary/10 blur-md"
+                  />
+                  <div className="relative grid place-items-center size-10 rounded-xl border border-primary/25 bg-primary/10">
+                    <VariableIcon className="size-5 text-primary/80" />
+                  </div>
                 </div>
                 <p className="text-[12.5px] font-medium text-foreground/80 mb-1">
                   {t('varsNoVars')}
@@ -193,13 +256,21 @@ function VariableRow({
   const [expanded, setExpanded] = useState(false);
 
   const isNumber = entry.type === 'number' && typeof entry.value === 'number';
-  const isMatrix =
-    entry.type === 'matrix' && Array.isArray(entry.value) && Array.isArray(entry.value[0]);
+  const matrix = entry.type === 'matrix' ? matrixData(entry.value) : null;
+  const isMatrix = !!matrix;
 
   const numVal = isNumber ? (entry.value as number) : 0;
-  const absV = Math.abs(numVal) || 1;
-  const sliderMin = -absV * 10;
-  const sliderMax = absV * 10;
+  // The slider domain only grows (never shrinks with the live value), so the
+  // thumb cannot jump under the pointer while dragging.
+  const [span, setSpan] = useState(() => niceSpan(numVal));
+  useEffect(() => {
+    if (!isNumber) return;
+    if (Math.abs(numVal) > span) {
+      setSpan(niceSpan(Math.abs(numVal) * 1.5));
+    }
+  }, [isNumber, numVal, span]);
+  const sliderMin = -span;
+  const sliderMax = span;
   const sliderStep = (sliderMax - sliderMin) / 200;
 
   return (
@@ -230,14 +301,14 @@ function VariableRow({
             TYPE_COLORS[entry.type] ?? TYPE_COLORS.string,
           )}
         >
-          {entry.type}
+          {t(TYPE_LABEL_KEY[entry.type] ?? 'varsType')}
         </Badge>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               onClick={onRemove}
-              className="opacity-0 group-hover/var-item:opacity-100 transition-opacity grid place-items-center size-5 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive"
+              className="opacity-60 sm:opacity-0 group-hover/var-item:opacity-100 transition-opacity grid place-items-center size-7 sm:size-5 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive"
               aria-label={t('varsDelete')}
             >
               <X className="size-3" />
@@ -247,38 +318,46 @@ function VariableRow({
         </Tooltip>
       </div>
 
-      {/* Value preview */}
-      <div className="mt-1.5 ml-0.5">
-        <code className="font-mono text-[11.5px] text-foreground/80 break-all">
-          {previewValue(entry.value)}
-        </code>
-      </div>
+      {/* Value preview (numbers show their value in the input below) */}
+      {!isNumber && (
+        <div className="mt-1.5 ml-0.5">
+          <code className="font-mono text-[11.5px] text-foreground/80 break-all">
+            {previewValue(entry.value)}
+          </code>
+        </div>
+      )}
 
       {/* Slider for numbers */}
       {isNumber && (
-        <div className="mt-2 flex items-center gap-2">
-          <Slider
-            value={[numVal]}
-            min={sliderMin}
-            max={sliderMax}
-            step={sliderStep}
-            onValueChange={(vals) => vals[0] !== undefined && onSliderChange(vals[0])}
-            className="flex-1 h-3"
-          />
-          <input
-            type="number"
-            value={numVal}
-            onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              if (!Number.isNaN(v)) onSliderChange(v);
-            }}
-            className="w-16 h-6 px-1.5 text-[11px] font-mono bg-muted/40 border border-border/60 rounded text-right tabular-nums"
-          />
+        <div className="mt-2">
+          <div className="flex items-center gap-2">
+            <Slider
+              value={[numVal]}
+              min={sliderMin}
+              max={sliderMax}
+              step={sliderStep}
+              onValueChange={(vals) => vals[0] !== undefined && onSliderChange(vals[0])}
+              className="flex-1 h-6 sm:h-3 [&_[data-slot=slider-thumb]]:size-[18px] sm:[&_[data-slot=slider-thumb]]:size-4"
+            />
+            <input
+              type="number"
+              value={numVal}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (!Number.isNaN(v)) onSliderChange(v);
+              }}
+              className="w-20 h-8 px-2 text-[11.5px] font-mono bg-muted/40 border border-border/60 rounded text-right tabular-nums sm:h-6 sm:w-16 sm:px-1.5 sm:text-[11px]"
+            />
+          </div>
+          <div className="mt-0.5 flex items-center justify-between px-0.5 text-[9px] tabular-nums text-muted-foreground/45">
+            <span>{formatNum(sliderMin)}</span>
+            <span>{formatNum(sliderMax)}</span>
+          </div>
         </div>
       )}
 
       {/* Expanded matrix view */}
-      {isMatrix && expanded && (
+      {matrix && expanded && (
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
@@ -287,14 +366,14 @@ function VariableRow({
         >
           <table className="text-[10.5px] font-mono tabular-nums">
             <tbody>
-              {(entry.value as number[][]).map((row, ri) => (
+              {matrix.map((row, ri) => (
                 <tr key={ri}>
                   {row.map((cell, ci) => (
                     <td
                       key={ci}
                       className="px-1.5 py-0.5 text-foreground/85 text-right border-r border-border/30 last:border-r-0"
                     >
-                      {formatNum(cell)}
+                      {typeof cell === 'number' ? formatNum(cell) : String(cell)}
                     </td>
                   ))}
                 </tr>
