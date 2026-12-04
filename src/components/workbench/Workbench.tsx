@@ -48,9 +48,6 @@ import {
   LazySidePanel,
 } from '@/components/workbench/layout/LazyPanels';
 import { StatusBar } from '@/components/workbench/layout/StatusBar';
-import { CommandPalette } from '@/components/workbench/panels/CommandPalette';
-import { GlobalCalcBar } from '@/components/workbench/panels/GlobalCalcBar';
-import { FloatingCalculator } from '@/components/workbench/panels/FloatingCalculator';
 import { RunResultsHost } from '@/components/workbench/runresults/RunResultsHost';
 import { MobileWorkbench } from '@/components/workbench/MobileWorkbench';
 import { OnboardingOverlay } from '@/components/workbench/OnboardingOverlay';
@@ -90,6 +87,23 @@ const ControlTheoryWorkbench = lazy(() =>
 );
 const EducationModule = lazy(() =>
   import('@/components/workbench/education/EducationModule').then((m) => ({ default: m.EducationModule })),
+);
+
+// 悬浮计算器、命令面板与全局计算条都不是首帧必需：拆出初始包，首屏后再预取。
+const FloatingCalculator = lazy(() =>
+  import('@/components/workbench/panels/FloatingCalculator').then((m) => ({
+    default: m.FloatingCalculator,
+  })),
+);
+const CommandPalette = lazy(() =>
+  import('@/components/workbench/panels/CommandPalette').then((m) => ({
+    default: m.CommandPalette,
+  })),
+);
+const GlobalCalcBar = lazy(() =>
+  import('@/components/workbench/panels/GlobalCalcBar').then((m) => ({
+    default: m.GlobalCalcBar,
+  })),
 );
 
 /** 懒加载视图切换时的轻量占位图，避免白屏闪烁。 */
@@ -349,6 +363,19 @@ export function Workbench() {
   // 可选的启动云端检查：有较新备份时提示合并（不自动覆盖本机）。
   useCloudAutoCheck();
 
+  // 首屏绘制后再预取浮层组件代码块：首包更小、启动解析更快，
+  // 预取又能让快捷键入口在用户真正触发前就绪，基本无感。
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void Promise.all([
+        import('@/components/workbench/panels/CommandPalette'),
+        import('@/components/workbench/panels/GlobalCalcBar'),
+        import('@/components/workbench/panels/FloatingCalculator'),
+      ]);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   // Mount: load persisted state once + install global error guards.
   useEffect(() => {
     loadFromStorage();
@@ -574,9 +601,13 @@ export function Workbench() {
               <FullScreenViews activeViewMode={viewMode} />
             </div>
           </div>
-          <CommandPalette />
-          <GlobalCalcBar />
-          <FloatingCalculator />
+          <Suspense fallback={null}>
+            <CommandPalette />
+            <GlobalCalcBar />
+          </Suspense>
+          <Suspense fallback={null}>
+            <FloatingCalculator />
+          </Suspense>
           <RunResultsHost />
           {settingsMounted && <LazySettingsPanel />}
           <OnboardingOverlay />
@@ -586,9 +617,13 @@ export function Workbench() {
     return (
       <>
         <MobileWorkbench initialView={requestedView} />
-        <CommandPalette />
-        <GlobalCalcBar />
-        <FloatingCalculator />
+        <Suspense fallback={null}>
+          <CommandPalette />
+          <GlobalCalcBar />
+        </Suspense>
+        <Suspense fallback={null}>
+          <FloatingCalculator />
+        </Suspense>
         <RunResultsHost />
         {settingsMounted && <LazySettingsPanel />}
         <OnboardingOverlay />
@@ -887,10 +922,14 @@ export function Workbench() {
       <StatusBar />
 
       {/* Overlays */}
-      <CommandPalette />
-      <GlobalCalcBar />
+      <Suspense fallback={null}>
+        <CommandPalette />
+        <GlobalCalcBar />
+      </Suspense>
       <RunResultsHost />
-      <FloatingCalculator />
+      <Suspense fallback={null}>
+        <FloatingCalculator />
+      </Suspense>
       {settingsMounted && <LazySettingsPanel />}
       <OnboardingOverlay />
       <PracticeGuide />
