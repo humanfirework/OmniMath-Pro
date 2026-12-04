@@ -1293,18 +1293,30 @@ export function WhiteboardCanvas() {
             transition={{ delay: 0.1 }}
             className="absolute inset-0 grid place-items-center pointer-events-none"
           >
-            <div className="text-center px-6">
-              <div className="grid place-items-center size-14 mx-auto rounded-2xl bg-primary/8 border border-primary/20 mb-3">
-                <PencilRuler className="size-6 text-primary/70" />
+            <div className="rounded-3xl border border-border/60 bg-background/80 px-6 py-5 text-center shadow-sm">
+              <div className="relative mx-auto mb-3 grid size-14 place-items-center rounded-2xl border border-primary/25 bg-primary/8">
+                <PencilRuler className="size-6 text-primary/75" />
+                <span
+                  aria-hidden
+                  className="absolute -inset-2 rounded-[22px] border border-dashed border-primary/20"
+                />
               </div>
-              <p className="text-[13px] font-medium text-foreground/70 mb-1">
-                {t('abWhiteboard')}
+              <p className="text-[15px] font-semibold text-foreground/85">写下第一笔</p>
+              <p className="mx-auto mt-1 max-w-[260px] text-[11.5px] leading-relaxed text-muted-foreground">
+                手写公式自动识别，也可以直接画图、标注与套圈。
               </p>
-              <p className="text-[11.5px] text-muted-foreground max-w-xs">
-                先点左侧 Σ 开启数学模式，写公式后停 0.7 秒出识别浮卡
-              </p>
-              <p className="mt-1 text-[10.5px] text-muted-foreground/70 max-w-xs">
-                sin x、y=x² 都能识别 · 笔迹不会被自动改成几何图形
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                {['sin x', '∫ x² dx', 'y = x²'].map((sample) => (
+                  <span
+                    key={sample}
+                    className="rounded-full border border-border/60 bg-background/70 px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                  >
+                    {sample}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 text-[10px] text-muted-foreground/70">
+                点工具栏 Σ 开启数学模式 · 停笔 0.7 秒出识别卡
               </p>
             </div>
           </motion.div>

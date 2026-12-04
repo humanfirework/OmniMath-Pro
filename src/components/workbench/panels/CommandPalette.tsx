@@ -152,6 +152,7 @@ export function CommandPalette() {
       onOpenChange={setOpen}
       title={t('cpTitle')}
       description={t('cpPlaceholder')}
+      className="sm:max-w-xl"
     >
       <CommandInput placeholder={t('cpPlaceholder')} />
       <CommandList>
@@ -425,6 +426,10 @@ export function CommandPalette() {
           ))}
         </CommandGroup>
       </CommandList>
+      <div className="flex items-center justify-between border-t border-border/60 px-3 py-1.5 text-[9.5px] text-muted-foreground/70">
+        <span className="font-mono">↑↓ · ↵ · Esc</span>
+        <span className="font-mono">Ctrl K</span>
+      </div>
     </CommandDialog>
   );
 }
