@@ -290,6 +290,13 @@ export interface TranslationDict {
   varsName: string;
   varsValue: string;
   varsType: string;
+  varsTypeNumber: string;
+  varsTypeMatrix: string;
+  varsTypeComplex: string;
+  varsTypeString: string;
+  varsTypeBoolean: string;
+  varsTypeFunction: string;
+  varsTypeUnit: string;
   varsDelete: string;
   varsEdit: string;
   varsInsert: string;
@@ -1644,6 +1651,13 @@ const zhCN: TranslationDict = {
   varsName: "名称",
   varsValue: "值",
   varsType: "类型",
+  varsTypeNumber: "数值",
+  varsTypeMatrix: "矩阵",
+  varsTypeComplex: "复数",
+  varsTypeString: "文本",
+  varsTypeBoolean: "布尔",
+  varsTypeFunction: "函数",
+  varsTypeUnit: "单位",
   varsDelete: "删除",
   varsEdit: "编辑",
   varsInsert: "插入",
@@ -2986,6 +3000,13 @@ const en: TranslationDict = {
   varsName: "Name",
   varsValue: "Value",
   varsType: "Type",
+  varsTypeNumber: "number",
+  varsTypeMatrix: "matrix",
+  varsTypeComplex: "complex",
+  varsTypeString: "text",
+  varsTypeBoolean: "boolean",
+  varsTypeFunction: "function",
+  varsTypeUnit: "unit",
   varsDelete: "Delete",
   varsEdit: "Edit",
   varsInsert: "Insert",
