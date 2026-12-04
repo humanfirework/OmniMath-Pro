@@ -21,6 +21,7 @@ import {
   FolderOpen,
   FolderPlus,
   FilePlus,
+  HardDrive,
   Trash2,
   Pencil,
   RefreshCw,
@@ -52,6 +53,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFileSystemStore, type FileNode } from '@/lib/store/fileSystemStore';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useLocale, type Locale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { InputMode } from '@/lib/engine/types';
@@ -79,6 +81,115 @@ interface NameDialogState {
   parentId: string | null;
 }
 
+interface FilesCopy {
+  loading: string;
+  newFile: string;
+  newFolder: string;
+  refresh: string;
+  noFiles: string;
+  noFilesHint: string;
+  newFileCta: string;
+  dropToRoot: string;
+  rename: string;
+  moveToRoot: string;
+  delete: string;
+  newFileTitle: string;
+  newFolderTitle: string;
+  fileNamePlaceholder: string;
+  folderNamePlaceholder: string;
+  defaultFileName: string;
+  defaultFolderName: string;
+  cancel: string;
+  create: string;
+  deleteTitle: string;
+  deleteFolderConfirm: (name: string) => string;
+  deleteFileConfirm: (name: string) => string;
+  createdFile: (name: string) => string;
+  createdFolder: (name: string) => string;
+  createFailed: string;
+  moved: string;
+  moveFailed: string;
+  renamed: string;
+  renameFailed: string;
+  deleted: string;
+  deleteFailed: string;
+  movedToRoot: string;
+  localHint: string;
+}
+
+const FILES_COPY: Record<Locale, FilesCopy> = {
+  'zh-CN': {
+    loading: '加载中…',
+    newFile: '新建文件',
+    newFolder: '新建文件夹',
+    refresh: '刷新',
+    noFiles: '暂无文件',
+    noFilesHint: '新建文件或文件夹，开始整理你的脚本',
+    newFileCta: '新建文件',
+    dropToRoot: '移动到根目录',
+    rename: '重命名',
+    moveToRoot: '移动到根目录',
+    delete: '删除',
+    newFileTitle: '新建文件',
+    newFolderTitle: '新建文件夹',
+    fileNamePlaceholder: '文件名.omni',
+    folderNamePlaceholder: '文件夹名',
+    defaultFileName: '新文件.omni',
+    defaultFolderName: '新文件夹',
+    cancel: '取消',
+    create: '创建',
+    deleteTitle: '确认删除',
+    deleteFolderConfirm: (name) => `确定删除文件夹 "${name}" 及其所有内容？`,
+    deleteFileConfirm: (name) => `确定删除文件 "${name}"？`,
+    createdFile: (name) => `已创建 ${name}`,
+    createdFolder: (name) => `已创建文件夹 ${name}`,
+    createFailed: '创建失败',
+    moved: '已移动',
+    moveFailed: '移动失败',
+    renamed: '已重命名',
+    renameFailed: '重命名失败',
+    deleted: '已删除',
+    deleteFailed: '删除失败',
+    movedToRoot: '已移动到根目录',
+    localHint: '文件保存在本机',
+  },
+  en: {
+    loading: 'Loading…',
+    newFile: 'New file',
+    newFolder: 'New folder',
+    refresh: 'Refresh',
+    noFiles: 'No files yet',
+    noFilesHint: 'Create a file or folder to organise your scripts',
+    newFileCta: 'New file',
+    dropToRoot: 'Move to root',
+    rename: 'Rename',
+    moveToRoot: 'Move to root',
+    delete: 'Delete',
+    newFileTitle: 'New file',
+    newFolderTitle: 'New folder',
+    fileNamePlaceholder: 'name.omni',
+    folderNamePlaceholder: 'Folder name',
+    defaultFileName: 'untitled.omni',
+    defaultFolderName: 'New folder',
+    cancel: 'Cancel',
+    create: 'Create',
+    deleteTitle: 'Confirm delete',
+    deleteFolderConfirm: (name) => `Delete folder "${name}" and everything inside?`,
+    deleteFileConfirm: (name) => `Delete file "${name}"?`,
+    createdFile: (name) => `Created ${name}`,
+    createdFolder: (name) => `Created folder ${name}`,
+    createFailed: 'Create failed',
+    moved: 'Moved',
+    moveFailed: 'Move failed',
+    renamed: 'Renamed',
+    renameFailed: 'Rename failed',
+    deleted: 'Deleted',
+    deleteFailed: 'Delete failed',
+    movedToRoot: 'Moved to root',
+    localHint: 'Files are stored locally',
+  },
+};
+
 /**
  * Flush the debounced editor auto-save for the currently-open file.
  * The EditorPanel saves edits with a 500ms debounce; switching or
@@ -95,6 +206,8 @@ function flushActiveFileEdits(exceptId?: string) {
 }
 
 export function FilesPanel() {
+  const locale = useLocale();
+  const copy = FILES_COPY[locale] ?? FILES_COPY['zh-CN'];
   const nodes = useFileSystemStore((s) => s.nodes);
   const loaded = useFileSystemStore((s) => s.loaded);
   const loadFromStorage = useFileSystemStore((s) => s.loadFromStorage);
@@ -127,11 +240,11 @@ export function FilesPanel() {
     if (!draggedId) return;
     try {
       moveNode(draggedId, null);
-      toast.success('已移动到根目录');
+      toast.success(copy.movedToRoot);
     } catch (err) {
-      toast.error('移动失败', { description: (err as Error).message });
+      toast.error(copy.moveFailed, { description: (err as Error).message });
     }
-  }, [moveNode]);
+  }, [moveNode, copy]);
   const refresh = useCallback(() => {
     void loadFromStorage();
   }, [loadFromStorage]);
@@ -152,12 +265,12 @@ export function FilesPanel() {
     });
 
   const handleNewFile = useCallback(() => {
-    setNameDialog({ type: 'file', name: '新文件.omni', parentId: null });
-  }, []);
+    setNameDialog({ type: 'file', name: copy.defaultFileName, parentId: null });
+  }, [copy]);
 
   const handleNewFolder = useCallback(() => {
-    setNameDialog({ type: 'folder', name: '新文件夹', parentId: null });
-  }, []);
+    setNameDialog({ type: 'folder', name: copy.defaultFolderName, parentId: null });
+  }, [copy]);
 
   const handleConfirmName = useCallback(() => {
     if (!nameDialog) return;
@@ -169,21 +282,21 @@ export function FilesPanel() {
         // previously-open file first (see flushActiveFileEdits).
         flushActiveFileEdits();
         createFile(trimmed, nameDialog.parentId, '', 'simple');
-        toast.success(`已创建 ${trimmed}`);
+        toast.success(copy.createdFile(trimmed));
       } else {
         createFolder(trimmed, nameDialog.parentId);
-        toast.success(`已创建文件夹 ${trimmed}`);
+        toast.success(copy.createdFolder(trimmed));
       }
     } catch (err) {
-      toast.error('创建失败', { description: (err as Error).message });
+      toast.error(copy.createFailed, { description: (err as Error).message });
     }
     setNameDialog(null);
-  }, [nameDialog, createFile, createFolder]);
+  }, [nameDialog, createFile, createFolder, copy]);
 
   if (!loaded) {
     return (
       <div className="flex h-full items-center justify-center text-[11px] text-muted-foreground">
-        加载中...
+        {copy.loading}
       </div>
     );
   }
@@ -191,32 +304,32 @@ export function FilesPanel() {
   return (
     <div className="flex h-full flex-col">
       {/* Toolbar */}
-      <div className="flex shrink-0 items-center gap-0.5 border-b border-border/60 px-1.5 py-1">
+      <div className="flex shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1.5 sm:py-1">
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               onClick={handleNewFile}
-              className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-              aria-label="新建文件"
+              className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-6 sm:rounded"
+              aria-label={copy.newFile}
             >
-              <FilePlus className="size-3.5" />
+              <FilePlus className="size-4 sm:size-3.5" />
             </button>
           </TooltipTrigger>
-          <TooltipContent side="right">新建文件</TooltipContent>
+          <TooltipContent side="right">{copy.newFile}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
               onClick={handleNewFolder}
-              className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-              aria-label="新建文件夹"
+              className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-6 sm:rounded"
+              aria-label={copy.newFolder}
             >
-              <FolderPlus className="size-3.5" />
+              <FolderPlus className="size-4 sm:size-3.5" />
             </button>
           </TooltipTrigger>
-          <TooltipContent side="right">新建文件夹</TooltipContent>
+          <TooltipContent side="right">{copy.newFolder}</TooltipContent>
         </Tooltip>
         <div className="flex-1" />
         <Tooltip>
@@ -224,13 +337,13 @@ export function FilesPanel() {
             <button
               type="button"
               onClick={refresh}
-              className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-              aria-label="刷新"
+              className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-6 sm:rounded"
+              aria-label={copy.refresh}
             >
-              <RefreshCw className="size-3.5" />
+              <RefreshCw className="size-4 sm:size-3.5" />
             </button>
           </TooltipTrigger>
-          <TooltipContent side="left">刷新</TooltipContent>
+          <TooltipContent side="left">{copy.refresh}</TooltipContent>
         </Tooltip>
       </div>
 
@@ -247,20 +360,32 @@ export function FilesPanel() {
           onDragEnd={() => setTreeDragging(false)}
         >
           {rootChildren.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-              <Folder className="size-8 text-muted-foreground/40" />
-              <p className="text-[11px] text-muted-foreground">暂无文件</p>
+            <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+              <div className="relative mb-3">
+                <span
+                  aria-hidden
+                  className="absolute -inset-2 rounded-2xl border border-dashed border-primary/15"
+                />
+                <div className="relative grid size-12 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary/80">
+                  <Folder className="size-5" />
+                </div>
+              </div>
+              <p className="text-[12px] font-medium text-foreground/85">{copy.noFiles}</p>
+              <p className="mt-1 max-w-[190px] text-[10.5px] leading-relaxed text-muted-foreground">
+                {copy.noFilesHint}
+              </p>
               <button
                 type="button"
                 onClick={handleNewFile}
-                className="rounded-md border border-border bg-muted/40 px-2.5 py-1 text-[10.5px] text-foreground/80 hover:bg-primary/10 hover:text-primary transition-colors"
+                className="mt-3 inline-flex h-8 items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/15"
               >
-                + 新建文件
+                <FilePlus className="size-3.5" />
+                {copy.newFileCta}
               </button>
             </div>
           ) : (
             rootChildren.map((node) => (
-              <FileTreeNode key={node.id} node={node} depth={0} />
+              <FileTreeNode key={node.id} node={node} depth={0} copy={copy} />
             ))
           )}
 
@@ -276,21 +401,27 @@ export function FilesPanel() {
               onDragOver={handleRootDragOver}
               onDragLeave={handleRootDragLeave}
               onDrop={handleRootDrop}
-              title="拖拽文件到此处移动到根目录"
+              title={copy.dropToRoot}
             >
               <CornerDownRight className="size-3" />
-              <span>移动到根目录</span>
+              <span>{copy.dropToRoot}</span>
             </div>
           )}
         </div>
       </ScrollArea>
+
+      {/* 本地存储提示：说明文件不会上传服务器 */}
+      <div className="flex shrink-0 items-center gap-1.5 border-t border-border/50 px-2.5 py-1.5 text-[10px] text-muted-foreground/60">
+        <HardDrive className="size-3 shrink-0" />
+        {copy.localHint}
+      </div>
 
       {/* Name dialog — replaces window.prompt */}
       <Dialog open={nameDialog !== null} onOpenChange={(open) => { if (!open) setNameDialog(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-[13px]">
-              {nameDialog?.type === 'file' ? '新建文件' : '新建文件夹'}
+              {nameDialog?.type === 'file' ? copy.newFileTitle : copy.newFolderTitle}
             </DialogTitle>
           </DialogHeader>
           <Input
@@ -301,15 +432,15 @@ export function FilesPanel() {
               if (e.key === 'Enter') handleConfirmName();
               if (e.key === 'Escape') setNameDialog(null);
             }}
-            placeholder={nameDialog?.type === 'file' ? '文件名.omni' : '文件夹名'}
+            placeholder={nameDialog?.type === 'file' ? copy.fileNamePlaceholder : copy.folderNamePlaceholder}
             className="text-[12px]"
           />
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setNameDialog(null)}>
-              取消
+              {copy.cancel}
             </Button>
             <Button size="sm" onClick={handleConfirmName}>
-              创建
+              {copy.create}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -322,7 +453,15 @@ export function FilesPanel() {
 /*  Recursive tree node                                               */
 /* ------------------------------------------------------------------ */
 
-function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
+function FileTreeNode({
+  node,
+  depth,
+  copy,
+}: {
+  node: FileNode;
+  depth: number;
+  copy: FilesCopy;
+}) {
   const nodes = useFileSystemStore((s) => s.nodes);
   const activeFileId = useFileSystemStore((s) => s.activeFileId);
   const openFile = useFileSystemStore((s) => s.openFile);
@@ -386,11 +525,11 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
     // 不允许将文件夹拖入自己的子文件夹（moveNode 内部也会校验，这里提前短路）。
     try {
       moveNode(draggedId, node.id);
-      toast.success('已移动');
+      toast.success(copy.moved);
     } catch (err) {
-      toast.error('移动失败', { description: (err as Error).message });
+      toast.error(copy.moveFailed, { description: (err as Error).message });
     }
-  }, [node.id, isFolder, moveNode]);
+  }, [node.id, isFolder, moveNode, copy]);
 
   // Children (sorted: folders first, then files, alphabetical).
   const children = isFolder
@@ -430,13 +569,13 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
     if (trimmed && trimmed !== node.name) {
       try {
         renameNode(node.id, trimmed);
-        toast.success('已重命名');
+        toast.success(copy.renamed);
       } catch (err) {
-        toast.error('重命名失败', { description: (err as Error).message });
+        toast.error(copy.renameFailed, { description: (err as Error).message });
       }
     }
     setRenaming(false);
-  }, [renameValue, node.id, node.name, renameNode]);
+  }, [renameValue, node.id, node.name, renameNode, copy]);
 
   const handleDelete = useCallback(() => {
     setDeleteConfirm(true);
@@ -445,21 +584,21 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
   const confirmDelete = useCallback(() => {
     try {
       deleteNode(node.id);
-      toast.success('已删除');
+      toast.success(copy.deleted);
     } catch (err) {
-      toast.error('删除失败', { description: (err as Error).message });
+      toast.error(copy.deleteFailed, { description: (err as Error).message });
     }
     setDeleteConfirm(false);
-  }, [node.id, deleteNode]);
+  }, [node.id, deleteNode, copy]);
 
   const handleMoveToRoot = useCallback(() => {
     try {
       moveNode(node.id, null);
-      toast.success('已移动到根目录');
+      toast.success(copy.movedToRoot);
     } catch (err) {
-      toast.error('移动失败', { description: (err as Error).message });
+      toast.error(copy.moveFailed, { description: (err as Error).message });
     }
-  }, [node.id, moveNode]);
+  }, [node.id, moveNode, copy]);
 
   return (
     <ContextMenu>
@@ -467,8 +606,8 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
         <div>
           {renaming ? (
             <div
-              className="flex items-center gap-1 py-0.5 pr-2"
-              style={{ paddingLeft: 8 + depth * 12 }}
+              className="mx-1 flex items-center gap-1 rounded-md py-1 pr-1.5 sm:py-0.5"
+              style={{ paddingLeft: 6 + depth * 12 }}
             >
               {isFolder ? (
                 <Folder className="size-3.5 shrink-0 text-amber-500/80" />
@@ -485,7 +624,7 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
                   if (e.key === 'Escape') setRenaming(false);
                 }}
                 autoFocus
-                className="h-5 flex-1 rounded border border-primary/50 bg-background px-1 font-mono text-[11px] text-foreground outline-none"
+                className="h-7 flex-1 rounded border border-primary/50 bg-background px-1 font-mono text-[11px] text-foreground outline-none sm:h-5"
               />
             </div>
           ) : (
@@ -500,14 +639,22 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               className={cn(
-                'flex w-full items-center gap-1 py-0.5 pr-2 text-left transition-colors',
+                'relative mx-1 flex w-[calc(100%-0.5rem)] items-center gap-1 rounded-md py-1.5 pr-1.5 text-left transition-colors sm:py-0.5',
                 isActive
                   ? 'bg-primary/12 text-primary'
-                  : 'text-foreground/80 hover:bg-accent/50 hover:text-foreground',
+                  : 'text-foreground/80 hover:bg-accent/60 hover:text-foreground',
                 dragOver && 'ring-2 ring-primary/50 bg-primary/10',
               )}
-              style={{ paddingLeft: 8 + depth * 12 }}
+              style={{ paddingLeft: 6 + depth * 12 }}
             >
+              {/* 层级引导线：只画最近一级，避免细行里出现多条竖线 */}
+              {depth > 0 && (
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-1 border-l border-border/50"
+                  style={{ left: 6 + (depth - 1) * 12 + 6 }}
+                />
+              )}
               {isFolder ? (
                 <>
                   {expanded ? (
@@ -527,10 +674,7 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
                   <FileCode2 className="size-3.5 shrink-0 text-primary/70" />
                 </>
               )}
-              <span className="truncate font-mono text-[11px]">{node.name}</span>
-              {isActive && (
-                <span className="ml-auto w-[2px] h-3.5 rounded-full bg-primary shrink-0" />
-              )}
+              <span className="truncate font-mono text-[12px] sm:text-[11px]">{node.name}</span>
             </button>
           )}
         </div>
@@ -538,24 +682,24 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
       <ContextMenuContent className="text-[11px]">
         <ContextMenuItem onClick={handleRename}>
           <Pencil className="mr-2 size-3" />
-          重命名
+          {copy.rename}
         </ContextMenuItem>
         {node.parentId !== null && (
           <ContextMenuItem onClick={handleMoveToRoot}>
             <CornerDownRight className="mr-2 size-3" />
-            移动到根目录
+            {copy.moveToRoot}
           </ContextMenuItem>
         )}
         <ContextMenuSeparator />
         <ContextMenuItem onClick={handleDelete} className="text-destructive focus:text-destructive">
           <Trash2 className="mr-2 size-3" />
-          删除
+          {copy.delete}
         </ContextMenuItem>
       </ContextMenuContent>
       {isFolder && expanded && children.length > 0 && (
         <div>
           {children.map((child) => (
-            <FileTreeNode key={child.id} node={child} depth={depth + 1} />
+            <FileTreeNode key={child.id} node={child} depth={depth + 1} copy={copy} />
           ))}
         </div>
       )}
@@ -564,19 +708,19 @@ function FileTreeNode({ node, depth }: { node: FileNode; depth: number }) {
       <Dialog open={deleteConfirm} onOpenChange={setDeleteConfirm}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-[13px]">确认删除</DialogTitle>
+            <DialogTitle className="text-[13px]">{copy.deleteTitle}</DialogTitle>
           </DialogHeader>
           <p className="text-[11.5px] text-muted-foreground">
             {isFolder
-              ? `确定删除文件夹 "${node.name}" 及其所有内容？`
-              : `确定删除文件 "${node.name}"？`}
+              ? copy.deleteFolderConfirm(node.name)
+              : copy.deleteFileConfirm(node.name)}
           </p>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setDeleteConfirm(false)}>
-              取消
+              {copy.cancel}
             </Button>
             <Button variant="destructive" size="sm" onClick={confirmDelete}>
-              删除
+              {copy.delete}
             </Button>
           </DialogFooter>
         </DialogContent>
