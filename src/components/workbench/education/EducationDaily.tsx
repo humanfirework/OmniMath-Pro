@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lightbulb, Check, X, Sparkles, BookOpen, Flame, Send, RotateCcw, Grid3x3, FunctionSquare, BarChart3, GraduationCap, FileText, Zap } from 'lucide-react';
+import { Lightbulb, Check, X, Sparkles, BookOpen, Flame, Send, RotateCcw, Grid3x3, FunctionSquare, BarChart3, GraduationCap, FileText, Zap, Backpack, FlaskConical } from 'lucide-react';
 import {
   pickDailyQuestion,
   checkAnswer,
@@ -166,7 +166,13 @@ export function EducationDaily() {
 
           <div className="grid gap-2.5 p-5 sm:grid-cols-2">
             {STAGES.map((st) => {
-              const Icon = { primary: '🎒', middle: '📚', high: '🎓', university: '🧪' }[st];
+              const meta = {
+                primary: { icon: Backpack, tint: 'bg-emerald-500/10 text-emerald-500' },
+                middle: { icon: BookOpen, tint: 'bg-sky-500/10 text-sky-500' },
+                high: { icon: GraduationCap, tint: 'bg-violet-500/10 text-violet-500' },
+                university: { icon: FlaskConical, tint: 'bg-amber-500/10 text-amber-500' },
+              }[st];
+              const Icon = meta.icon;
               const desc = {
                 primary: '口算、分数、图形基础，贴近生活',
                 middle: '函数入门、几何、简单方程、概率',
@@ -180,7 +186,9 @@ export function EducationDaily() {
                   onClick={() => completeOnboarding(st)}
                   className="group flex flex-col items-start gap-1 rounded-2xl border border-border/60 bg-background/40 p-4 text-left transition-all hover:border-primary/40 hover:bg-primary/5"
                 >
-                  <span className="text-[22px]">{Icon}</span>
+                  <span className={cn('grid size-10 place-items-center rounded-xl border border-border/50', meta.tint)}>
+                    <Icon className="size-5" />
+                  </span>
                   <span className="mt-1 text-[14px] font-semibold text-foreground">
                     {STAGE_LABEL[st]}
                   </span>
