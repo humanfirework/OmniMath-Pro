@@ -1456,10 +1456,15 @@ export function FloatingCalculator() {
             </AnimatePresence>
             <div
               className={cn(
-                'rounded-xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl overflow-hidden flex flex-col relative',
+                'rounded-xl border border-border bg-card/95 backdrop-blur-xl shadow-2xl overflow-y-auto overscroll-contain flex flex-col relative',
                 showHistory && 'rounded-l-none border-l-0'
               )}
-              style={{ width: panelWidth }}
+              style={{
+                width: panelWidth,
+                // 短窗口（如 1024×512）下计算器曾整体超出视口、底部按键被裁掉。
+                // 限制最大高度并允许面板内部滚动，保证数字键盘始终可达。
+                maxHeight: `calc(100dvh - ${Math.max(12, position.y) + 16}px)`,
+              }}
             >
             {/* Header / drag handle */}
             <div
