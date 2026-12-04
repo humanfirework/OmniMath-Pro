@@ -49,6 +49,14 @@ export interface TranslationDict {
   editorRun: string;
   editorRunToPanel: string;
   editorRunToPanelHint: string;
+  editorRunComplete: string;
+  editorResultsUnit: string;
+  editorRunFailed: string;
+  editorRunSentToWindow: string;
+  editorRunSentHint: string;
+  editorResetFailed: string;
+  editorErrorLabel: string;
+  editorCannotCompute: string;
   editorReset: string;
   editorClear: string;
   editorMore: string;
@@ -1410,6 +1418,14 @@ const zhCN: TranslationDict = {
   editorRun: "运行",
   editorRunToPanel: "运行到独立面板",
   editorRunToPanelHint: "运行脚本并把结果送入可拖拽的独立结果浮窗（右上角「关闭全部」可清空）",
+  editorRunComplete: "运行完成",
+  editorResultsUnit: "个结果",
+  editorRunFailed: "运行出错",
+  editorRunSentToWindow: "结果已送入独立浮窗",
+  editorRunSentHint: "可拖拽/缩放，右上角关闭全部；如需结构化查看，请前往「蓝图」",
+  editorResetFailed: "重置出错",
+  editorErrorLabel: "错误",
+  editorCannotCompute: "无法计算",
   editorReset: "重置",
   editorClear: "清空",
   editorMore: "更多",
@@ -2759,6 +2775,14 @@ const en: TranslationDict = {
   editorRun: "Run",
   editorRunToPanel: "Run to panel",
   editorRunToPanelHint: "Run the script and send results to a draggable floating result window (clear all via the top-right button)",
+  editorRunComplete: "Run complete",
+  editorResultsUnit: "results",
+  editorRunFailed: "Run failed",
+  editorRunSentToWindow: "Results sent to the floating window",
+  editorRunSentHint: "Drag or resize it freely; close all from the top-right. Use Blueprint for a structured view.",
+  editorResetFailed: "Reset failed",
+  editorErrorLabel: "Error",
+  editorCannotCompute: "Cannot compute",
   editorReset: "Reset",
   editorClear: "Clear",
   editorMore: "More",
