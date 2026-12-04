@@ -39,8 +39,13 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    icon: [
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icons/icon-180.png",
+    shortcut: "/favicon-32.png",
   },
 };
 
@@ -60,7 +65,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" className="dark" suppressHydrationWarning>
+    <html lang="zh-CN" className="dark" data-accent="ink" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
         {/* 阻塞式主题初始化脚本 — 在首次绘制前同步读取 localStorage
@@ -74,6 +79,10 @@ export default function RootLayout({
               var theme = s && (s.theme || (s.state && s.state.theme));
               if (theme === 'light') {
                 document.documentElement.classList.remove('dark');
+              }
+              var accent = s && (s.accentTheme || (s.state && s.state.accentTheme));
+              if (accent === 'sakura') {
+                document.documentElement.setAttribute('data-accent', 'sakura');
               }
             }
           } catch (e) { /* ignore — fall back to default dark */ }

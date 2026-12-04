@@ -14,7 +14,6 @@ import {
   FileCode2,
   FunctionSquare,
   Grid3x3,
-  House,
   LineChart,
   PencilRuler,
   Sparkles,
@@ -25,6 +24,7 @@ import { useEffect, useMemo } from 'react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useLocale } from '@/lib/i18n';
+import { BrandMark } from '@/components/BrandMark';
 import { cn } from '@/lib/utils';
 
 type StudioAction =
@@ -282,9 +282,7 @@ export function StudioHome() {
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 pt-8 pb-28 sm:px-8 md:pb-8">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-foreground">
-              <House className="size-5" />
-            </div>
+            <BrandMark variant="solid" className="size-11" title="OmniMath Pro" />
             <div>
               <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                 {copy.eyebrow}
@@ -318,11 +316,34 @@ export function StudioHome() {
           </div>
         </header>
 
-        <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/12 via-primary/5 to-transparent px-5 py-5 sm:px-6">
+        <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/12 via-primary/5 to-transparent px-5 py-5 sm:px-7">
           <div className="pointer-events-none absolute -right-8 -top-10 size-40 rounded-full bg-primary/15 blur-3xl" />
-          <div className="relative flex flex-wrap items-center gap-3">
-            <Sparkles className="size-4 text-muted-foreground" />
-            <p className="text-sm text-foreground/80">{copy.hint}</p>
+          {/* 右侧品牌花标水印，给首屏一点记忆点 */}
+          <div className="pointer-events-none absolute -right-4 -bottom-8 hidden opacity-[0.13] sm:block">
+            <BrandMark variant="soft" className="size-40 rotate-12" />
+          </div>
+          <div className="relative flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Sparkles className="size-4 text-primary" />
+              <p className="text-sm text-foreground/85">{copy.hint}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'functionPlot' as const, label: locale === 'en' ? 'Plot a function' : '输入一个函数' },
+                { id: 'whiteboard' as const, label: locale === 'en' ? 'Write by hand' : '手写一题' },
+                { id: 'codePlot' as const, label: locale === 'en' ? 'Run a script' : '跑一段代码' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => open(item.id)}
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-primary/25 bg-background/60 px-2.5 text-[11px] font-medium text-foreground/80 transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
+                >
+                  {item.label}
+                  <ArrowRight className="size-3" />
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 

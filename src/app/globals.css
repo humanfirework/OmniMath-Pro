@@ -3905,6 +3905,66 @@ svg *::after {
 }
 
 /* ------------------------------------------------------------
+   SAKURA ACCENT — 与明暗模式独立的第二套品牌色
+   只覆盖主色、强调面与背景冷暖，不影响组件结构与可读性。
+   ------------------------------------------------------------ */
+html[data-accent='sakura'] {
+  --background: oklch(0.975 0.012 340);
+  --canvas: oklch(0.968 0.012 340);
+  --card: oklch(0.993 0.006 340);
+  --popover: oklch(0.993 0.006 340);
+  --sidebar: oklch(0.972 0.01 340);
+  --muted: oklch(0.958 0.012 340);
+  --secondary: oklch(0.958 0.012 340);
+  --accent: oklch(0.945 0.022 350);
+  --accent-foreground: oklch(0.3 0.05 350);
+  --primary: oklch(0.64 0.17 355);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-bg-soft: rgba(236, 114, 168, 0.10);
+  --primary-shadow: rgba(236, 114, 168, 0.16);
+  --ring: oklch(0.64 0.17 355);
+  --sidebar-primary: oklch(0.64 0.17 355);
+  --sidebar-accent: oklch(0.945 0.022 350);
+  --sidebar-accent-foreground: oklch(0.3 0.05 350);
+  --sidebar-ring: oklch(0.64 0.17 355);
+  --chart-1: oklch(0.66 0.17 350);
+  --teal: oklch(0.64 0.17 355);
+  --connector: oklch(0.66 0.17 350);
+}
+
+html[data-accent='sakura'].dark {
+  --background: oklch(0.215 0.014 335);
+  --canvas: oklch(0.18 0.014 335);
+  --card: oklch(0.272 0.018 335);
+  --popover: oklch(0.298 0.02 335);
+  --sidebar: oklch(0.272 0.018 335);
+  --muted: oklch(0.305 0.018 335);
+  --secondary: oklch(0.305 0.018 335);
+  --accent: oklch(0.34 0.026 340);
+  --accent-foreground: oklch(0.95 0.01 340);
+  --primary: oklch(0.82 0.14 350);
+  --primary-foreground: oklch(0.18 0.03 350);
+  --primary-bg-soft: rgba(244, 114, 182, 0.07);
+  --primary-shadow: rgba(244, 114, 182, 0.18);
+  --ring: oklch(0.82 0.14 350);
+  --sidebar-primary: oklch(0.82 0.14 350);
+  --sidebar-accent: oklch(0.34 0.026 340);
+  --sidebar-accent-foreground: oklch(0.95 0.01 340);
+  --sidebar-ring: oklch(0.82 0.14 350);
+  --chart-1: oklch(0.82 0.14 350);
+  --teal: oklch(0.82 0.14 350);
+  --connector: oklch(0.82 0.14 350);
+}
+
+html[data-accent='sakura'] .text-gradient-teal {
+  background-image: linear-gradient(
+    135deg,
+    oklch(0.72 0.16 350) 0%,
+    oklch(0.66 0.14 20) 100%
+  );
+}
+
+/* ------------------------------------------------------------
    Base layer — typography, body, base elements
    ------------------------------------------------------------ */
 @layer base {

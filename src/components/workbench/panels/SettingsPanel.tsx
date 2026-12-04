@@ -50,6 +50,7 @@ import {
   Moon,
   PanelLeft,
   PanelRight,
+  Check,
   RotateCcw,
   Keyboard,
   Info,
@@ -79,6 +80,7 @@ import {
 import { t, useLocale } from '@/lib/i18n';
 import type { TranslationDict } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { BrandMark } from '@/components/BrandMark';
 import { isVersionNewer } from '@/lib/version';
 import { inTauri, setMinimizeToTray as syncMinimizeToTray } from '@/lib/tauri';
 import { saveTextToFile } from '@/lib/nativeExport';
@@ -109,8 +111,8 @@ import { toast } from 'sonner';
 type Category = 'appearance' | 'editor' | 'layout' | 'data' | 'backup' | 'export' | 'language' | 'shortcuts' | 'advanced' | 'about';
 
 // 版本号优先取构建期注入的 NEXT_PUBLIC_APP_VERSION（与 package.json 对齐），
-// 缺失时回退到 package.json 中的版本（0.1.9）。
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.9';
+// 缺失时回退到 package.json 中的版本（0.2.0）。
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.2.0';
 // 关于页相关链接（仓库地址取自 package.json: humanfirework/OmniMath-Pro）。
 const ABOUT_LINKS: { emoji: string; label: string; url: string }[] = [
   { emoji: '📖', label: '官方文档', url: 'https://github.com/humanfirework/OmniMath-Pro#readme' },
@@ -143,6 +145,8 @@ export function SettingsPanel() {
   // Workbench store
   const theme = useWorkbenchStore((s) => s.theme);
   const setTheme = useWorkbenchStore((s) => s.setTheme);
+  const accentTheme = useWorkbenchStore((s) => s.accentTheme);
+  const setAccentTheme = useWorkbenchStore((s) => s.setAccentTheme);
   const locale = useWorkbenchStore((s) => s.locale);
   const setLocale = useWorkbenchStore((s) => s.setLocale);
   const inputMode = useWorkbenchStore((s) => s.inputMode);
@@ -553,6 +557,46 @@ export function SettingsPanel() {
                       <span className="text-xs">{t('menuLight')}</span>
                     </label>
                   </RadioGroup>
+                </SettingRow>
+
+                <SettingRow label={locale === 'en' ? 'Accent theme' : '视觉主题'}>
+                  <div className="flex items-center gap-2">
+                    {([
+                      {
+                        id: 'ink' as const,
+                        name: locale === 'en' ? 'Ink Teal' : '墨青',
+                        swatch: 'oklch(0.78 0.13 170)',
+                      },
+                      {
+                        id: 'sakura' as const,
+                        name: locale === 'en' ? 'Sakura' : '樱花',
+                        swatch: 'oklch(0.82 0.14 350)',
+                      },
+                    ]).map((item) => {
+                      const active = accentTheme === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setAccentTheme(item.id)}
+                          aria-pressed={active}
+                          className={cn(
+                            'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs transition-colors',
+                            active
+                              ? 'border-primary/50 bg-primary/10 text-foreground'
+                              : 'border-border/60 text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                          )}
+                        >
+                          <span
+                            className="size-3 rounded-full ring-1 ring-black/10"
+                            style={{ backgroundColor: item.swatch }}
+                          />
+                          {item.name}
+                          {active && <Check className="size-3.5 text-primary" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </SettingRow>
 
                 <SettingRow label={t('settingsFontPreset')}>
@@ -1101,9 +1145,7 @@ export function SettingsPanel() {
                 {/* Version info */}
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-4 text-center">
                   <div className="flex items-center justify-center gap-2 mb-2">
-                    <div className="size-10 rounded-xl bg-primary/10 grid place-items-center">
-                      <span className="text-lg font-bold text-primary">Σ</span>
-                    </div>
+                    <BrandMark variant="solid" className="size-12" title="OmniMath Pro" />
                   </div>
                   <h3 className="text-base font-semibold">OmniMath Pro</h3>
                   <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1.5">
@@ -1114,6 +1156,23 @@ export function SettingsPanel() {
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-2">专业的数学计算与可视化工具</p>
                 </div>
+
+                <SettingRow label={locale === 'en' ? 'Launch animation' : '启动动画'}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={() => {
+                      setOpen(false);
+                      window.setTimeout(() => {
+                        window.dispatchEvent(new Event('omnimath:play-splash'));
+                      }, 120);
+                    }}
+                  >
+                    <RefreshCw className="size-3.5" />
+                    {locale === 'en' ? 'Replay' : '重新播放'}
+                  </Button>
+                </SettingRow>
 
                 {/* Update check */}
                 <SettingRow label="检查更新">

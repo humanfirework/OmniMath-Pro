@@ -39,6 +39,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { BrandMark } from '@/components/BrandMark';
 
 /** localStorage 标记：是否已完成首次引导。 */
 const ONBOARDED_KEY = 'omnimath-pro-onboarded-v1';
@@ -310,6 +311,14 @@ export function OnboardingOverlay() {
             >
               <X className="size-4" />
             </button>
+
+            {/* 品牌标：让新手第一眼记住产品，而不是只看到一屏文字 */}
+            <div className="mb-7 flex flex-col items-center gap-2">
+              <BrandMark variant="solid" className="size-12" title="OmniMath Pro" />
+              <span className="text-[9.5px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+                OmniMath Pro
+              </span>
+            </div>
 
             {/* 步骤指示器 */}
             <div className="mb-8 flex items-center justify-center gap-2">

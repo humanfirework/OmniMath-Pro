@@ -39,6 +39,7 @@ import {
   Keyboard,
   Check,
   Info,
+  Palette,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -60,6 +61,7 @@ import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import { inTauri } from '@/lib/tauri';
 import { t, useLocale, setLocale, type Locale } from '@/lib/i18n';
+import { BrandMark } from '@/components/BrandMark';
 import pkg from '@/../package.json';
 
 const GITHUB_URL = 'https://github.com/humanfirework/OmniMath-Pro';
@@ -127,6 +129,8 @@ const EASTER_EGGS = [
 export function TitleBar() {
   const theme = useWorkbenchStore((s) => s.theme);
   const toggleTheme = useWorkbenchStore((s) => s.toggleTheme);
+  const accentTheme = useWorkbenchStore((s) => s.accentTheme);
+  const setAccentTheme = useWorkbenchStore((s) => s.setAccentTheme);
   const setCommandPaletteOpen = useWorkbenchStore((s) => s.setCommandPaletteOpen);
   const locale = useLocale();
   const setLocaleStore = useWorkbenchStore((s) => s.setLocale);
@@ -257,11 +261,7 @@ export function TitleBar() {
       {/* subtle teal gradient overlay */}
       <div
         aria-hidden
-        className="absolute inset-0 pointer-events-none opacity-60"
-        style={{
-          background:
-            'linear-gradient(90deg, oklch(0.7 0.15 165 / 8%) 0%, transparent 35%, transparent 65%, oklch(0.7 0.15 165 / 5%) 100%)',
-        }}
+        className="absolute inset-0 pointer-events-none opacity-60 bg-gradient-to-r from-primary/[0.07] via-transparent to-primary/[0.04]"
       />
 
       {/* ── Left: brand ───────────────────────────────────────────── */}
@@ -278,22 +278,17 @@ export function TitleBar() {
             transition={{ type: 'spring', stiffness: 220, damping: 18, delay: 0.05 }}
             onDoubleClick={handleLogoDoubleClick}
             title="双击看看？"
-            className="relative flex items-center justify-center h-7 px-1.5 rounded-lg bg-primary/10 border border-primary/40 cursor-default"
+            className="relative flex size-7 items-center justify-center rounded-lg bg-primary/10 border border-primary/40 cursor-default"
             style={{
-              boxShadow: '0 0 14px oklch(0.7 0.15 165 / 35%)',
+              boxShadow: '0 0 14px color-mix(in oklab, var(--primary) 32%, transparent)',
             }}
           >
-            <img
-              src="/logo.png"
-              alt="OmniMath Pro"
-              className="h-5 w-auto object-contain pointer-events-none select-none"
-              style={{ filter: 'brightness(1.25) contrast(1.4) saturate(1.2)' }}
+            <BrandMark variant="solid" className="size-6" title="OmniMath Pro" />
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-lg"
+              style={{ boxShadow: 'inset 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent)' }}
             />
-          <span
-            aria-hidden
-            className="absolute inset-0 rounded-lg"
-            style={{ boxShadow: '0 0 0 1px oklch(0.7 0.15 165 / 60%)' }}
-          />
           </motion.div>
         </motion.div>
 
@@ -538,6 +533,38 @@ export function TitleBar() {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setCommandPaletteOpen(true)}>
               {t('menuCommandPalette')}…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Accent theme: 墨青 / 樱花 */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="切换视觉主题"
+              title={locale === 'zh-CN' ? '视觉主题' : 'Accent theme'}
+              className="grid size-7 place-items-center rounded-md border border-border/60 bg-muted/40 transition-colors hover:bg-accent"
+            >
+              <Palette className="size-3.5 text-primary" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem
+              onClick={() => setAccentTheme('ink')}
+              className="gap-2 text-[12px]"
+            >
+              <span className="size-3.5 rounded-full bg-[oklch(0.78_0.13_170)] ring-1 ring-black/10" />
+              {locale === 'zh-CN' ? '墨青（默认）' : 'Ink Teal'}
+              {accentTheme === 'ink' && <Check className="ml-auto size-3.5 text-primary" />}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setAccentTheme('sakura')}
+              className="gap-2 text-[12px]"
+            >
+              <span className="size-3.5 rounded-full bg-[oklch(0.82_0.14_350)] ring-1 ring-black/10" />
+              {locale === 'zh-CN' ? '樱花粉' : 'Sakura'}
+              {accentTheme === 'sakura' && <Check className="ml-auto size-3.5 text-primary" />}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
