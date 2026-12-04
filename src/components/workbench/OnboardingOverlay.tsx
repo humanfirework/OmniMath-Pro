@@ -393,7 +393,7 @@ export function OnboardingOverlay() {
               type="button"
               onClick={dismiss}
               aria-label="关闭引导"
-              className="absolute right-3 top-3 grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="absolute right-3 top-3 grid size-[44px] place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9"
             >
               <X className="size-4" />
             </button>
@@ -570,7 +570,7 @@ export function OnboardingOverlay() {
                 <button
                   type="button"
                   onClick={() => setStep((s) => s - 1)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/60 px-5 py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-border bg-background/60 px-5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:h-9"
                 >
                   <ArrowLeft className="size-4" />
                   上一步
@@ -583,7 +583,7 @@ export function OnboardingOverlay() {
                   onClick={onPrimary}
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-6 py-2.5 text-[13px] font-medium text-primary-foreground shadow-lg shadow-primary/25"
+                  className="inline-flex h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-6 text-[13px] font-medium text-primary-foreground shadow-lg shadow-primary/25 sm:h-9"
                 >
                   下一步
                   <ArrowRight className="size-4" />
@@ -594,7 +594,7 @@ export function OnboardingOverlay() {
                   onClick={onPrimary}
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-6 py-2.5 text-[13px] font-medium text-primary-foreground shadow-lg shadow-primary/25"
+                  className="inline-flex h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/85 px-6 text-[13px] font-medium text-primary-foreground shadow-lg shadow-primary/25 sm:h-9"
                 >
                   <Play className="size-4" fill="currentColor" />
                   开始练习
@@ -604,7 +604,7 @@ export function OnboardingOverlay() {
               <button
                 type="button"
                 onClick={dismiss}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/60 px-5 py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-border bg-background/60 px-5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:h-9"
               >
                 <Sigma className="size-4" />
                 跳过
