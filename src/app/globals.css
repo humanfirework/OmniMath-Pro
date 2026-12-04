@@ -3756,9 +3756,11 @@ svg *::after {
   --success: oklch(0.64 0.20 150);
   --success-foreground: oklch(0.99 0 0);
 
-  /* Borders / inputs / rings — subtly tinted */
-  --border: oklch(0.9 0.006 190);
-  --input: oklch(0.9 0.006 190);
+  /* Borders / inputs / rings — subtly tinted.
+     亮色下 0.9 几乎与 0.975 背景融为一体，卡片边界会“消失”；
+     收深到 0.86 既保留轻盈感，又能清楚分层。 */
+  --border: oklch(0.86 0.008 190);
+  --input: oklch(0.86 0.008 190);
   --ring: oklch(0.58 0.13 168);
 
   /* Chart palette — teal/amber/rose/violet/sky (NO blue-primary) */
@@ -3775,7 +3777,7 @@ svg *::after {
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.935 0.014 170);
   --sidebar-accent-foreground: oklch(0.28 0.04 175);
-  --sidebar-border: oklch(0.9 0.006 190);
+  --sidebar-border: oklch(0.86 0.008 190);
   --sidebar-ring: oklch(0.58 0.13 168);
 
   /* Custom semantic colors */
