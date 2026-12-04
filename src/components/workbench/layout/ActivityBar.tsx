@@ -127,6 +127,22 @@ const GROUP_3_SET = new Set(GROUP_3_IDS);
 const BOTTOM_UTIL_SET = new Set(BOTTOM_UTIL_IDS);
 
 /** 精简活动栏中常驻的高频入口（其余全部收进「全部工具」菜单）。 */
+/**
+ * 悬停 / 聚焦时预取对应视图的代码块。视图本身是懒加载的，
+ * 提前在 hover 阶段拉取可以让点击后的打开几乎瞬时完成。
+ * 与 Workbench 中的 dynamic import 指向同一模块，webpack 会复用 chunk。
+ */
+const VIEW_PREFETCH: Partial<Record<ViewMode, () => void>> = {
+  home: () => void import('@/components/workbench/studio/StudioHome'),
+  whiteboard: () => void import('@/components/workbench/whiteboard/WhiteboardCanvas'),
+  linalg: () => void import('@/components/workbench/studio/LinalgStudio'),
+  pipeline: () => void import('@/components/workbench/nodes/NodePipeline'),
+  solver: () => void import('@/components/workbench/panels/SolverWorkbench'),
+  stats: () => void import('@/components/workbench/panels/StatisticsWorkbench'),
+  control: () => void import('@/components/workbench/panels/ControlTheoryWorkbench'),
+  education: () => void import('@/components/workbench/education/EducationModule'),
+};
+
 const COMPACT_PRIMARY_IDS: ActivityItemId[] = ['home', 'whiteboard', 'linalg', 'pipeline'];
 const COMPACT_PRIMARY_SET = new Set(COMPACT_PRIMARY_IDS);
 const SIDE_TAB_SET = new Set<ActivityItemId>(['history', 'variables', 'files', 'formulas']);
@@ -348,6 +364,8 @@ export function ActivityBar() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.18 }}
               onClick={() => setViewMode(viewMode === id ? 'workbench' : id as ViewMode)}
+              onMouseEnter={() => VIEW_PREFETCH[id as ViewMode]?.()}
+              onFocus={() => VIEW_PREFETCH[id as ViewMode]?.()}
               aria-label={t(reg.labelKey)}
               className={cn(
                 'relative grid place-items-center size-9 rounded-lg transition-all',

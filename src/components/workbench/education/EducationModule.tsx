@@ -100,7 +100,7 @@ export function EducationModule() {
   return (
     <div className="flex h-full w-full min-h-0">
       {/* 左侧模块导航 */}
-      <aside className="w-60 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
+      <aside className="w-60 shrink-0 flex flex-col border-r border-border/60 bg-card/40">
         {/* 头部 */}
         <div className={cn('shrink-0 border-b border-border/60 bg-gradient-to-br px-4 py-3.5', stageAccent[stage])}>
           <div className="flex items-center gap-2.5">
