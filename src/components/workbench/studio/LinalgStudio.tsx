@@ -15,6 +15,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { math } from '@/lib/engine/mathInstance';
@@ -62,6 +63,7 @@ const COPY = {
     removeRow: '减行',
     addCol: '加列',
     removeCol: '减列',
+    localNote: '所有运算都在本地完成，矩阵数据不会上传。',
     identity: '单位阵',
     random: '随机',
     clear: '清零',
@@ -85,6 +87,7 @@ const COPY = {
     removeRow: 'Remove row',
     addCol: 'Add column',
     removeCol: 'Remove column',
+    localNote: 'All operations run locally. Your matrix never leaves this device.',
     identity: 'Identity',
     random: 'Random',
     clear: 'Clear',
@@ -266,7 +269,9 @@ export function LinalgStudio() {
 
   return (
     <div className="h-full w-full overflow-auto bg-background/40">
-      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
+      {/* 内容不足一屏时垂直居中，避免顶部堆叠、下方大片留白 */}
+      <div className="flex min-h-full items-center justify-center p-4">
+      <div className="flex w-full max-w-4xl flex-col gap-4">
         <header className="flex flex-wrap items-start gap-3">
           <div className="grid size-10 place-items-center rounded-xl bg-cyan-500/10 text-cyan-500">
             <Grid3x3 className="size-5" />
@@ -286,7 +291,7 @@ export function LinalgStudio() {
         </header>
 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="rounded-2xl border border-border/60 bg-card/40 p-3">
+          <section className="flex flex-col rounded-2xl border border-border/60 bg-card/40 p-3">
             <div className="flex items-center justify-between">
               <div className="text-xs font-medium text-foreground/80">{copy.matrix}</div>
               <div className="text-[10px] tabular-nums text-muted-foreground">
@@ -339,6 +344,9 @@ export function LinalgStudio() {
                 <Trash2 className="size-3" />{copy.clear}
               </button>
             </div>
+            <p className="mt-auto pt-3 text-[10px] leading-relaxed text-muted-foreground/70">
+              {copy.localNote}
+            </p>
           </section>
 
           <section className="rounded-2xl border border-border/60 bg-card/40 p-3">
@@ -367,9 +375,15 @@ export function LinalgStudio() {
             <div className="mt-4 text-xs font-medium text-foreground/80">{copy.results}</div>
             <div className="mt-2 space-y-2">
               {results.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-[10px] leading-relaxed text-muted-foreground">
-                  {copy.empty}
-                </p>
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 px-4 py-7 text-center">
+                  <div className="grid size-9 place-items-center rounded-xl border border-primary/20 bg-primary/8">
+                    <Sparkles className="size-4 text-primary/70" />
+                  </div>
+                  <p className="text-[11px] font-medium text-foreground/75">{copy.empty}</p>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">
+                    点一下「行列式」或「逆矩阵」试试
+                  </p>
+                </div>
               ) : (
                 results.map((r) => (
                   <div
@@ -397,6 +411,7 @@ export function LinalgStudio() {
             </div>
           </section>
         </div>
+      </div>
       </div>
     </div>
   );
