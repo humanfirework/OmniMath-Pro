@@ -388,7 +388,7 @@ export function EditorPanel() {
           resultCount++;
 
           const inlineText = !result.success
-            ? `错误: ${result.error ?? '无法计算'}`
+            ? `${t('editorErrorLabel')}: ${result.error ?? t('editorCannotCompute')}`
             : result.plotExpression
               ? `图像: ${result.plotExpression}`
               : `= ${result.result}`;
@@ -475,16 +475,16 @@ export function EditorPanel() {
             });
           }
           // 提示用户结果在哪查看：浮窗右上角可拖拽/缩放，「关闭全部」可清空。
-          toast.success('结果已送入独立浮窗', { description: '可拖拽/缩放，右上角关闭全部；如需结构化查看，请前往「蓝图」', duration: 3200 });
+          toast.success(t('editorRunSentToWindow'), { description: t('editorRunSentHint'), duration: 3200 });
         }
 
-        toast.success(`运行完成 · ${resultCount} 个结果`, { duration: 1200 });
+        toast.success(`${t('editorRunComplete')} · ${resultCount} ${t('editorResultsUnit')}`, { duration: 1200 });
         // 手机端：运行选中后切到预览，结果 / 曲线才看得见。
         if (source) {
           window.dispatchEvent(new CustomEvent('omnimath:mobile-tab', { detail: 'preview' }));
         }
       } catch (err) {
-        toast.error('运行出错', { description: (err as Error).message });
+        toast.error(t('editorRunFailed'), { description: (err as Error).message });
       } finally {
         setIsRunning(false);
       }
@@ -538,7 +538,7 @@ export function EditorPanel() {
       setEditorContent(DEFAULT_SCRIPT);
       toast.success(t('commonReset'));
     } catch (err) {
-      toast.error('重置出错', { description: (err as Error).message });
+      toast.error(t('editorResetFailed'), { description: (err as Error).message });
     }
   }, [clearHistory, clearVariables, clearPlots, setEditorContent]);
 
