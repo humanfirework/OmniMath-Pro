@@ -39,13 +39,34 @@ export function ControlTheoryWorkbench() {
   const [signalSub, setSignalSub] = useState<SignalSub>('visual');
 
   return (
-    <div className="h-full w-full flex min-h-0 bg-background/40">
+    <div className="h-full w-full flex flex-col md:flex-row min-h-0 bg-background/40">
       {/* ─── 左侧章节导航 ─────────────────────────────────────── */}
-      <aside className="w-56 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
-        <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
+      <aside className="w-full md:w-56 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border/60 bg-card/30 backdrop-blur-sm">
+        <div className="hidden md:flex shrink-0 h-10 px-3 items-center gap-1.5 border-b border-border/60 bg-background/40">
           <span className="text-[12px] font-semibold tracking-tight">控制理论</span>
         </div>
-        <ScrollArea className="flex-1 min-h-0">
+        {/* 手机端：横向章节切换条 */}
+        <div className="flex md:hidden gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {NAV.map((item) => {
+            const isActive = item.id === tab;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  'shrink-0 inline-flex h-7 items-center rounded-full border px-2.5 text-[11px] transition-colors',
+                  isActive
+                    ? 'border-primary/40 bg-primary/15 text-primary'
+                    : 'border-border/60 bg-background/50 text-muted-foreground',
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <ScrollArea className="hidden md:block flex-1 min-h-0">
           <ul className="p-2 space-y-1">
             {NAV.map((item) => {
               const isActive = item.id === tab;
@@ -77,7 +98,7 @@ export function ControlTheoryWorkbench() {
           <span className="text-[13px] font-semibold tracking-tight">
             {NAV.find((n) => n.id === tab)?.label}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground hidden sm:inline">
             {NAV.find((n) => n.id === tab)?.desc}
           </span>
         </div>
