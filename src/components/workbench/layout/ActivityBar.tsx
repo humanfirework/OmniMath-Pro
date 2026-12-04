@@ -327,6 +327,8 @@ export function ActivityBar() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.18 }}
               onClick={() => handlePanelClick(id as SidePanelTab)}
+              onMouseEnter={() => void import('@/components/workbench/layout/SidePanel')}
+              onFocus={() => void import('@/components/workbench/layout/SidePanel')}
               aria-label={t(reg.labelKey)}
               className={cn(
                 'relative grid place-items-center size-9 rounded-lg transition-all',
