@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { BrandMark } from '@/components/BrandMark';
+import { cn } from '@/lib/utils';
 
 /** localStorage 标记：是否已完成首次引导。 */
 const ONBOARDED_KEY = 'omnimath-pro-onboarded-v1';
@@ -119,6 +120,14 @@ interface StepDef {
   primaryAction?: { label: string; run: () => void };
 }
 
+/** 每步右侧的“视觉舞台”小标签，让新手先看到画面再看文字。 */
+const STEP_CHIPS: Record<string, string[]> = {
+  welcome: ['2D / 3D 绘图', '公式计算', 'AI 解释'],
+  editor: ['Ctrl + Enter', 'plot(sin(x))', '实时结果'],
+  pipeline: ['输入', '运算', '输出'],
+  practice: ['▶ 运行', '看到结果', '完成'],
+};
+
 const STEPS: StepDef[] = [
   {
     id: 'welcome',
@@ -183,6 +192,63 @@ const STEPS: StepDef[] = [
   },
 ];
 
+/**
+ * 引导页视觉舞台：大图标 + 柔和品牌光斑 + 三枚悬浮小标签。
+ * 比整屏文字更容易让新手第一眼理解“这个工具能做什么”。
+ */
+function StepVisual({
+  icon: Icon,
+  accent,
+  chips,
+}: {
+  icon: LucideIcon;
+  accent: string;
+  chips: string[];
+}) {
+  const positions = [
+    'left-2 top-5 -rotate-2',
+    'right-2 top-14 rotate-2',
+    'bottom-5 left-1/2 -translate-x-1/2',
+  ];
+  return (
+    <div className="relative mx-auto flex h-48 w-full max-w-[250px] items-center justify-center overflow-hidden rounded-3xl border border-border/60 bg-card/50 shadow-inner">
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(circle at 50% 42%, color-mix(in oklab, ${accent} 22%, transparent), transparent 68%)`,
+        }}
+      />
+      <div
+        aria-hidden
+        className="absolute size-32 rounded-full border border-dashed opacity-40"
+        style={{ borderColor: accent }}
+      />
+      <div
+        className="relative grid size-16 place-items-center rounded-2xl shadow-lg"
+        style={{
+          backgroundColor: `color-mix(in oklab, ${accent} 15%, transparent)`,
+          color: accent,
+          boxShadow: `0 14px 30px -12px ${accent}66`,
+        }}
+      >
+        <Icon className="size-7" />
+      </div>
+      {chips.slice(0, 3).map((chip, i) => (
+        <span
+          key={chip}
+          className={cn(
+            'absolute rounded-full border border-border/60 bg-background/80 px-2 py-1 text-[9.5px] font-medium text-foreground/75 shadow-sm backdrop-blur-sm',
+            positions[i],
+          )}
+        >
+          {chip}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function OnboardingOverlay() {
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState(0);
@@ -197,7 +263,9 @@ export function OnboardingOverlay() {
   // 首次启动（无 localStorage 标记）才显示。
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (localStorage.getItem(ONBOARDED_KEY) === '1') return;
+    const forced =
+      new URLSearchParams(window.location.search).get('onboarding') === '1';
+    if (!forced && localStorage.getItem(ONBOARDED_KEY) === '1') return;
     setVisible(true);
   }, []);
 
@@ -287,7 +355,7 @@ export function OnboardingOverlay() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-background/70 backdrop-blur-xl"
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-background/85 backdrop-blur-sm"
         >
           {/* 柔和光斑背景 */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -300,7 +368,7 @@ export function OnboardingOverlay() {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 12, opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-            className="relative w-full max-w-3xl px-6 py-10 sm:py-14"
+            className="relative w-full max-w-4xl px-6 py-10 sm:py-12"
           >
             {/* 关闭按钮 */}
             <button
@@ -355,54 +423,78 @@ export function OnboardingOverlay() {
               ))}
             </div>
 
-            {/* 当前步骤内容（AnimatePresence 切换动画） */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={step}
-                initial={{ opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="text-center"
-              >
-                <div
-                  className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl shadow-lg"
-                  style={{
-                    backgroundColor: `color-mix(in oklab, ${stepDef.accent} 15%, transparent)`,
-                    color: stepDef.accent,
-                    boxShadow: `0 8px 24px -8px ${stepDef.accent}55`,
-                  }}
-                >
-                  <StepIcon className="size-6" />
-                </div>
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                  {stepDef.title}
-                </h1>
-                <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted-foreground">
-                  {stepDef.desc}
-                </p>
-              </motion.div>
-            </AnimatePresence>
+            {/* 当前步骤内容：桌面为「视觉舞台 + 说明」双栏，手机上下堆叠 */}
+            <div
+              className={cn(
+                'mt-2',
+                step !== EXAMPLES_STEP &&
+                  'grid gap-6 sm:grid-cols-[250px_1fr] sm:items-center',
+              )}
+            >
+              {step !== EXAMPLES_STEP && (
+                <StepVisual
+                  icon={StepIcon}
+                  accent={stepDef.accent}
+                  chips={STEP_CHIPS[stepDef.id] ?? []}
+                />
+              )}
 
-            {/* 要点列表（有要点的步骤渲染；示例步骤用卡片，练习步骤用要点） */}
-            {stepDef.bullets.length > 0 && (
-              <motion.ul
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15, duration: 0.3 }}
-                className="mx-auto mt-6 grid max-w-lg grid-cols-1 gap-2 text-left sm:grid-cols-2"
-              >
-                {stepDef.bullets.map((b) => (
-                  <li
-                    key={b}
-                    className="flex items-start gap-2 rounded-lg border border-border/60 bg-card/60 px-3 py-2 text-[12px] leading-relaxed text-foreground/90"
+              <div className={cn(step === EXAMPLES_STEP ? 'text-center' : 'text-center sm:text-left')}>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={step}
+                    initial={{ opacity: 0, x: 18 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -18 }}
+                    transition={{ duration: 0.22, ease: 'easeOut' }}
                   >
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                    <span>{b}</span>
-                  </li>
-                ))}
-              </motion.ul>
-            )}
+                    {step === EXAMPLES_STEP && (
+                      <div
+                        className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl shadow-lg"
+                        style={{
+                          backgroundColor: `color-mix(in oklab, ${stepDef.accent} 15%, transparent)`,
+                          color: stepDef.accent,
+                          boxShadow: `0 8px 24px -8px ${stepDef.accent}55`,
+                        }}
+                      >
+                        <StepIcon className="size-6" />
+                      </div>
+                    )}
+                    <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[30px]">
+                      {stepDef.title}
+                    </h1>
+                    <p
+                      className={cn(
+                        'mt-2 max-w-md text-[13px] leading-relaxed text-muted-foreground',
+                        step === EXAMPLES_STEP && 'mx-auto',
+                      )}
+                    >
+                      {stepDef.desc}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+
+                {/* 要点列表：放入右栏，减少整屏文字的长度 */}
+                {stepDef.bullets.length > 0 && (
+                  <motion.ul
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12, duration: 0.28 }}
+                    className="mt-4 grid grid-cols-1 gap-2 text-left"
+                  >
+                    {stepDef.bullets.map((b) => (
+                      <li
+                        key={b}
+                        className="flex items-start gap-2 rounded-lg border border-border/60 bg-card/60 px-3 py-2 text-[12px] leading-relaxed text-foreground/90"
+                      >
+                        <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </motion.ul>
+                )}
+              </div>
+            </div>
 
             {/* 示例卡片网格（示例步骤） */}
             {step === EXAMPLES_STEP && (
