@@ -22,7 +22,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
+  BookMarked,
   Search,
+  X,
   ArrowLeft,
   Sparkles,
   Plus,
@@ -756,10 +758,39 @@ export function FormulaLibraryPanel() {
                 className="space-y-1"
               >
                 {filtered.length === 0 ? (
-                  <div className="text-center py-12 text-[12px] text-muted-foreground">
-                    {activeCat === 'custom' && !query.trim()
-                      ? t('formulasCustomEmpty')
-                      : t('cpNoResults')}
+                  <div className="flex flex-col items-center px-4 py-10 text-center">
+                    <div
+                      aria-hidden
+                      className="relative mb-3 grid size-12 place-items-center rounded-2xl border border-primary/20 bg-primary/10"
+                      style={{
+                        boxShadow:
+                          '0 0 24px color-mix(in oklab, var(--primary) 12%, transparent)',
+                      }}
+                    >
+                      <BookMarked className="size-5 text-primary/80" />
+                      <span className="absolute -inset-1.5 rounded-[18px] border border-dashed border-primary/15" />
+                    </div>
+                    <p className="text-[12.5px] font-medium text-foreground/85">
+                      {activeCat === 'custom' && !query.trim()
+                        ? t('formulasCustomEmpty')
+                        : t('formulasEmptySearchTitle')}
+                    </p>
+                    <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-muted-foreground">
+                      {activeCat === 'custom' && !query.trim()
+                        ? t('formulasCustomEmptyHint')
+                        : t('formulasEmptySearchHint')}
+                    </p>
+                    {query.trim() ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setQuery('')}
+                        className="mt-3 h-7 gap-1 px-2.5 text-[11px]"
+                      >
+                        <X className="size-3.5" />
+                        {t('formulasClearSearch')}
+                      </Button>
+                    ) : null}
                   </div>
                 ) : showGrouped ? (
                   <>

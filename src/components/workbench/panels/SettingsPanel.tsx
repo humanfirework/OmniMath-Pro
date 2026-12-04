@@ -111,8 +111,8 @@ import { toast } from 'sonner';
 type Category = 'appearance' | 'editor' | 'layout' | 'data' | 'backup' | 'export' | 'language' | 'shortcuts' | 'advanced' | 'about';
 
 // 版本号优先取构建期注入的 NEXT_PUBLIC_APP_VERSION（与 package.json 对齐），
-// 缺失时回退到 package.json 中的版本（0.2.12）。
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.2.1';
+// 缺失时回退到 package.json 中的版本（0.2.13）。
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.2.13';
 // 关于页相关链接（仓库地址取自 package.json: humanfirework/OmniMath-Pro）。
 const ABOUT_LINKS: { emoji: string; label: string; url: string }[] = [
   { emoji: '📖', label: '官方文档', url: 'https://github.com/humanfirework/OmniMath-Pro#readme' },
@@ -1171,6 +1171,23 @@ export function SettingsPanel() {
                   >
                     <RefreshCw className="size-3.5" />
                     {locale === 'en' ? 'Replay' : '重新播放'}
+                  </Button>
+                </SettingRow>
+
+                <SettingRow label={locale === 'en' ? 'New user guide' : '新手引导'}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={() => {
+                      setOpen(false);
+                      window.setTimeout(() => {
+                        window.dispatchEvent(new Event('omnimath:play-onboarding'));
+                      }, 120);
+                    }}
+                  >
+                    <GraduationCap className="size-3.5" />
+                    {locale === 'en' ? 'Replay' : '重新查看'}
                   </Button>
                 </SettingRow>
 
