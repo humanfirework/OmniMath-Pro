@@ -127,7 +127,7 @@ export function MobileWorkbench({ initialView }: { initialView?: ViewMode | null
 
       {/* Mobile tab bar：底部安全区留白，避免 iPhone 手势条压住标签；
           选中项加一条顶端指示线，比只变颜色更容易在户外看清。 */}
-      <div className="shrink-0 flex items-stretch border-t border-border bg-background/80 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
+      <div className="shrink-0 flex items-stretch border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
         {TABS.map(({ id, icon: Icon, label }) => (
           <button
             key={id}

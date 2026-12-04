@@ -52,7 +52,7 @@ export function StatisticsWorkbench() {
   return (
     <div className="h-full w-full flex min-h-0 bg-background/40">
       {/* ─── 左侧统计模块导航 ─────────────────────────────────── */}
-      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
+      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/40">
         <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
           <BarChart3 className="size-3.5 text-primary" />
           <span className="text-[12px] font-semibold tracking-tight">概率统计</span>

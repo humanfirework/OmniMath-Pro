@@ -79,7 +79,7 @@ export function StatusBar() {
     <footer
       className={cn(
         'relative shrink-0 h-6 flex items-center justify-between gap-2 px-2',
-        'glass border-t border-border text-[10.5px] font-mono',
+        'border-t border-border bg-background text-[10.5px] font-mono',
         'select-none',
       )}
     >

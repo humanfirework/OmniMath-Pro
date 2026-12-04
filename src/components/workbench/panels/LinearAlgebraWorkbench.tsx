@@ -469,7 +469,7 @@ export function LinearAlgebraWorkbench() {
   return (
     <div className="h-full w-full flex min-h-0 bg-background/40">
       {/* ─── 左侧矩阵列表 ─────────────────────────────────────── */}
-      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
+      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/40">
         <div className="shrink-0 h-10 px-3 flex items-center justify-between border-b border-border/60 bg-background/40">
           <div className="flex items-center gap-1.5">
             <Grid3x3 className="size-3.5 text-primary" />
