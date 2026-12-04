@@ -63,6 +63,17 @@ const SCRIPT_PRACTICE = `# 动手练习：改一改，然后点右上角「▶ �
 2^10
 plot(sin(x))`;
 
+/**
+ * 请求手机端切换到指定标签。延迟到下一轮宏任务再派发：
+ * setViewMode 可能让 MobileWorkbench 重新挂载，事件监听器
+ * 在提交后的 effect 里才注册，同步派发会丢失。
+ */
+function requestMobileTab(tab: 'home' | 'editor' | 'preview' | 'side' | 'canvas') {
+  window.setTimeout(() => {
+    window.dispatchEvent(new CustomEvent('omnimath:mobile-tab', { detail: tab }));
+  }, 0);
+}
+
 interface ExampleDef {
   id: string;
   icon: LucideIcon;
@@ -291,6 +302,9 @@ export function OnboardingOverlay() {
     setEditorContent(SCRIPT_PRACTICE);
     setActivePreviewTab('formula');
     setViewMode('workbench');
+    // 手机端工作台默认停在白板标签；练习必须落到编辑器，否则用户看不到
+    // 预填的示例代码，会以为引导没有生效（桌面端无监听者，事件无副作用）。
+    requestMobileTab('editor');
     setOnboardingPractice(true);
     dismiss();
   }, [setEditorContent, setActivePreviewTab, setViewMode, setOnboardingPractice, dismiss]);
@@ -302,6 +316,7 @@ export function OnboardingOverlay() {
         setEditorContent(SCRIPT_TRIANGLE);
         setActivePreviewTab('plot2d');
         setViewMode('workbench');
+        requestMobileTab('editor');
       } else if (id === 'vision') {
         setPendingPipelineTemplate('image-vectorization-quickstart');
         setActivePreviewTab('plot2d');
@@ -314,6 +329,7 @@ export function OnboardingOverlay() {
         setEditorContent(SCRIPT_MATRIX);
         setActivePreviewTab('formula');
         setViewMode('workbench');
+        requestMobileTab('editor');
       }
       dismiss();
     },
@@ -368,14 +384,16 @@ export function OnboardingOverlay() {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 12, opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-            className="relative w-full max-w-4xl px-6 py-10 sm:py-12"
+            className="relative w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8"
           >
+            {/* 玻璃卡片：把引导内容从背景中「托」起来，构图更完整、更有仪式感 */}
+            <div className="relative rounded-[28px] border border-border/60 bg-card/70 p-5 shadow-2xl shadow-black/25 sm:p-7 lg:p-8">
             {/* 关闭按钮 */}
             <button
               type="button"
               onClick={dismiss}
               aria-label="关闭引导"
-              className="absolute right-2 top-2 grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="absolute right-3 top-3 grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="size-4" />
             </button>
@@ -592,6 +610,7 @@ export function OnboardingOverlay() {
                 跳过
               </button>
             </motion.div>
+            </div>
           </motion.div>
         </motion.div>
       )}
