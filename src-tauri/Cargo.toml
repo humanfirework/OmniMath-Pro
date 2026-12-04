@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.2.11"
+version = "0.2.12"
 description = "OmniMath Pro — Immersive Math Workbench (Tauri 2 desktop shell)"
 authors = ["OmniMath Team"]
 license = "MIT"

@@ -5147,26 +5147,39 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="text-center pointer-events-auto"
+        className="pointer-events-auto rounded-3xl border border-border/60 bg-background/80 px-7 py-6 text-center shadow-sm"
       >
         <motion.div
-          animate={{ y: [0, -8, 0], rotate: [0, 4, -4, 0] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-          className="grid place-items-center size-16 rounded-2xl bg-primary/8 border border-primary/20 mb-4 mx-auto"
-          style={{ boxShadow: '0 0 32px oklch(0.7 0.15 165 / 18%)' }}
+          animate={{ y: [0, -8, 0] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="relative mx-auto mb-4 grid size-16 place-items-center rounded-2xl border border-primary/20 bg-primary/8"
+          style={{ boxShadow: '0 0 32px color-mix(in oklab, var(--primary) 16%, transparent)' }}
         >
-          <Workflow className="size-7 text-primary/70" />
+          <Workflow className="size-7 text-primary/80" />
+          <span
+            aria-hidden
+            className="absolute -inset-2 rounded-[22px] border border-dashed border-primary/20"
+          />
         </motion.div>
-        <p className="text-[14px] font-medium text-foreground/80 mb-1">
-          {t('pipelineTitle')}
+        <p className="text-[15px] font-semibold text-foreground/85">
+          {t('npEmptyTitle')}
         </p>
-        <p className="text-[12px] text-muted-foreground mb-4">
-          {t('npDoubleClickHint')}
+        <p className="mx-auto mt-1 max-w-[300px] text-[11.5px] leading-relaxed text-muted-foreground">
+          {t('npEmptyHint')}
         </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+          {['图像转曲线', 'ODE 仿真', '矩阵运算'].map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full border border-border/60 bg-background/70 px-2 py-0.5 text-[10px] text-muted-foreground"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
         <Button
-          variant="outline"
           size="sm"
-          className="h-8 px-3 gap-1.5 text-[12px]"
+          className="mt-4 h-9 gap-1.5 px-4 text-[12px]"
           onClick={onAdd}
         >
           <Plus className="size-3.5" />

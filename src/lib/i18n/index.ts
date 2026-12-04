@@ -777,6 +777,8 @@ export interface TranslationDict {
   /* Node-pipeline UI (Task 6) */
   npBackToWorkbench: string;
   npDoubleClickHint: string;
+  npEmptyTitle: string;
+  npEmptyHint: string;
   npExported: string;
   npConnecting: string;
   npInvalidConnection: string;
@@ -2118,6 +2120,8 @@ const zhCN: TranslationDict = {
   /* Node-pipeline UI (Task 6) */
   npBackToWorkbench: "返回工作台",
   npDoubleClickHint: "双击画布添加节点",
+  npEmptyTitle: "搭建第一条流程",
+  npEmptyHint: "双击画布添加节点，或点顶部「模板」加载现成流程。",
   npExported: "已导出到编辑器",
   npConnecting: "连接中…",
   npInvalidConnection: "端口类型不兼容",
@@ -3450,6 +3454,8 @@ const en: TranslationDict = {
   /* Node-pipeline UI (Task 6) */
   npBackToWorkbench: "Back to workbench",
   npDoubleClickHint: "Double-click canvas to add a node",
+  npEmptyTitle: "Build your first pipeline",
+  npEmptyHint: "Double-click the canvas to add a node, or load a ready-made flow from Templates.",
   npExported: "Exported to editor",
   npConnecting: "Connecting…",
   npInvalidConnection: "Incompatible port types",
