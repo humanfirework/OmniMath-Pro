@@ -507,10 +507,10 @@ export function TitleBar() {
         {/* Language switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-7 px-2 gap-1 text-[12px]">
+            <Button variant="ghost" size="sm" className="h-8 px-2 gap-1 text-[12px] sm:h-7">
               <Languages className="size-3.5 text-primary" />
               <span className="hidden sm:inline">{locale === 'zh-CN' ? '中' : 'EN'}</span>
-              <ChevronDown className="size-3 opacity-60" />
+              <ChevronDown className="hidden size-3 opacity-60 sm:block" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
@@ -544,7 +544,7 @@ export function TitleBar() {
               type="button"
               aria-label="切换视觉主题"
               title={locale === 'zh-CN' ? '视觉主题' : 'Accent theme'}
-              className="grid size-7 place-items-center rounded-md border border-border/60 bg-muted/40 transition-colors hover:bg-accent"
+              className="grid size-8 place-items-center rounded-md border border-border/60 bg-muted/40 transition-colors hover:bg-accent sm:size-7"
             >
               <Palette className="size-3.5 text-primary" />
             </button>
@@ -576,7 +576,7 @@ export function TitleBar() {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="grid place-items-center size-7 rounded-md border border-border/60 bg-muted/40 hover:bg-accent transition-colors relative overflow-hidden"
+              className="grid place-items-center size-8 rounded-md border border-border/60 bg-muted/40 hover:bg-accent transition-colors relative overflow-hidden sm:size-7"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {theme === 'dark' ? (

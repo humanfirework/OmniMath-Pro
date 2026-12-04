@@ -150,6 +150,61 @@ function fileSummary(content: string | undefined): string {
   return '';
 }
 
+/**
+ * Hero 右侧的迷你函数图像卡片：用一条 SVG 正弦曲线点题，
+ * 让首屏第一眼就能看出「这是一个数学可视化工具」。
+ */
+function HeroPlotCard() {
+  const curve =
+    'M8 44 C 26 6, 46 6, 64 44 S 102 82, 120 44 S 158 6, 176 44 S 214 82, 232 44';
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute right-7 top-1/2 hidden w-[272px] -translate-y-1/2 lg:block xl:right-10"
+    >
+      <div className="rotate-[-2.5deg] rounded-2xl border border-primary/25 bg-background/75 p-3.5 shadow-2xl shadow-primary/10">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-[10px] text-primary">plot(sin(x))</span>
+          <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-px text-[8.5px] font-semibold tracking-wide text-primary">
+            2D
+          </span>
+        </div>
+        <svg viewBox="0 0 240 88" fill="none" className="mt-2 w-full">
+          <g
+            strokeWidth="0.5"
+            strokeDasharray="2 6"
+            style={{ stroke: 'var(--border)', opacity: 0.55 }}
+          >
+            <path d="M0 24H240M0 44H240M0 64H240" />
+            <path d="M40 8V80M120 8V80M200 8V80" />
+          </g>
+          <path d="M4 44H236" strokeWidth="0.8" style={{ stroke: 'var(--border)' }} />
+          <path
+            d={curve}
+            strokeWidth="7"
+            strokeLinecap="round"
+            style={{ stroke: 'color-mix(in oklab, var(--primary) 20%, transparent)' }}
+          />
+          <path
+            d={curve}
+            strokeWidth="2"
+            strokeLinecap="round"
+            style={{ stroke: 'var(--primary)' }}
+          />
+          <circle cx="64" cy="44" r="7" style={{ fill: 'color-mix(in oklab, var(--primary) 18%, transparent)' }} className="animate-pulse motion-reduce:animate-none" />
+          <circle cx="64" cy="44" r="2.6" style={{ fill: 'var(--primary)' }} />
+        </svg>
+        <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-muted-foreground">
+          <span>−π</span>
+          <span>0</span>
+          <span>π</span>
+          <span className="text-primary/80">y = sin x</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface RecentItem {
   id: string;
   kind: 'file' | 'result';
@@ -316,13 +371,14 @@ export function StudioHome() {
           </div>
         </header>
 
-        <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/12 via-primary/5 to-transparent px-5 py-5 sm:px-7">
+        <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/12 via-primary/5 to-transparent px-5 py-5 sm:px-7 lg:flex lg:min-h-[180px] lg:items-center lg:py-6">
           <div className="pointer-events-none absolute -right-8 -top-10 size-40 rounded-full bg-primary/15 blur-3xl" />
-          {/* 右侧品牌花标水印，给首屏一点记忆点 */}
-          <div className="pointer-events-none absolute -right-4 -bottom-8 hidden opacity-[0.13] sm:block">
+          {/* 右侧品牌花标水印，给首屏一点记忆点；大屏让位给迷你图像卡片 */}
+          <div className="pointer-events-none absolute -right-4 -bottom-8 hidden opacity-[0.13] sm:block lg:hidden">
             <BrandMark variant="soft" className="size-40 rotate-12" />
           </div>
-          <div className="relative flex flex-col gap-3">
+          <HeroPlotCard />
+          <div className="relative flex flex-col gap-3 lg:pr-[300px]">
             <div className="flex flex-wrap items-center gap-2.5">
               <Sparkles className="size-4 text-primary" />
               <p className="text-sm text-foreground/85">{copy.hint}</p>
