@@ -291,7 +291,7 @@ export function LinalgStudio() {
         </header>
 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="flex flex-col rounded-2xl border border-border/60 bg-card/40 p-3">
+          <section className="flex flex-col rounded-2xl border border-border/80 bg-card/50 p-3">
             <div className="flex items-center justify-between">
               <div className="text-xs font-medium text-foreground/80">{copy.matrix}</div>
               <div className="text-[10px] tabular-nums text-muted-foreground">
@@ -313,7 +313,7 @@ export function LinalgStudio() {
                         next[r][c] = e.target.value;
                         setCells(next);
                       }}
-                      className="h-8 w-14 rounded-md border border-border/60 bg-background px-1.5 text-center font-mono text-xs tabular-nums text-foreground outline-none transition-colors focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
+                      className="h-8 w-14 rounded-md border border-border/80 bg-background px-1.5 text-center font-mono text-xs tabular-nums text-foreground outline-none transition-colors focus:border-primary/60 focus:ring-2 focus:ring-primary/20"
                     />
                   )),
                 )}
@@ -349,7 +349,7 @@ export function LinalgStudio() {
             </p>
           </section>
 
-          <section className="rounded-2xl border border-border/60 bg-card/40 p-3">
+          <section className="rounded-2xl border border-border/80 bg-card/50 p-3">
             <div className="text-xs font-medium text-foreground/80">{copy.operations}</div>
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               {(
@@ -375,7 +375,7 @@ export function LinalgStudio() {
             <div className="mt-4 text-xs font-medium text-foreground/80">{copy.results}</div>
             <div className="mt-2 space-y-2">
               {results.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 px-4 py-7 text-center">
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/80 px-4 py-7 text-center">
                   <div className="grid size-9 place-items-center rounded-xl border border-primary/20 bg-primary/8">
                     <Sparkles className="size-4 text-primary/70" />
                   </div>
