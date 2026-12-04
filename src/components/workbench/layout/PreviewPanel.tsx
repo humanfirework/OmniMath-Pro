@@ -20,7 +20,7 @@
  */
 
 import dynamic from 'next/dynamic';
-import { Fragment, memo, useCallback, useEffect, useRef } from 'react';
+import { Fragment, memo, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText,
@@ -41,6 +41,7 @@ import {
   Minimize2,
   Download,
   FileCode,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   Tooltip,
@@ -394,6 +395,44 @@ export function PreviewPanel() {
 }
 
 /* ─── Formula view ────────────────────────────────────────────── */
+/** 预览区统一的空状态：品牌图标 + 标题 + 说明 + 可选快捷提示。 */
+function PreviewEmptyState({
+  icon: Icon,
+  title,
+  desc,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  desc?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="relative flex h-full flex-col items-center justify-center overflow-hidden px-8 py-12 text-center">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-1/2 size-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"
+      />
+      <div className="relative mb-4">
+        <span
+          aria-hidden
+          className="absolute -inset-3 rounded-[22px] border border-dashed border-primary/15"
+        />
+        <div className="relative grid size-14 place-items-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-lg shadow-primary/10">
+          <Icon className="size-6" />
+        </div>
+      </div>
+      <p className="text-[13px] font-medium text-foreground/85">{title}</p>
+      {desc && (
+        <p className="mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-muted-foreground">
+          {desc}
+        </p>
+      )}
+      {children}
+    </div>
+  );
+}
+
 const FormulaView = memo(function FormulaView({
   results,
   previewSize,
@@ -431,17 +470,45 @@ const FormulaView = memo(function FormulaView({
 
   if (results.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center px-8 py-12">
-        <div className="grid place-items-center size-14 rounded-2xl bg-primary/8 border border-primary/20 mb-3">
-          <Sparkles className="size-6 text-primary/70" />
+      <PreviewEmptyState
+        icon={Sparkles}
+        title={t('previewEmpty')}
+        desc={t('previewEmptyHint')}
+      >
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+          <kbd className="rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            Ctrl
+          </kbd>
+          <span className="text-[10px] text-muted-foreground/50">+</span>
+          <kbd className="rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            Enter
+          </kbd>
+          <span aria-hidden className="mx-1 h-3 w-px bg-border/70" />
+          <code className="rounded-md border border-border/60 bg-muted/40 px-2 py-1 font-mono text-[10.5px] text-primary/85">
+            plot(sin(x))
+          </code>
         </div>
-        <p className="text-[13px] font-medium text-foreground/80 mb-1">
-          {t('previewEmpty')}
-        </p>
-        <p className="text-[11.5px] text-muted-foreground max-w-xs">
-          {t('previewEmptyHint')}
-        </p>
-      </div>
+        {/* 结果卡片骨架：让新手一眼知道运行后会出现什么 */}
+        <div
+          aria-hidden
+          className="mt-6 w-full max-w-[250px] rounded-xl border border-dashed border-border/60 bg-card/30 p-3 text-left"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground/60">
+              {t('previewResult')}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="size-1 rounded-full bg-muted-foreground/25" />
+              <span className="size-1 rounded-full bg-muted-foreground/20" />
+              <span className="size-1 rounded-full bg-muted-foreground/15" />
+            </span>
+          </div>
+          <div className="mt-2.5 space-y-1.5">
+            <div className="h-2 w-3/4 rounded-full bg-muted/60" />
+            <div className="h-2 w-1/2 rounded-full bg-muted/40" />
+          </div>
+        </div>
+      </PreviewEmptyState>
     );
   }
 
@@ -588,10 +655,11 @@ const LogView = memo(function LogView({
 }) {
   if (results.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center px-8 py-12">
-        <Clock className="size-7 text-muted-foreground/60 mb-2" />
-        <p className="text-[12.5px] text-muted-foreground">{t('previewNoHistory')}</p>
-      </div>
+      <PreviewEmptyState
+        icon={Clock}
+        title={t('previewNoHistory')}
+        desc={t('previewLogEmptyHint')}
+      />
     );
   }
   return (
