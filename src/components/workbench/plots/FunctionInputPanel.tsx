@@ -608,8 +608,9 @@ export function FunctionInputPanel() {
 
       {/* 函数列表 */}
       <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
+        <div className="flex min-h-full flex-col">
         {demosPlots.length === 0 && !demosExpr && (
-          <div className="mb-2 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-7 text-center">
+          <div className="my-auto flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-7 text-center">
             <div className="grid size-11 place-items-center rounded-2xl border border-primary/20 bg-primary/8">
               <FunctionSquare className="size-5 text-primary/70" />
             </div>
@@ -713,51 +714,6 @@ export function FunctionInputPanel() {
               </div>
             );
           })}
-
-          {/* 新函数输入行 */}
-          <div className="rounded-xl border border-primary/30 bg-primary/[0.04] px-2 py-1.5 shadow-sm transition-colors focus-within:border-primary/60">
-            <div className="flex items-center gap-1.5">
-              <span className="grid size-3 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
-                <Plus className="size-2.5" />
-              </span>
-              <input
-                ref={newInputRef}
-                value={demosExpr}
-                onChange={(e) => {
-                  typedRef.current = true;
-                  setDemosExpr(e.target.value);
-                }}
-                onFocus={() => setActiveField('new')}
-                onKeyDown={handleKeyDown}
-                inputMode={isMobile && keypadOpen ? 'none' : 'text'}
-                spellCheck={false}
-                aria-label="输入新函数"
-                placeholder="输入函数或 3D 方程，如 sin(x)、x + z = 1"
-                className="h-7 min-w-0 flex-1 bg-transparent font-mono text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground/50"
-              />
-              {isCommitting ? (
-                <Loader2 className="size-3.5 animate-spin text-primary" />
-              ) : (
-                <kbd className="hidden shrink-0 rounded border border-border/60 px-1 text-[9px] text-muted-foreground/70 sm:inline">
-                  Enter
-                </kbd>
-              )}
-              <button
-                type="button"
-                onClick={() => setKeypadOpen((v) => !v)}
-                aria-label={keypadOpen ? '收起数学键盘' : '打开数学键盘'}
-                title={keypadOpen ? '收起数学键盘' : '打开数学键盘'}
-                className={cn(
-                  'grid size-6 shrink-0 place-items-center rounded-md transition-colors',
-                  keypadOpen
-                    ? 'bg-primary/15 text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
-              >
-                <Keyboard className="size-3.5" />
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* 当前输入预览：完整表达式显示识别类型；半截输入只显示公式预览。 */}
@@ -868,6 +824,54 @@ export function FunctionInputPanel() {
             )}
           </div>
         )}
+        </div>
+      </div>
+
+      {/* 新函数输入行：固定在面板底部，列表再长也始终可写 */}
+      <div className="shrink-0 border-t border-border/60 bg-background/60 px-2.5 py-2">
+        <div className="rounded-xl border border-primary/30 bg-primary/[0.04] px-2 py-1.5 shadow-sm transition-colors focus-within:border-primary/60">
+          <div className="flex items-center gap-1.5">
+            <span className="grid size-3 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
+              <Plus className="size-2.5" />
+            </span>
+            <input
+              ref={newInputRef}
+              value={demosExpr}
+              onChange={(e) => {
+                typedRef.current = true;
+                setDemosExpr(e.target.value);
+              }}
+              onFocus={() => setActiveField('new')}
+              onKeyDown={handleKeyDown}
+              inputMode={isMobile && keypadOpen ? 'none' : 'text'}
+              spellCheck={false}
+              aria-label="输入新函数"
+              placeholder="输入函数或 3D 方程，如 sin(x)、x + z = 1"
+              className="h-7 min-w-0 flex-1 bg-transparent font-mono text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground/50"
+            />
+            {isCommitting ? (
+              <Loader2 className="size-3.5 animate-spin text-primary" />
+            ) : (
+              <kbd className="hidden shrink-0 rounded border border-border/60 px-1 text-[9px] text-muted-foreground/70 sm:inline">
+                Enter
+              </kbd>
+            )}
+            <button
+              type="button"
+              onClick={() => setKeypadOpen((v) => !v)}
+              aria-label={keypadOpen ? '收起数学键盘' : '打开数学键盘'}
+              title={keypadOpen ? '收起数学键盘' : '打开数学键盘'}
+              className={cn(
+                'grid size-6 shrink-0 place-items-center rounded-md transition-colors',
+                keypadOpen
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
+            >
+              <Keyboard className="size-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* 内置数学键盘：手机端默认展开，点输入行右侧的键盘按钮可收起。 */}
