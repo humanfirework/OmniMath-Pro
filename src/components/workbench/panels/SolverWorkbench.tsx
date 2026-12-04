@@ -358,7 +358,7 @@ function EquationSection() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       {/* 输入区 */}
       <div className="space-y-3">
         <div>
@@ -592,7 +592,7 @@ function SystemSection() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-[11px] text-muted-foreground">{t('solverSystemInput')}</label>
@@ -778,7 +778,7 @@ function DerivativeSection() {
   })();
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-[11px] text-muted-foreground">{t('solverCalcInput')}</label>
@@ -961,7 +961,7 @@ function IntegralSection() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-[11px] text-muted-foreground">{t('solverCalcInput')}</label>
@@ -1191,7 +1191,7 @@ function LimitSection() {
         : pointText.trim() || '0';
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-[11px] text-muted-foreground">{t('solverCalcInput')}</label>
@@ -1298,14 +1298,37 @@ export function SolverWorkbench() {
   const active = NAV_ITEMS.find((n) => n.id === kind) ?? NAV_ITEMS[0];
 
   return (
-    <div className="h-full w-full flex min-h-0 bg-background/40">
+    <div className="h-full w-full flex flex-col md:flex-row min-h-0 bg-background/40">
       {/* ─── 左侧求解类型导航 ─────────────────────────────────── */}
-      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/40">
-        <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
+      <aside className="w-full md:w-64 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border/60 bg-card/40">
+        <div className="hidden md:flex shrink-0 h-10 px-3 items-center gap-1.5 border-b border-border/60 bg-background/40">
           <FunctionSquare className="size-3.5 text-primary" />
           <span className="text-[12px] font-semibold tracking-tight">{t('solverWorkbenchTitle')}</span>
         </div>
-        <ScrollArea className="flex-1 min-h-0">
+        {/* 手机端：横向求解类型切换条，避免侧栏挤压内容 */}
+        <div className="flex md:hidden gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id === kind;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setKind(item.id)}
+                className={cn(
+                  'shrink-0 inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors',
+                  isActive
+                    ? 'border-primary/40 bg-primary/15 text-primary'
+                    : 'border-border/60 bg-background/50 text-muted-foreground',
+                )}
+              >
+                <Icon className="size-3.5" />
+                {t(item.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+        <ScrollArea className="hidden md:block flex-1 min-h-0">
           <ul className="p-2 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -1342,7 +1365,7 @@ export function SolverWorkbench() {
             })}
           </ul>
         </ScrollArea>
-        <div className="shrink-0 px-3 py-2 border-t border-border/60 text-[10px] text-muted-foreground leading-relaxed">
+        <div className="hidden md:block shrink-0 px-3 py-2 border-t border-border/60 text-[10px] text-muted-foreground leading-relaxed">
           {t('solverFooterHint')}
         </div>
       </aside>

@@ -98,11 +98,11 @@ export function EducationModule() {
   };
 
   return (
-    <div className="flex h-full w-full min-h-0">
+    <div className="flex flex-col md:flex-row h-full w-full min-h-0">
       {/* 左侧模块导航 */}
-      <aside className="w-60 shrink-0 flex flex-col border-r border-border/60 bg-card/40">
+      <aside className="w-full md:w-60 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border/60 bg-card/40">
         {/* 头部 */}
-        <div className={cn('shrink-0 border-b border-border/60 bg-gradient-to-br px-4 py-3.5', stageAccent[stage])}>
+        <div className={cn('hidden md:block shrink-0 border-b border-border/60 bg-gradient-to-br px-4 py-3.5', stageAccent[stage])}>
           <div className="flex items-center gap-2.5">
             <div className="relative grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500/25 to-sky-500/25">
               <Sparkles className="size-4 text-emerald-600 dark:text-emerald-400" />
@@ -120,7 +120,31 @@ export function EducationModule() {
           </div>
         </div>
 
-        <ScrollArea className="min-h-0 flex-1">
+        {/* 手机端：横向模块切换条 */}
+        <div className="flex md:hidden gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id === nav;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setNav(item.id)}
+                className={cn(
+                  'shrink-0 inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors',
+                  isActive
+                    ? 'border-primary/40 bg-primary/15 text-primary'
+                    : 'border-border/60 bg-background/50 text-muted-foreground',
+                )}
+              >
+                <Icon className="size-3.5" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <ScrollArea className="hidden md:block min-h-0 flex-1">
           <ul className="space-y-1 p-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -164,7 +188,7 @@ export function EducationModule() {
         </ScrollArea>
 
         {/* 底部：隐私说明 */}
-        <div className="shrink-0 border-t border-border/60 p-3">
+        <div className="hidden md:block shrink-0 border-t border-border/60 p-3">
           <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-2.5">
             <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="size-3" />
@@ -185,7 +209,7 @@ export function EducationModule() {
         <div className="shrink-0 flex h-11 items-center gap-2 border-b border-border/60 bg-background/30 px-5">
           <ActiveIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
           <span className="text-[13px] font-semibold tracking-tight">{active.label}</span>
-          <span className="text-[11px] text-muted-foreground">{active.desc}</span>
+          <span className="text-[11px] text-muted-foreground hidden sm:inline">{active.desc}</span>
 
           <div className="ml-auto">
             {/* 学习 ↔ 科研模式转换 */}

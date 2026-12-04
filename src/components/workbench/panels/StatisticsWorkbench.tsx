@@ -50,14 +50,37 @@ export function StatisticsWorkbench() {
   const ActiveIcon = active.icon;
 
   return (
-    <div className="h-full w-full flex min-h-0 bg-background/40">
+    <div className="h-full w-full flex flex-col md:flex-row min-h-0 bg-background/40">
       {/* ─── 左侧统计模块导航 ─────────────────────────────────── */}
-      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/40">
-        <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
+      <aside className="w-full md:w-64 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border/60 bg-card/40">
+        <div className="hidden md:flex shrink-0 h-10 px-3 items-center gap-1.5 border-b border-border/60 bg-background/40">
           <BarChart3 className="size-3.5 text-primary" />
           <span className="text-[12px] font-semibold tracking-tight">概率统计</span>
         </div>
-        <ScrollArea className="flex-1 min-h-0">
+        {/* 手机端：横向模块切换条，避免左侧栏把内容挤成一条窄缝 */}
+        <div className="flex md:hidden gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id === nav;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setNav(item.id)}
+                className={cn(
+                  'shrink-0 inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] transition-colors',
+                  isActive
+                    ? 'border-primary/40 bg-primary/15 text-primary'
+                    : 'border-border/60 bg-background/50 text-muted-foreground',
+                )}
+              >
+                <Icon className="size-3.5" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <ScrollArea className="hidden md:block flex-1 min-h-0">
           <ul className="p-2 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -102,7 +125,7 @@ export function StatisticsWorkbench() {
         <div className="shrink-0 h-11 px-4 flex items-center gap-2 border-b border-border/60 bg-background/30">
           <ActiveIcon className="size-4 text-primary" />
           <span className="text-[13px] font-semibold tracking-tight">{active.label}</span>
-          <span className="text-[11px] text-muted-foreground">{active.desc}</span>
+          <span className="hidden sm:inline text-[11px] text-muted-foreground">{active.desc}</span>
           <div className="flex-1" />
           <button
             onClick={() => setPopupOpen((v) => !v)}
