@@ -9,7 +9,7 @@
  *  - Bottom: StatusBar
  */
 
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Code2,
@@ -81,6 +81,15 @@ export function MobileWorkbench({ initialView }: { initialView?: ViewMode | null
     window.addEventListener('omnimath:mobile-tab', handler);
     return () => window.removeEventListener('omnimath:mobile-tab', handler);
   }, []);
+
+  // 广播当前标签：编辑器底部是函数键盘，悬浮计算器需要据此自动让位。
+  // 同步写入 dataset，保证后挂载的浮层也能读到初始标签。
+  useLayoutEffect(() => {
+    document.documentElement.dataset.mobileTab = tab;
+    window.dispatchEvent(
+      new CustomEvent('omnimath:mobile-tab-changed', { detail: tab }),
+    );
+  }, [tab]);
 
   return (
     <div className="h-[100dvh] w-screen max-w-full flex flex-col overflow-hidden overflow-x-hidden bg-background text-foreground">

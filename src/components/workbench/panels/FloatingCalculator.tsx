@@ -241,7 +241,24 @@ export function FloatingCalculator() {
   const aiTabVisible =
     activePreviewTab === 'ai' &&
     (isMobile || (viewMode === 'workbench' && previewVisible));
-  const hideFab = !open && (aiTabVisible || commandPaletteOpen || settingsOpen);
+  // 手机端编辑器底部是函数键盘：悬浮按钮会压住 ^ / √ 等按键，需自动让位。
+  // 当前标签由 MobileWorkbench 通过事件广播。
+  const [mobileTab, setMobileTab] = useState<string>('canvas');
+  useEffect(() => {
+    if (!isMobile) return;
+    // 初始标签可能在本组件挂载前已广播，从 dataset 读取兜底。
+    const initial = document.documentElement.dataset.mobileTab;
+    if (initial) setMobileTab(initial);
+    const onTab = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (typeof next === 'string') setMobileTab(next);
+    };
+    window.addEventListener('omnimath:mobile-tab-changed', onTab);
+    return () => window.removeEventListener('omnimath:mobile-tab-changed', onTab);
+  }, [isMobile]);
+  const mobileEditorVisible = isMobile && mobileTab === 'editor';
+  const hideFab =
+    !open && (aiTabVisible || commandPaletteOpen || settingsOpen || mobileEditorVisible);
 
   // 科学模式函数分区折叠状态（按分类收缩/展开，功能多时更清爽）。
   // 默认所有分区都是「收起」的 —— 打开即折叠，避免一开始就排满一长屏；
