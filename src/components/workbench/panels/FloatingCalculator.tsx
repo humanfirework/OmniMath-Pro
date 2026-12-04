@@ -159,7 +159,7 @@ function formatMatrixString(m: unknown[][]): string {
   return m.map((row) => row.map((v) => formatMathValue(v)).join('\t')).join('\n');
 }
 
-// -1 means "use the CSS default position" (bottom-right corner via bottom-4 right-4)
+// -1 means "use the CSS default position" (bottom-right corner via bottom-8 right-4)
 const DEFAULT_FAB_POS = { x: -1, y: -1 };
 
 /** 科学模式的可折叠函数分区（按分类收缩/展开）。 */
@@ -718,7 +718,7 @@ export function FloatingCalculator() {
   const handleFabDoubleClick = useCallback(() => {
     setFabPosition(DEFAULT_FAB_POS);
     // Clear transform/anchor styles written imperatively during a drag so the
-    // bottom-4/right-4 corner classes take effect again.
+    // bottom-8/right-4 corner classes take effect again.
     if (fabRef.current) {
       fabRef.current.style.transform = '';
       fabRef.current.style.left = '';
@@ -1292,7 +1292,7 @@ export function FloatingCalculator() {
           // 手机（含横屏 844×390）底部有 48px 标签栏：把默认位置抬高，
           // 否则 FAB 会压住「预览」标签。桌面窗口仍停在右下角。
           fabPosition.x === -1
-            ? cn('right-4', isMobile ? 'bottom-32' : 'bottom-4 max-md:bottom-32')
+            ? cn('right-4', isMobile ? 'bottom-32' : 'bottom-8 max-md:bottom-32')
             : 'left-0 top-0',
           fabDragging ? 'cursor-grabbing' : 'cursor-grab'
         )}
