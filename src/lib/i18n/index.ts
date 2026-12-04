@@ -310,6 +310,8 @@ export interface TranslationDict {
   formulasCategories: string;
   formulasExample: string;
   formulasInsertExample: string;
+  formulasBackToList: string;
+  formulasCopyLatex: string;
   formulasCategoryAlgebra: string;
   formulasCategoryGeometry: string;
   formulasCategoryTrigonometry: string;
@@ -1661,6 +1663,8 @@ const zhCN: TranslationDict = {
   formulasCategories: "分类",
   formulasExample: "示例",
   formulasInsertExample: "插入示例",
+  formulasBackToList: "返回公式库",
+  formulasCopyLatex: "复制 LaTeX",
   formulasCategoryAlgebra: "代数",
   formulasCategoryGeometry: "几何",
   formulasCategoryTrigonometry: "三角函数",
@@ -3000,6 +3004,8 @@ const en: TranslationDict = {
   formulasCategories: "Categories",
   formulasExample: "Example",
   formulasInsertExample: "Insert example",
+  formulasBackToList: "Back to formulas",
+  formulasCopyLatex: "Copy LaTeX",
   formulasCategoryAlgebra: "Algebra",
   formulasCategoryGeometry: "Geometry",
   formulasCategoryTrigonometry: "Trigonometry",
