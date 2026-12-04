@@ -36,6 +36,37 @@ function OverlayFallback() {
   return null;
 }
 
+// 空闲预取：首页是纯静态卡片，用户往往在 1–3 秒后才点「打开编辑器」。
+// 这段时间足够在后台把编辑器代码块（含 mathjs）拉下来，让第一次进入工作台
+// 不再对着加载占位等待。只在网络条件允许时执行，并保证全局只跑一次。
+let corePrefetchStarted = false;
+
+export function prefetchCorePanels(): void {
+  if (corePrefetchStarted || typeof window === 'undefined') return;
+  const conn = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (conn?.saveData) return;
+  if (conn?.effectiveType && ['slow-2g', '2g', '3g'].includes(conn.effectiveType)) return;
+
+  corePrefetchStarted = true;
+  // 串行：先拉编辑器（同时把共享的 mathjs 块带下来），再补预览与侧栏，
+  // 避免在弱网下四个请求互相抢带宽。
+  void import('@/components/workbench/layout/EditorPanel')
+    .then(() =>
+      Promise.all([
+        import('@/components/workbench/layout/PreviewPanel'),
+        import('@/components/workbench/layout/SidePanel'),
+      ]),
+    )
+    .catch(() => {
+      // 预取失败不影响正常点击时的按需加载。
+      corePrefetchStarted = false;
+    });
+}
+
 function Boundary({ fallback, children }: { fallback: ReactNode; children: ReactNode }) {
   return <Suspense fallback={fallback}>{children}</Suspense>;
 }
