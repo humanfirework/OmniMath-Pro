@@ -138,6 +138,25 @@ export interface TranslationDict {
   settingsLayout: string;
   settingsExport: string;
   settingsLanguage: string;
+  settingsData: string;
+  settingsBackup: string;
+  settingsAdvanced: string;
+  settingsSubtitle: string;
+  settingsAutosaveLocal: string;
+  settingsExperimental: string;
+  settingsCheckUpdate: string;
+  settingsChecking: string;
+  settingsUpdateAvailable: string;
+  settingsCurrentVersion: string;
+  settingsUpToDateSuffix: string;
+  settingsUpdateDesktopOnly: string;
+  settingsUpdateFailed: string;
+  settingsLinks: string;
+  settingsLinkDocs: string;
+  settingsLinkIssues: string;
+  settingsLinkDiscussions: string;
+  settingsTagline: string;
+  settingsVersionLabel: string;
   settingsTheme: string;
   settingsActivityBar: string;
   settingsActivityBarPosition: string;
@@ -1507,6 +1526,25 @@ const zhCN: TranslationDict = {
   settingsLayout: "布局",
   settingsExport: "导出",
   settingsLanguage: "语言",
+  settingsData: "学习数据",
+  settingsBackup: "备份与同步",
+  settingsAdvanced: "高级",
+  settingsSubtitle: "外观、编辑器与本地偏好",
+  settingsAutosaveLocal: "更改会自动保存到本机",
+  settingsExperimental: "实验性",
+  settingsCheckUpdate: "检查更新",
+  settingsChecking: "检查中...",
+  settingsUpdateAvailable: "发现新版本",
+  settingsCurrentVersion: "当前版本",
+  settingsUpToDateSuffix: "已是最新版本",
+  settingsUpdateDesktopOnly: "请在桌面应用中检查更新",
+  settingsUpdateFailed: "检查更新失败，请稍后重试",
+  settingsLinks: "相关链接",
+  settingsLinkDocs: "官方文档",
+  settingsLinkIssues: "反馈问题",
+  settingsLinkDiscussions: "讨论社区",
+  settingsTagline: "专业的数学计算与可视化工具",
+  settingsVersionLabel: "版本",
   settingsTheme: "主题",
   settingsActivityBar: "任务栏",
   settingsActivityBarPosition: "任务栏位置",
@@ -2864,6 +2902,25 @@ const en: TranslationDict = {
   settingsLayout: "Layout",
   settingsExport: "Export",
   settingsLanguage: "Language",
+  settingsData: "Learning data",
+  settingsBackup: "Backup & sync",
+  settingsAdvanced: "Advanced",
+  settingsSubtitle: "Appearance, editor and local preferences",
+  settingsAutosaveLocal: "Changes are saved locally",
+  settingsExperimental: "Experimental",
+  settingsCheckUpdate: "Check for updates",
+  settingsChecking: "Checking...",
+  settingsUpdateAvailable: "New version available",
+  settingsCurrentVersion: "Current version",
+  settingsUpToDateSuffix: "is up to date",
+  settingsUpdateDesktopOnly: "Check for updates in the desktop app",
+  settingsUpdateFailed: "Update check failed, please try again later",
+  settingsLinks: "Links",
+  settingsLinkDocs: "Documentation",
+  settingsLinkIssues: "Report an issue",
+  settingsLinkDiscussions: "Discussions",
+  settingsTagline: "A professional math computation and visualization tool",
+  settingsVersionLabel: "Version",
   settingsTheme: "Theme",
   settingsActivityBar: "Activity Bar",
   settingsActivityBarPosition: "Position",
