@@ -49,6 +49,7 @@ import { coordinatedYRange, smartYRange, type CoordinatedRangeResult } from '@/l
 import { plotViewSignature } from '@/lib/plots/viewport';
 import { finiteSamplesWithoutDuplicates } from '@/lib/plots/csvExport';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
+import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import { toast } from 'sonner';
 
@@ -201,6 +202,9 @@ export function Plot2DPanel() {
   const variables = useWorkbenchStore((s) => s.variables);
   const slidersCollapsed = useSettingsStore((s) => s.slidersCollapsed);
   const setSlidersCollapsed = useSettingsStore((s) => s.setSlidersCollapsed);
+  // 触屏设备才显示右下角浮动缩放按钮：桌面工具栏已经有同一组操作，
+  // 两套按钮同时出现既重复又遮挡画布。
+  const coarsePointer = useCoarsePointer();
 
   // userView === null means "use the derived default".
   // We store a stable signature of the current curve set (sorted ids + the
@@ -597,13 +601,15 @@ export function Plot2DPanel() {
               yRange={effectiveY}
               onViewChange={handleViewChange}
             />
-            <ViewControls
-              onZoomIn={handleZoomIn}
-              onZoomOut={handleZoomOut}
-              onReset={handleReset}
-              onCenter={handleReset}
-              compact
-            />
+            {coarsePointer && (
+              <ViewControls
+                onZoomIn={handleZoomIn}
+                onZoomOut={handleZoomOut}
+                onReset={handleReset}
+                onCenter={handleReset}
+                compact
+              />
+            )}
           </>
         )}
       </div>

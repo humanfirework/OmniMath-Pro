@@ -42,6 +42,7 @@ export function StatusBar() {
   const previewVisible = useWorkbenchStore((s) => s.previewVisible);
   const viewMode = useWorkbenchStore((s) => s.viewMode);
   const activePreviewTab = useWorkbenchStore((s) => s.activePreviewTab);
+  const inputView = useWorkbenchStore((s) => s.inputView);
   const activityBarHidden = useWorkbenchStore((s) => s.activityBarHidden);
   const activityBarLocked = useWorkbenchStore((s) => s.activityBarLocked);
   const activityBarAutoHide = useWorkbenchStore((s) => s.activityBarAutoHide);
@@ -70,7 +71,9 @@ export function StatusBar() {
   const plotCount = plots.length;
   // 编辑器隐藏时（白板 / 蓝图 / 专注模式）不再显示行数与输入模式，
   // 否则底部会挂着与当前画布无关的「9 行 · simple」。
-  const showEditorSummary = editorVisible && viewMode !== 'focus' && viewMode !== 'home';
+  // 函数输入器模式下编辑器代码并未显示，底部不再挂「9 行 · simple」。
+  const showEditorSummary =
+    editorVisible && viewMode !== 'focus' && viewMode !== 'home' && inputView === 'code';
 
   return (
     <footer
