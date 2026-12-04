@@ -400,6 +400,44 @@ export function StudioHome() {
                 </button>
               ))}
             </div>
+
+            {/* 手机端：紧凑函数图像，让首屏第一眼就有「数学可视化」的记忆点。
+                sm 以上由花标水印 / 右侧图像卡片接管。 */}
+            <div aria-hidden className="mt-0.5 sm:hidden">
+              <div className="rounded-2xl border border-primary/20 bg-background/55 p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9.5px] text-primary">plot(sin(x))</span>
+                  <span className="rounded-full border border-primary/25 bg-primary/10 px-1.5 py-px text-[8px] font-semibold tracking-wide text-primary">
+                    2D
+                  </span>
+                </div>
+                <svg viewBox="0 10 240 68" fill="none" className="mt-1 w-full">
+                  <g
+                    strokeWidth="0.5"
+                    strokeDasharray="2 6"
+                    style={{ stroke: 'var(--border)', opacity: 0.55 }}
+                  >
+                    <path d="M0 24H240M0 44H240M0 64H240" />
+                    <path d="M40 8V80M120 8V80M200 8V80" />
+                  </g>
+                  <path d="M4 44H236" strokeWidth="0.8" style={{ stroke: 'var(--border)' }} />
+                  <path
+                    d="M8 44 C 26 6, 46 6, 64 44 S 102 82, 120 44 S 158 6, 176 44 S 214 82, 232 44"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    style={{ stroke: 'color-mix(in oklab, var(--primary) 20%, transparent)' }}
+                  />
+                  <path
+                    d="M8 44 C 26 6, 46 6, 64 44 S 102 82, 120 44 S 158 6, 176 44 S 214 82, 232 44"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    style={{ stroke: 'var(--primary)' }}
+                  />
+                  <circle cx="64" cy="44" r="6" style={{ fill: 'color-mix(in oklab, var(--primary) 18%, transparent)' }} />
+                  <circle cx="64" cy="44" r="2.2" style={{ fill: 'var(--primary)' }} />
+                </svg>
+              </div>
+            </div>
           </div>
         </section>
 
