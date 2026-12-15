@@ -93,17 +93,16 @@ worklog.md
 /marketing/
 *.zip
 
-# 开发测试脚本（不入库）
-/scripts/
-
-# 参考文档与截图（不入库）
-/docs/
+# 开发测试脚本已纳入版本管理（CI 依赖 arch-check / bundle-budget /
+# coverage-check / serve-out / measure-web-baseline，必须随仓库分发）。
 
 # 可视化报告（本地审查用，不入库）
 /_可视化报告/
 
 # e2e 测试输出
 /.e2e-out/
+/playwright-report/
+/test-results/
 
 # 临时脚本
 /_tmp_*

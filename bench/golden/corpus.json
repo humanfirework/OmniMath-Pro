@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "note": "由 GOLDEN_CORPUS 测试生成；更新需显式 GENERATE_GOLDEN=1 并在 PR 里说明原因。",
+  "entries": [
+    {
+      "id": "eval-scalar-basic",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "2 + 3 * 4"
+      },
+      "note": "运算符优先级",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "14",
+        "latex": "14",
+        "number": 14
+      }
+    },
+    {
+      "id": "eval-scalar-trig",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "sin(pi/2) + cos(0)"
+      },
+      "note": "内置函数",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "2",
+        "latex": "2",
+        "number": 2
+      }
+    },
+    {
+      "id": "eval-log-base10",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "log(100)"
+      },
+      "note": "产品语义 log=log10",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "2",
+        "latex": "2",
+        "number": 2
+      }
+    },
+    {
+      "id": "eval-ln-natural",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "ln(e)"
+      },
+      "note": "ln 为自然对数",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "1",
+        "latex": "1",
+        "number": 1
+      }
+    },
+    {
+      "id": "eval-fraction",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "1/8"
+      },
+      "note": "分数",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "0.125",
+        "latex": "0.125",
+        "number": 0.125
+      }
+    },
+    {
+      "id": "eval-complex",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "sqrt(-4)"
+      },
+      "note": "复数结果",
+      "signature": {
+        "ok": true,
+        "kind": "complex",
+        "display": "2i",
+        "latex": "2i",
+        "number": 0,
+        "im": 2,
+        "source": "2i"
+      }
+    },
+    {
+      "id": "eval-matrix-det",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "det([1, 2; 3, 4])"
+      },
+      "note": "矩阵函数",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "-2",
+        "latex": "-2",
+        "number": -2
+      }
+    },
+    {
+      "id": "eval-big-number",
+      "capability": "core.evaluate",
+      "input": {
+        "input": "2^16"
+      },
+      "note": "整数幂",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "65536",
+        "latex": "65536",
+        "number": 65536
+      }
+    },
+    {
+      "id": "simplify-like-terms",
+      "capability": "core.simplify",
+      "input": {
+        "input": "2x + 3x"
+      },
+      "note": "合并同类项",
+      "signature": {
+        "ok": true,
+        "kind": "symbolic",
+        "display": "5 * x",
+        "latex": "5\\cdot x",
+        "source": "5 * x"
+      }
+    },
+    {
+      "id": "simplify-cancel",
+      "capability": "core.simplify",
+      "input": {
+        "input": "(x^2 - 1)/(x - 1)"
+      },
+      "note": "约分",
+      "signature": {
+        "ok": true,
+        "kind": "symbolic",
+        "display": "(x ^ 2 - 1) / (x - 1)",
+        "latex": "\\frac{{ x}^{2}-1}{ x-1}",
+        "source": "(x ^ 2 - 1) / (x - 1)"
+      }
+    },
+    {
+      "id": "simplify-identity",
+      "capability": "core.simplify",
+      "input": {
+        "input": "sin(x)^2 + cos(x)^2"
+      },
+      "note": "三角恒等式",
+      "signature": {
+        "ok": true,
+        "kind": "symbolic",
+        "display": "sin(x) ^ 2 + cos(x) ^ 2",
+        "latex": "{\\sin\\left( x\\right)}^{2}+{\\cos\\left( x\\right)}^{2}",
+        "source": "sin(x) ^ 2 + cos(x) ^ 2"
+      }
+    },
+    {
+      "id": "sample-sin-2000",
+      "capability": "plot.sample2d",
+      "input": {
+        "expression": "sin(x)",
+        "range": [
+          -10,
+          10
+        ],
+        "count": 2000
+      },
+      "note": "2000 点基线",
+      "signature": {
+        "ok": true,
+        "kind": "curve2d",
+        "display": "curve2d(2000 pts, [-10, 10])",
+        "curve": {
+          "count": 2000,
+          "finite": 2000,
+          "nan": 0,
+          "checksum": -6.62581101096e-13,
+          "head": [
+            [
+              -10,
+              0.544021110889
+            ],
+            [
+              -9.9899949975,
+              0.535599110147
+            ],
+            [
+              -9.979989995,
+              0.52712349634
+            ],
+            [
+              -9.9699849925,
+              0.518595117873
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-tan-asymptote",
+      "capability": "plot.sample2d",
+      "input": {
+        "expression": "tan(x)",
+        "range": [
+          -3,
+          3
+        ],
+        "count": 401
+      },
+      "note": "渐近线断点必须为 NaN",
+      "signature": {
+        "ok": true,
+        "kind": "curve2d",
+        "display": "curve2d(401 pts, [-3, 3])",
+        "curve": {
+          "count": 401,
+          "finite": 401,
+          "nan": 0,
+          "checksum": 8.59623483507e-12,
+          "head": [
+            [
+              -3,
+              0.142546543074
+            ],
+            [
+              -2.985,
+              0.157885283518
+            ],
+            [
+              -2.97,
+              0.173296854748
+            ],
+            [
+              -2.955,
+              0.188788764145
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-polynomial",
+      "capability": "plot.sample2d",
+      "input": {
+        "expression": "x^2 - 2x + 1",
+        "range": [
+          -5,
+          5
+        ],
+        "count": 201
+      },
+      "note": "隐式乘法与多项式",
+      "signature": {
+        "ok": true,
+        "kind": "curve2d",
+        "display": "curve2d(201 pts, [-5, 5])",
+        "curve": {
+          "count": 201,
+          "finite": 201,
+          "nan": 0,
+          "checksum": 1892.75,
+          "head": [
+            [
+              -5,
+              36
+            ],
+            [
+              -4.95,
+              35.4025
+            ],
+            [
+              -4.9,
+              34.81
+            ],
+            [
+              -4.85,
+              34.2225
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-sinc-param",
+      "capability": "plot.sample2d",
+      "input": {
+        "expression": "[cos(t), sin(t)]",
+        "mode": "parametric",
+        "range": [
+          0,
+          6.283185307179586
+        ],
+        "count": 360
+      },
+      "note": "参数方程",
+      "signature": {
+        "ok": true,
+        "kind": "curve2d",
+        "display": "curve2d(360 pts, [0, 6.283185307179586])",
+        "curve": {
+          "count": 360,
+          "finite": 0,
+          "nan": 360,
+          "checksum": 0,
+          "head": []
+        }
+      }
+    },
+    {
+      "id": "det-2x2",
+      "capability": "linalg.det",
+      "input": {
+        "matrix": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      },
+      "note": "2×2",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "-2",
+        "number": -2
+      }
+    },
+    {
+      "id": "det-3x3",
+      "capability": "linalg.det",
+      "input": {
+        "matrix": [
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            1,
+            3,
+            2
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ]
+      },
+      "note": "3×3",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "0",
+        "number": 0
+      }
+    },
+    {
+      "id": "det-singular",
+      "capability": "linalg.det",
+      "input": {
+        "matrix": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      },
+      "note": "奇异矩阵 → 0",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "0",
+        "number": 0
+      }
+    },
+    {
+      "id": "det-identity-4",
+      "capability": "linalg.det",
+      "input": {
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "note": "单位阵",
+      "signature": {
+        "ok": true,
+        "kind": "number",
+        "display": "1",
+        "number": 1
+      }
+    }
+  ]
+}

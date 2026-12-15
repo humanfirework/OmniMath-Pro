@@ -29,7 +29,8 @@ export default defineConfig({
     exclude: ['node_modules', '.next', 'out'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html'],
+      // json-summary 供 scripts/coverage-check.mjs 读取（CI 覆盖率门禁）
+      reporter: ['text', 'html', 'json-summary'],
       include: ['src/lib/**/*.ts'],
       exclude: ['src/lib/**/*.test.ts', 'src/lib/i18n/**'],
     },

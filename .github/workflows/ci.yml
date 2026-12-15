@@ -23,14 +23,29 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Architecture check
+        run: npm run arch:check
+
       - name: Type check
         run: npx tsc --noEmit
 
       - name: Lint
         run: npx eslint . --max-warnings=0
 
-      - name: Run tests
-        run: npx vitest run
+      - name: Run tests with coverage
+        run: npx vitest run --coverage
+
+      - name: Coverage gate
+        run: npm run coverage:check
 
       - name: Build static app
         run: npm run build
+
+      - name: Bundle budget
+        run: npm run bundle:check
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright smoke
+        run: npm run e2e

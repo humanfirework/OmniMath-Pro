@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-15",
+  "note": "P1 实测覆盖率（vitest v8，统计范围 src/lib）。阈值取实测值向下留 0.5 个百分点作为棘轮锚点：只允许上调，不允许悄悄下滑。统计范围不含 src/kernel（内核契约由 golden / 差分 / 注册表测试保障）。",
+  "lines": 66,
+  "statements": 64.5,
+  "functions": 61,
+  "branches": 57.5
+}

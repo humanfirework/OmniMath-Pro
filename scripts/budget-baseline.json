@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "measuredAt": "2026-12-15",
+  "note": "基线为 P0 冻结值（P1 之前实测）。首屏预算 1.02x 是硬约束：P1 不允许首屏 JS 增长；全量预算 1.15x 用于容纳新增的惰性内核 chunk（Worker + 回退能力块）。实测 P1 首屏 370.3KB gzip（+1.6KB，来自 facade 桥接与协议类型），全量 1901.8KB gzip（+58.5KB，全部是惰性 chunk）。",
+  "initialJsRawKB": 1176.2,
+  "initialJsGzipKB": 368.7,
+  "totalJsRawKB": 6211.3,
+  "totalJsGzipKB": 1843.3,
+  "outSizeKB": 25206.2,
+  "maxInitialGzipRatio": 1.02,
+  "maxTotalGzipRatio": 1.15,
+  "maxOutSizeRatio": 1.15
+}

@@ -296,11 +296,21 @@ export function autoYRange(samples: PlotSample[]): [number, number] {
  *                 fails or yields a non-real value get `NaN` (rendered
  *                 as gaps). Returns `[]` if the expression won't compile.
  */
+export interface SampleFunctionOptions {
+  /** 叠加在用户 scope 之上的额外变量（例如内核传入的参数快照）。 */
+  extraScope?: Record<string, unknown>;
+  /** 协作式取消：只要求具有 `aborted` 标志（AbortSignal 兼容）。 */
+  signal?: { aborted: boolean };
+  /** 进度回调：done/total 均为采样点数。 */
+  onProgress?: (done: number, total: number) => void;
+}
+
 export function sampleFunction(
   expr: string,
   xRange: [number, number],
   plotType: Plot2DType = 'cartesian',
   count = getDefaultSampleCount(),
+  options: SampleFunctionOptions = {},
 ): PlotSample[] {
   if (!expr || !expr.trim()) return [];
   // Defensive: reject malformed ranges so downstream code never hits a
@@ -329,9 +339,18 @@ export function sampleFunction(
   // 复用同一个求值作用域（而不是每个采样点都 getEvalScope 复制整个 scope）。
   // scope 的复制是采样阶段的最大 CPU 开销（拖动滑块时每帧 800~2000 次），
   // 改为一次复制 + 原位改写参数，动画可逼近 Desmos 的流畅度。
-  const scope = getEvalScope();
+  const scope = getEvalScope(options.extraScope);
+  const progressEvery = Math.max(1, Math.floor(n / 10));
 
   for (let i = 0; i < n; i++) {
+    // 协作式取消：已取消时把剩余点填成断点，保证数组长度不变。
+    if (options.signal?.aborted) {
+      for (let j = i; j < n; j++) samples[j] = { x: NaN, y: NaN };
+      break;
+    }
+    if (options.onProgress && (i % progressEvery === 0 || i === n - 1)) {
+      options.onProgress(i + 1, n);
+    }
     const t = lo + ((hi - lo) * i) / (n - 1);
     let xVal: number;
     let yVal: number;

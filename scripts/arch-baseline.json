@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "arch-check 基线：只允许既有违规存在，新增违规会被 CI 拦截。收窄（删除条目）随时可以，放宽需要评审。",
+  "mathjsAllowlist": [
+    "src/lib/engine/*",
+    "src/kernel/engines/*",
+    "src/kernel/worker/*",
+    "src/components/workbench/linalg/EigenVisualizer.tsx",
+    "src/components/workbench/linalg/QuadraticFormViz.tsx",
+    "src/components/workbench/linalg/Transform2D.tsx",
+    "src/components/workbench/nodes/pipelineEngine.ts",
+    "src/components/workbench/nodes/registry/calculus.ts"
+  ],
+  "libToComponentsAllowlist": [
+    "src/lib/probability/statsCanvas.ts",
+    "src/lib/probability/statsCanvas.test.ts",
+    "src/lib/control/chartRender.ts"
+  ],
+  "kernelForbiddenSpecifiers": [
+    "react",
+    "react-dom",
+    "next",
+    "@/components/",
+    "@/lib/store/",
+    "@/lib/ai-client"
+  ],
+  "kernelCoreForbiddenTargets": [
+    "src/kernel/engines/",
+    "src/kernel/capabilities/core/",
+    "src/kernel/capabilities/plot/",
+    "src/kernel/capabilities/linalg/",
+    "src/kernel/capabilities/index.ts"
+  ]
+}
