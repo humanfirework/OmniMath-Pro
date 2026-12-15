@@ -204,6 +204,8 @@ describe('KaTeX 渲染的信任项', () => {
   // 逼着名单同步收缩。这正是只减不增名单的意义。
   const REVIEWED_SINKS: Record<string, string> = {
     'src/components/workbench/FormulaRenderer.tsx': 'katex.renderToString，trust:false（本文件另一条测试守着）',
+    'src/components/v2/Markdown.tsx':
+      '新壳对话/笔记的 Markdown 渲染：所有文本先 escapeHtml 再拼 KaTeX 输出（trust:false），不允许模型原始 HTML',
   };
 
   it('HTML 注入点只允许 katex 输出一处，并且注释说明理由', () => {

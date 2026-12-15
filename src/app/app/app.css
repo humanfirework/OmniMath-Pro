@@ -1,0 +1,169 @@
+/* ────────────────────────────────────────────────────────────────
+ * 新壳（/app）的主题与基础样式。
+ *
+ * 与旧工作台完全隔离（作用域在 .app-v2 下），互不影响：
+ * 旧壳是深色 VSCode 风 + 满屏 teal；新壳是暖白纸感 + 单一陶土色强调，
+ * 深色模式跟随 html.dark。
+ * ──────────────────────────────────────────────────────────────── */
+
+.app-v2 {
+  --v-bg: #faf8f3;
+  --v-panel: #f3f0e8;
+  --v-surface: #ffffff;
+  --v-surface-2: #f6f4ee;
+  --v-border: #e7e2d6;
+  --v-border-strong: #d8d1c1;
+  --v-text: #23211c;
+  --v-muted: #6e685c;
+  --v-faint: #9a9384;
+  --v-accent: #b4552d;
+  --v-accent-soft: rgba(180, 85, 45, 0.09);
+  --v-accent-border: rgba(180, 85, 45, 0.35);
+  --v-code-bg: #f2eee5;
+  --v-user-bubble: #efece3;
+  --v-mark: rgba(180, 85, 45, 0.16);
+  --v-shadow: 0 1px 2px rgba(46, 36, 20, 0.06);
+  --v-shadow-lg: 0 10px 34px rgba(46, 36, 20, 0.12);
+
+  background: var(--v-bg);
+  color: var(--v-text);
+  font-family: var(--font-sans, 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark .app-v2 {
+  --v-bg: #191715;
+  --v-panel: #131211;
+  --v-surface: #201e1b;
+  --v-surface-2: #26231f;
+  --v-border: #2f2c26;
+  --v-border-strong: #3e3a32;
+  --v-text: #ece7db;
+  --v-muted: #a39c8d;
+  --v-faint: #7b7466;
+  --v-accent: #e08a63;
+  --v-accent-soft: rgba(224, 138, 99, 0.13);
+  --v-accent-border: rgba(224, 138, 99, 0.38);
+  --v-code-bg: #27241f;
+  --v-user-bubble: #2a2722;
+  --v-mark: rgba(224, 138, 99, 0.2);
+  --v-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --v-shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+
+/* ── 语义工具类（比满屏 Tailwind 色值更稳，换主题只改变量） ── */
+.app-v2 .v-bg { background: var(--v-bg); }
+.app-v2 .v-panel { background: var(--v-panel); }
+.app-v2 .v-surface { background: var(--v-surface); }
+.app-v2 .v-surface-2 { background: var(--v-surface-2); }
+.app-v2 .v-code-bg { background: var(--v-code-bg); }
+.app-v2 .v-text { color: var(--v-text); }
+.app-v2 .v-muted { color: var(--v-muted); }
+.app-v2 .v-faint { color: var(--v-faint); }
+.app-v2 .v-accent { color: var(--v-accent); }
+.app-v2 .v-accent-bg { background: var(--v-accent); color: #fffaf4; }
+.app-v2 .v-accent-soft { background: var(--v-accent-soft); }
+.app-v2 .v-border { border-color: var(--v-border); }
+.app-v2 .v-border-strong { border-color: var(--v-border-strong); }
+.app-v2 .v-shadow { box-shadow: var(--v-shadow); }
+.app-v2 .v-shadow-lg { box-shadow: var(--v-shadow-lg); }
+.app-v2 .v-serif {
+  font-family: 'Newsreader', Georgia, 'Songti SC', 'Noto Serif SC', serif;
+  letter-spacing: -0.01em;
+}
+
+/* ── 滚动条：细、贴边、不抢眼 ── */
+.app-v2 ::-webkit-scrollbar { width: 8px; height: 8px; }
+.app-v2 ::-webkit-scrollbar-thumb {
+  background: var(--v-border-strong);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.app-v2 ::-webkit-scrollbar-track { background: transparent; }
+
+/* ── 输入框 ── */
+.app-v2 textarea:focus,
+.app-v2 input:focus,
+.app-v2 button:focus-visible {
+  outline: none;
+}
+
+/* ── 对话里的 Markdown 排版 ── */
+.v-md p { margin: 0.5em 0; }
+.v-md p:first-child { margin-top: 0; }
+.v-md p:last-child { margin-bottom: 0; }
+.v-md h1, .v-md h2, .v-md h3 {
+  font-weight: 600;
+  margin: 1em 0 0.4em;
+  line-height: 1.35;
+}
+.v-md h1 { font-size: 1.25em; }
+.v-md h2 { font-size: 1.12em; }
+.v-md h3 { font-size: 1.02em; }
+.v-md ul, .v-md ol { margin: 0.4em 0; padding-left: 1.35em; }
+.v-md ul { list-style: disc; }
+.v-md ol { list-style: decimal; }
+.v-md li { margin: 0.2em 0; }
+.v-md code {
+  background: var(--v-code-bg);
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 0.9em;
+}
+.v-md pre {
+  background: var(--v-code-bg);
+  border: 1px solid var(--v-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  margin: 0.6em 0;
+}
+.v-md pre code { background: transparent; padding: 0; }
+.v-md blockquote {
+  border-left: 2px solid var(--v-border-strong);
+  padding-left: 0.8em;
+  color: var(--v-muted);
+  margin: 0.5em 0;
+}
+.v-md .katex-display { margin: 0.7em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.v-md strong { font-weight: 600; }
+
+/* 光标 / 流式尾巴 */
+.v-caret::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--v-accent);
+  animation: v-blink 1s steps(2) infinite;
+}
+@keyframes v-blink { 50% { opacity: 0; } }
+
+/* 消息进入动画：短、克制 */
+@keyframes v-rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.v-rise { animation: v-rise 0.18s ease-out both; }
+
+/* 图标按钮（新壳里统一一种） */
+.app-v2 .v-icon-btn {
+  color: var(--v-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.app-v2 .v-icon-btn:hover {
+  background: var(--v-surface-2);
+  color: var(--v-text);
+}
+
+/* hover 变体（Tailwind 不能给自定义类加 hover: 前缀） */
+.app-v2 .v-hover-text:hover { color: var(--v-text); }
+.app-v2 .v-hover-surface:hover { background: var(--v-surface); }
+.app-v2 .v-hover-surface-2:hover { background: var(--v-surface-2); }
+.app-v2 .v-hover-accent:hover { color: var(--v-accent); }

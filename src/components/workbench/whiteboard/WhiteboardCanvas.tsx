@@ -22,10 +22,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBoardStore } from '@/lib/store/boardStore';
-import { legacyToObjects, objectsToLegacy } from '@/lib/board/adapter';
+import { legacyToObjects, objectToLegacy } from '@/lib/board/adapter';
 import { hitTest, translateObject } from '@/lib/board/hitTest';
-import { objectBounds } from '@/lib/board/types';
 import { motion } from 'framer-motion';
+import { InkCanvas, type InkCanvasHandle } from './InkCanvas';
+import { PenDock } from './PenDock';
+import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
+import { PEN_COLORS, PEN_ERASER_SIZES, PEN_WIDTHS } from '@/lib/ink/presets';
+import type { InkStroke, InkView } from '@/lib/ink/types';
 import {
   Pencil,
   Eraser,
@@ -47,11 +51,12 @@ import {
   ZoomOut,
   Maximize2,
   MousePointer2,
+  Lasso,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t, useLocale } from '@/lib/i18n';
 
-type Tool = 'pen' | 'eraser' | 'select';
+type Tool = 'pen' | 'eraser' | 'select' | 'lasso';
 type Background = 'dot' | 'grid' | 'ruled' | 'blank';
 type ShapeId = 'line' | 'rect' | 'triangle' | 'circle' | 'axes';
 
@@ -76,22 +81,6 @@ interface Stroke {
   /** 图形工具笔画：用起始点/结束点渲染直线/矩形/三角/圆/坐标轴。 */
   shape?: ShapeId;
 }
-
-const PRESET_COLORS = [
-  '#0ea5e9', // sky
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#ef4444', // red
-  '#8b5cf6', // violet
-  '#ec4899', // pink
-  '#0f172a', // near-black (light theme friendly)
-  '#ffffff', // white (dark theme friendly)
-];
-
-const PRESET_WIDTHS = [2, 4, 8, 14];
-
-/** 橡皮擦可选尺寸（px，直径）。 */
-const ERASER_SIZES = [12, 24, 48, 80];
 
 /** 像素画网格单元尺寸（px）。 */
 const PIXEL_CELL = 28;
@@ -160,47 +149,6 @@ function minMax(values: number[]): [number, number] {
     if (v > max) max = v;
   }
   return [min, max];
-}
-
-/** Build an SVG path `d` string from a stroke's points. */
-function strokeToPath(stroke: Stroke): string {
-  const pts = stroke.points;
-  if (pts.length === 0) return '';
-  if (pts.length === 1) {
-    return `M ${pts[0].x} ${pts[0].y} l 0.01 0`;
-  }
-  if (stroke.recognized === 'line' && pts.length >= 2) {
-    return `M ${pts[0].x} ${pts[0].y} L ${pts[pts.length - 1].x} ${pts[pts.length - 1].y}`;
-  }
-  if (stroke.recognized === 'rectangle' && pts.length >= 2) {
-    const [x0, x1] = minMax(pts.map((p) => p.x));
-    const [y0, y1] = minMax(pts.map((p) => p.y));
-    return `M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`;
-  }
-  if (stroke.recognized === 'circle' && pts.length >= 3) {
-    const [x0, x1] = minMax(pts.map((p) => p.x));
-    const [y0, y1] = minMax(pts.map((p) => p.y));
-    const cx = (x0 + x1) / 2;
-    const cy = (y0 + y1) / 2;
-    const rx = (x1 - x0) / 2;
-    const ry = (y1 - y0) / 2;
-    return `M ${cx - rx} ${cy} a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0 Z`;
-  }
-  if (stroke.recognized === 'triangle' && pts.length >= 3) {
-    const [x0, x1] = minMax(pts.map((p) => p.x));
-    const [y0, y1] = minMax(pts.map((p) => p.y));
-    // Equilateral-ish triangle inscribed in bbox: top-center, bottom-left, bottom-right
-    const cx = (x0 + x1) / 2;
-    return `M ${cx} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`;
-  }
-  // default: smoothed polyline (Catmull-Rom-ish)
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const midX = (pts[i].x + pts[i + 1].x) / 2;
-    const midY = (pts[i].y + pts[i + 1].y) / 2;
-    d += ` Q ${pts[i].x} ${pts[i].y} ${midX} ${midY}`;
-  }
-  return d;
 }
 
 /**
@@ -275,137 +223,6 @@ function applyEraser(strokes: Stroke[], eraser: Stroke): { next: Stroke[]; chang
     }
   }
   return { next: result, changed };
-}
-
-/** 像素画笔画：每个 point 占据一个 PIXEL_CELL 大小的实心方块。 */
-function renderPixelCells(stroke: Stroke, color: string) {
-  return (
-    <g>
-      {stroke.points.map((p, i) => (
-        <rect key={i} x={p.x} y={p.y} width={PIXEL_CELL} height={PIXEL_CELL} fill={color} />
-      ))}
-    </g>
-  );
-}
-
-/** 图形工具笔画：用起点/终点渲染直线/矩形/三角/圆/坐标轴。 */
-function renderShapeElement(stroke: Stroke, color: string) {
-  const pts = stroke.points;
-  if (pts.length < 2) return null;
-  const a = pts[0];
-  const b = pts[pts.length - 1];
-  const x0 = Math.min(a.x, b.x);
-  const x1 = Math.max(a.x, b.x);
-  const y0 = Math.min(a.y, b.y);
-  const y1 = Math.max(a.y, b.y);
-  const w = x1 - x0;
-  const h = y1 - y0;
-  const cx = (x0 + x1) / 2;
-  const cy = (y0 + y1) / 2;
-  const sw = stroke.width;
-
-  switch (stroke.shape) {
-    case 'line':
-      return (
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeWidth={sw} strokeLinecap="round" />
-      );
-    case 'rect':
-      return <rect x={x0} y={y0} width={w} height={h} fill={`${color}22`} stroke={color} strokeWidth={sw} />;
-    case 'triangle':
-      return (
-        <polygon points={`${cx},${y0} ${x1},${y1} ${x0},${y1}`} fill={`${color}22`} stroke={color} strokeWidth={sw} />
-      );
-    case 'circle':
-      return (
-        <ellipse cx={cx} cy={cy} rx={w / 2} ry={h / 2} fill={`${color}22`} stroke={color} strokeWidth={sw} />
-      );
-    case 'axes': {
-      // 坐标轴：以拖拽框中心为原点，向四边画出带箭头与刻度的 X/Y 轴。
-      const tick = 6;
-      const ticks = [...Array(5)].map((_, i) => (i - 2) * 0.25);
-      return (
-        <g stroke={color} strokeWidth={sw} strokeLinecap="round">
-          {/* X 轴 */}
-          <line x1={x0} y1={cy} x2={x1} y2={cy} />
-          <polygon points={`${x1},${cy} ${x1 - 8},${cy - 4} ${x1 - 8},${cy + 4}`} fill={color} stroke="none" />
-          {/* Y 轴 */}
-          <line x1={cx} y1={y1} x2={cx} y2={y0} />
-          <polygon points={`${cx},${y0} ${cx - 4},${y0 + 8} ${cx + 4},${y0 + 8}`} fill={color} stroke="none" />
-          {/* 刻度 */}
-          {ticks.map((u, i) => (
-            <g key={i}>
-              <line x1={cx + u * w} y1={cy - tick} x2={cx + u * w} y2={cy + tick} />
-              <line x1={cx - tick} y1={cy - u * h} x2={cx + tick} y2={cy - u * h} />
-            </g>
-          ))}
-        </g>
-      );
-    }
-    default:
-      return null;
-  }
-}
-
-/**
- * 把一条笔画渲染成 SVG 元素：
- *  - 像素画 → 方块网格。
- *  - 图形工具 → 直线/矩形/三角/圆/坐标轴。
- *  - 已识别的标准形（圆/矩形/三角形/直线）→ 单条 path（带填充）。
- *  - 自由笔迹 → 逐点变宽的 line 段（速度压感真实可见）。
- *  - 历史数据里的旧「橡皮笔画」用背景色渲染（兼容旧持久化数据）。
- */
-function strokeElements(stroke: Stroke) {
-  const pts = stroke.points;
-  const color = stroke.style === 'eraser' ? 'var(--background, #fff)' : stroke.color;
-  if (stroke.pixel) return renderPixelCells(stroke, color);
-  if (stroke.shape) return renderShapeElement(stroke, color);
-  if (pts.length < 2) {
-    return (
-      <path
-        d={strokeToPath(stroke)}
-        stroke={color}
-        strokeWidth={stroke.width}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    );
-  }
-  if (stroke.recognized) {
-    return (
-      <path
-        d={strokeToPath(stroke)}
-        stroke={color}
-        strokeWidth={stroke.width}
-        fill={stroke.style === 'eraser' ? 'transparent' : `${stroke.color}22`}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    );
-  }
-  return (
-    <g>
-      {pts.slice(0, -1).map((a, i) => {
-        const b = pts[i + 1];
-        const w = ((a.w ?? stroke.width) + (b.w ?? stroke.width)) / 2;
-        return (
-          <line
-            key={i}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
-            stroke={color}
-            strokeWidth={w}
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        );
-      })}
-    </g>
-  );
 }
 
 /** Heuristic shape recognition. */
@@ -492,6 +309,7 @@ function pointToSegmentDist(p: Point, a: Point, b: Point): number {
 
 export function WhiteboardCanvas() {
   useLocale();
+  const coarse = useCoarsePointer();
   // 数据源换成 boardStore（唯一真源）。
   // 渲染层仍然吃旧的 Stroke（通过 adapter 投影），所以像素级行为不变；
   // 但「板子上有什么」现在对其它模块可见，撤销栈也不再是整包快照数组。
@@ -536,73 +354,49 @@ export function WhiteboardCanvas() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // 拖动期间不写 store：只在渲染时叠加一个偏移，松手才提交一条撤销。
-  const [dragDelta, setDragDelta] = useState({ dx: 0, dy: 0 });
-  const dragRef = useRef<{ startX: number; startY: number } | null>(null);
-  // 回调里读最新偏移，避免把 dragDelta 塞进 useCallback 依赖（会重建整个事件链）。
-  const dragDeltaRef = useRef(dragDelta);
-  dragDeltaRef.current = dragDelta;
   const selectionIds = useBoardStore((s) => s.selection);
   const setSelection = useBoardStore((s) => s.setSelection);
 
-  const displayObjects = useMemo(() => {
-    if (dragDelta.dx === 0 && dragDelta.dy === 0) return docObjects;
-    const sel = new Set(selectionIds);
-    return docObjects.map((o) =>
-      sel.has(o.id) ? translateObject(o, dragDelta.dx, dragDelta.dy) : o,
-    );
-  }, [docObjects, dragDelta, selectionIds]);
+  // 对象不可变：用 WeakMap 缓存旧渲染视图，避免每次 doc 变化都重建全部包装对象。
+  // 引擎据此按引用判断「哪条笔画真的变了」，只重建变化的那一条 Path2D。
+  const legacyCache = useRef(new WeakMap<object, Stroke>());
+  const strokes = useMemo(() => {
+    const out: Stroke[] = [];
+    for (const obj of docObjects) {
+      if (obj.hidden) continue;
+      let legacy = legacyCache.current.get(obj);
+      if (!legacy) {
+        const projected = objectToLegacy(obj);
+        if (!projected) continue;
+        legacy = projected as Stroke;
+        legacyCache.current.set(obj, legacy);
+      }
+      out.push(legacy);
+    }
+    return out;
+  }, [docObjects]);
 
-  const strokes = useMemo(() => objectsToLegacy(displayObjects), [displayObjects]);
-  // 当前正在绘制的笔画：独立于已提交的 strokes，避免绘制过程中污染撤销栈。
-  const [liveStroke, setLiveStroke] = useState<Stroke | null>(null);
   const [tool, setTool] = useState<Tool>('pen');
-  const [color, setColor] = useState<string>(PRESET_COLORS[0]);
-  const [width, setWidth] = useState<number>(PRESET_WIDTHS[1]);
+  const [color, setColor] = useState<string>(PEN_COLORS[0]);
+  const [width, setWidth] = useState<number>(PEN_WIDTHS[1]);
   const [recognize, setRecognize] = useState<boolean>(false);
   // 像素画模式：开启后把笔迹吸附到固定网格，绘制像素点。
   const [pixelMode, setPixelMode] = useState<boolean>(false);
   // 橡皮擦尺寸（直径），独立于笔宽，可调。
-  const [eraserSize, setEraserSize] = useState<number>(ERASER_SIZES[1]);
+  const [eraserSize, setEraserSize] = useState<number>(PEN_ERASER_SIZES[1]);
   // 图形工具：直线/矩形/三角/圆/坐标轴（null 表示自由绘制）。
   const [shapeTool, setShapeTool] = useState<ShapeId | null>(null);
-  // 橡皮擦范围指示器的光标位置（rAF 批处理更新）。
-  const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
-  const eraserCursorRef = useRef<{ x: number; y: number } | null>(null);
-  const eraserCursorRaf = useRef(false);
   // 背景现在存在 doc 里（跟着板子走），这里只是起个别名，调用点不用改。
   const background = docBackground;
   const setBackground = setDocBackground;
 
-  const drawingRef = useRef(false);
-  const currentStrokeRef = useRef<Stroke | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
+  const inkRef = useRef<InkCanvasHandle>(null);
   const strokesRef = useRef(strokes); // mirror for use in callbacks without re-creating them
   strokesRef.current = strokes;
-  // 缩放/平移：{ k: scale, x: translateX, y: translateY }，内容组 transform = translate(x,y) scale(k)。
-  const [view, setView] = useState({ k: 1, x: 0, y: 0 });
-  const viewRef = useRef(view);
-  viewRef.current = view;
-  // 中键拖拽平移状态。
-  const panningRef = useRef(false);
-  const panStartRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
-  const MIN_K = 0.25;
-  const MAX_K = 8;
+  // 视口镜像：真正权威的视口在 InkEngine 里；这里只用于工具栏显示百分比。
+  const [view, setView] = useState<InkView>({ k: 1, x: 0, y: 0 });
 
   // 落盘交给 boardStore（300ms 合并写入 + 配额失败可见），组件不再自己写 localStorage。
-
-  const getSvgPoint = useCallback((clientX: number, clientY: number): Point => {
-    const svg = svgRef.current;
-    if (!svg) return { x: 0, y: 0 };
-    const rect = svg.getBoundingClientRect();
-    const v = viewRef.current;
-    // 内容组 transform = translate(v.x, v.y) scale(v.k)，做逆变换回到用户坐标。
-    return {
-      x: (clientX - rect.left - v.x) / v.k,
-      y: (clientY - rect.top - v.y) / v.k,
-      t: Date.now(),
-    };
-  }, []);
 
   /**
    * 提交一次「动作」：把新的对象表写进 store —— 撤销由 store 记一条 patch。
@@ -615,229 +409,76 @@ export function WhiteboardCanvas() {
     [replaceAllObjects],
   );
 
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      // 中键拖拽 = 平移画布（缩放/平移导航，不影响画笔）。
-      if (e.button === 1) {
-        panningRef.current = true;
-        panStartRef.current = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
-        try {
-          svgRef.current?.setPointerCapture(e.pointerId);
-        } catch {
-          /* ignore */
-        }
-        e.preventDefault();
-        return;
-      }
-      // 选择工具：命中 → 选中并进入拖动；落空 → 清空选择。
-      if (tool === 'select') {
-        e.preventDefault();
-        const p = getSvgPoint(e.clientX, e.clientY);
-        const st = useBoardStore.getState();
-        const hit = hitTest(st.doc.objects, p, 6, viewRef.current.k);
-        if (hit) {
-          st.setSelection([hit.id]);
-          dragRef.current = { startX: p.x, startY: p.y };
-          setDragDelta({ dx: 0, dy: 0 });
-          try {
-            svgRef.current?.setPointerCapture(e.pointerId);
-          } catch {
-            /* ignore */
-          }
-        } else {
-          st.setSelection([]);
-        }
-        return;
-      }
-      e.preventDefault();
-      // setPointerCapture can throw on some browsers if pointerId is invalid
-      // (e.g. pointercancel already fired). Wrap in try/catch to be safe.
-      try {
-        svgRef.current?.setPointerCapture(e.pointerId);
-      } catch {
-        /* ignore — drawing will still work via pointermove */
-      }
-      drawingRef.current = true;
-      const p = getSvgPoint(e.clientX, e.clientY);
-      // 激活工具：图形工具优先于笔/橡皮；否则按 tool。
-      const activeTool: 'pen' | 'eraser' = shapeTool ? 'pen' : tool === 'eraser' ? 'eraser' : 'pen';
-      const strokeWidth = activeTool === 'eraser' ? eraserSize : width;
-      const isPixel = pixelMode && activeTool === 'pen' && !shapeTool;
-      const point: Point =
-        isPixel && p.x >= 0 && p.y >= 0
-          ? {
-              x: Math.floor(p.x / PIXEL_CELL) * PIXEL_CELL,
-              y: Math.floor(p.y / PIXEL_CELL) * PIXEL_CELL,
-              w: PIXEL_CELL,
-            }
-          : { ...p, w: strokeWidth };
-      const stroke: Stroke = {
-        id: makeId(),
-        points: [point],
-        color,
-        width: strokeWidth,
-        style: activeTool,
-        recognized: null,
-        pixel: isPixel,
-        shape: shapeTool ?? undefined,
-      };
-      currentStrokeRef.current = stroke;
-      // 橡皮不用实时预览（擦除在 pointerup 一次性结算），避免临时用背景色
-      // 覆盖网格/像素格，造成「擦了网格」的错觉。橡皮范围由光标圆环指示。
-      if (activeTool !== 'eraser') {
-        setLiveStroke({ ...stroke, points: stroke.points });
-      }
-    },
-    [color, width, tool, eraserSize, pixelMode, shapeTool, getSvgPoint],
-  );
-
-  // rAF batching: avoid creating new arrays on every pointermove event
-  const rafPendingRef = useRef(false);
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      // 拖动选中的对象：只更新偏移，松手才写 store（一次动作一条撤销）。
-      if (dragRef.current) {
-        const p = getSvgPoint(e.clientX, e.clientY);
-        setDragDelta({ dx: p.x - dragRef.current.startX, dy: p.y - dragRef.current.startY });
-        return;
-      }
-      // 平移模式：更新 view 的 translate。
-      if (panningRef.current) {
-        const s = panStartRef.current;
-        setView((v) => ({
-          ...v,
-          x: s.vx + (e.clientX - s.x),
-          y: s.vy + (e.clientY - s.y),
-        }));
-        return;
-      }
-      const p = getSvgPoint(e.clientX, e.clientY);
-      // 橡皮范围指示：仅橡皮工具时跟踪光标（rAF 批处理，避免每帧重渲染）。
-      if (tool === 'eraser' && !shapeTool) {
-        eraserCursorRef.current = { x: p.x, y: p.y };
-        if (!eraserCursorRaf.current) {
-          eraserCursorRaf.current = true;
-          requestAnimationFrame(() => {
-            eraserCursorRaf.current = false;
-            setEraserCursor(eraserCursorRef.current);
-          });
-        }
-      }
-      if (!drawingRef.current || !currentStrokeRef.current) return;
-      const stroke = currentStrokeRef.current;
-      // 图形工具：保留起点，仅更新终点（拖拽实时预览）。
+  /** 引擎回调：一笔画完。返回是否已提交。 */
+  const handleStrokeEnd = useCallback(
+    (stroke: InkStroke): boolean => {
+      // 图形工具：起点与终点过于接近视为误触，忽略。
       if (stroke.shape) {
-        const pts = stroke.points;
-        if (pts.length === 0) return;
-        stroke.points = [pts[0], { x: p.x, y: p.y, t: p.t }];
-        setLiveStroke({ ...stroke, points: stroke.points });
-        return;
+        const a = stroke.points[0];
+        const b = stroke.points[stroke.points.length - 1];
+        if (stroke.points.length < 2 || Math.hypot(b.x - a.x, b.y - a.y) <= 2) return false;
+        commitStrokes([...strokesRef.current, { ...stroke, points: [...stroke.points] }]);
+        return true;
       }
-      // 像素画：吸附到网格，进入新格子时才记录，避免重复格子导致卡顿。
-      if (stroke.pixel) {
-        const cellX = Math.floor(p.x / PIXEL_CELL) * PIXEL_CELL;
-        const cellY = Math.floor(p.y / PIXEL_CELL) * PIXEL_CELL;
-        const last = stroke.points[stroke.points.length - 1];
-        if (last.x === cellX && last.y === cellY) return;
-        // 两点跨度超过一格时用 Bresenham 补全中间格子，避免快速拖动「断触」。
-        const lastCellX = Math.floor(last.x / PIXEL_CELL);
-        const lastCellY = Math.floor(last.y / PIXEL_CELL);
-        const curCellX = Math.floor(p.x / PIXEL_CELL);
-        const curCellY = Math.floor(p.y / PIXEL_CELL);
-        if (Math.abs(curCellX - lastCellX) > 1 || Math.abs(curCellY - lastCellY) > 1) {
-          const bridge = bresenhamCells(lastCellX, lastCellY, curCellX, curCellY);
-          for (const c of bridge.slice(1)) {
-            stroke.points.push({ x: c.x * PIXEL_CELL, y: c.y * PIXEL_CELL, w: PIXEL_CELL });
-          }
-        } else {
-          stroke.points.push({ x: cellX, y: cellY, w: PIXEL_CELL });
-        }
-        setLiveStroke({ ...stroke, points: stroke.points });
-        return;
+      if (recognize && stroke.points.length >= 2 && !stroke.pixel) {
+        stroke.recognized = recognizeShape(stroke.points);
       }
-      const last = stroke.points[stroke.points.length - 1];
-      if (Math.hypot(p.x - last.x, p.y - last.y) < 1.5) return;
-      // 速度 → 逐点压感宽度：写快时变细、写慢时变粗（限制在半个基础宽度范围内）。
-      if (p.t && last.t) {
-        const dt = Math.max(8, p.t - last.t);
-        const dist = Math.hypot(p.x - last.x, p.y - last.y);
-        const velocity = dist / dt;
-        const dynamicW = Math.max(1, stroke.width * (1 - Math.min(0.5, velocity * 0.04)));
-        p.w = (last.w ?? stroke.width) * 0.5 + dynamicW * 0.5;
-      } else {
-        p.w = last.w ?? stroke.width;
-      }
-      // Mutate ref directly (no React re-render per point)
-      stroke.points.push(p);
-
-      // Batch React state update via rAF — one re-render per frame max.
-      // liveStroke 与 currentStrokeRef 共享同一个 points 数组，只替换对象引用即可触发重绘。
-      if (!rafPendingRef.current) {
-        rafPendingRef.current = true;
-        requestAnimationFrame(() => {
-          rafPendingRef.current = false;
-          const s = currentStrokeRef.current;
-          if (!s) return;
-          setLiveStroke({ ...s, points: s.points });
-        });
-      }
+      commitStrokes([...strokesRef.current, { ...stroke, points: [...stroke.points] }]);
+      return true;
     },
-    [getSvgPoint, tool, shapeTool],
+    [recognize, commitStrokes],
   );
 
-  const handlePointerUp = useCallback(() => {
-    // 提交拖动：把偏移真正写进对象，并清掉临时偏移。
-    if (dragRef.current) {
-      const { dx, dy } = dragDeltaRef.current;
-      dragRef.current = null;
-      setDragDelta({ dx: 0, dy: 0 });
-      if (dx !== 0 || dy !== 0) {
-        const st = useBoardStore.getState();
-        const sel = new Set(st.selection);
-        if (sel.size > 0) {
-          st.replaceAll(
-            st.doc.objects.map((o) => (sel.has(o.id) ? translateObject(o, dx, dy) : o)),
-            '移动',
-          );
-        }
-      }
-      return;
-    }
-    if (panningRef.current) {
-      panningRef.current = false;
-      return;
-    }
-    if (!drawingRef.current || !currentStrokeRef.current) return;
-    drawingRef.current = false;
-    const stroke = currentStrokeRef.current;
-    currentStrokeRef.current = null;
-    setLiveStroke(null);
+  /** 引擎回调：橡皮路径结算。返回是否真的删掉了内容。 */
+  const handleEraseEnd = useCallback(
+    (stroke: InkStroke): boolean => {
+      const { next, changed } = applyEraser(strokesRef.current, stroke);
+      if (!changed) return false;
+      commitStrokes(next);
+      return true;
+    },
+    [commitStrokes],
+  );
 
-    if (stroke.style === 'eraser') {
-      // 真正的橡皮：沿橡皮路径切断/擦除被触达的笔画（支持部分擦除）。
-      // 只要删除了任何点（changed=true）就提交，避免只擦末端却因数量不变而不提交。
-      const current = strokesRef.current;
-      const { next, changed } = applyEraser(current, stroke);
-      if (changed) commitStrokes(next);
-      return;
-    }
+  const handleSelect = useCallback(
+    (ids: string[]) => {
+      setSelection(ids);
+    },
+    [setSelection],
+  );
 
-    // 图形工具：起点与终点过于接近视为误触，忽略。
-    if (stroke.shape) {
-      const a = stroke.points[0];
-      const b = stroke.points[stroke.points.length - 1];
-      if (stroke.points.length >= 2 && Math.hypot(b.x - a.x, b.y - a.y) > 2) {
-        commitStrokes([...strokesRef.current, { ...stroke, points: [...stroke.points] }]);
-      }
-      return;
-    }
+  const handleMoveEnd = useCallback((dx: number, dy: number, ids: string[]) => {
+    if ((dx === 0 && dy === 0) || ids.length === 0) return;
+    const st = useBoardStore.getState();
+    const sel = new Set(ids);
+    st.replaceAll(
+      st.doc.objects.map((o) => (sel.has(o.id) ? translateObject(o, dx, dy) : o)),
+      '移动',
+    );
+  }, []);
 
-    if (recognize && stroke.points.length >= 2 && !stroke.pixel) {
-      stroke.recognized = recognizeShape(stroke.points);
-    }
-    // 提交：把这条笔画加入列表，并把此前状态压入撤销栈。
-    commitStrokes([...strokesRef.current, { ...stroke, points: [...stroke.points] }]);
-  }, [recognize, commitStrokes]);
+  const handleViewChange = useCallback((next: InkView) => {
+    setView(next);
+  }, []);
+
+  const handleHitTest = useCallback((point: { x: number; y: number }, k: number): string | null => {
+    const st = useBoardStore.getState();
+    return hitTest(st.doc.objects, point, 6, k)?.id ?? null;
+  }, []);
+
+  // 工具切换直接下发给引擎：不依赖 React effect 的时序，
+  // 点完工具立刻落笔也不会用成上一个工具。
+  const selectTool = useCallback((next: Tool) => {
+    setShapeTool(null);
+    setTool(next);
+    inkRef.current?.setStyle({ tool: next, shapeTool: null });
+  }, []);
+
+  const selectShape = useCallback((next: ShapeId | null) => {
+    setShapeTool(next);
+    setTool('pen');
+    inkRef.current?.setStyle({ tool: 'pen', shapeTool: next });
+  }, []);
 
   // 快照式撤销：从撤销栈顶恢复，同时把当前状态压入重做栈（不嵌套 setState）。
   const handleUndo = useCallback(() => {
@@ -853,86 +494,27 @@ export function WhiteboardCanvas() {
     commitStrokes([]);
   }, [commitStrokes]);
 
-  /** 以屏幕坐标 (clientX, clientY) 为锚点缩放，保持光标下的内容位置不变。 */
   const zoomAt = useCallback((factor: number, clientX?: number, clientY?: number) => {
-    const svg = svgRef.current;
-    const rect = svg?.getBoundingClientRect();
-    const px = clientX !== undefined && rect ? clientX - rect.left : rect ? rect.width / 2 : 0;
-    const py = clientY !== undefined && rect ? clientY - rect.top : rect ? rect.height / 2 : 0;
-    const v = viewRef.current;
-    const nextK = Math.min(MAX_K, Math.max(MIN_K, v.k * factor));
-    if (nextK === v.k) return;
-    // 保持锚点的用户坐标不变：screen = x + k*user  ⇒  newX = px - (nextK/k)*(px - x)
-    const ratio = nextK / v.k;
-    setView({
-      k: nextK,
-      x: px - (px - v.x) * ratio,
-      y: py - (py - v.y) * ratio,
-    });
+    inkRef.current?.zoomAt(factor, clientX, clientY);
   }, []);
 
-  const handleWheel = useCallback(
-    (e: React.WheelEvent<SVGSVGElement>) => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-      zoomAt(factor, e.clientX, e.clientY);
-    },
-    [zoomAt],
-  );
+  const handleZoomReset = useCallback(() => {
+    setView({ k: 1, x: 0, y: 0 });
+    inkRef.current?.setView({ k: 1, x: 0, y: 0 });
+  }, []);
 
-  const handleZoomReset = useCallback(() => setView({ k: 1, x: 0, y: 0 }), []);
-
-  const handleExport = useCallback(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    const w = svg.clientWidth || 1200;
-    const h = svg.clientHeight || 800;
-    clone.setAttribute('width', String(w));
-    clone.setAttribute('height', String(h));
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    // 背景现在是 SVG pattern rect（随内容缩放）；导出时只需把根底色内联进 style，
-    // 让空白/像素模式也有底色，同时保留点阵/方格/横线 pattern。
-    const computedBg = getComputedStyle(document.documentElement).getPropertyValue('--background')?.trim() || '#ffffff';
-    clone.style.backgroundColor = computedBg;
-    const xml = new XMLSerializer().serializeToString(clone);
-    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+  const handleExport = useCallback(async () => {
+    const blob = await inkRef.current?.exportPNG(2);
+    if (!blob) return;
     const url = URL.createObjectURL(blob);
-    const img = new Image();
-    const cleanup = () => URL.revokeObjectURL(url);
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = w * 2;
-        canvas.height = h * 2;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          cleanup();
-          return;
-        }
-        ctx.scale(2, 2);
-        const computedBg = getComputedStyle(document.documentElement).getPropertyValue('--background') || '#ffffff';
-        ctx.fillStyle = computedBg.trim() || '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        canvas.toBlob((b) => {
-          if (!b) return;
-          const dl = document.createElement('a');
-          dl.href = URL.createObjectURL(b);
-          dl.download = `omnimath-whiteboard-${Date.now()}.png`;
-          dl.click();
-          // Revoke the download URL after a short delay (allow click to start)
-          setTimeout(() => URL.revokeObjectURL(dl.href), 1000);
-        });
-      } finally {
-        cleanup();
-      }
-    };
-    img.onerror = cleanup;
-    img.src = url;
+    const dl = document.createElement('a');
+    dl.href = url;
+    dl.download = `omnimath-whiteboard-${Date.now()}.png`;
+    dl.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, []);
 
-  const empty = strokes.length === 0 && !liveStroke;
+  const empty = strokes.length === 0;
 
   const toolBtn = useMemo(
     () => ({
@@ -945,7 +527,12 @@ export function WhiteboardCanvas() {
   return (
     <div className="flex flex-col h-full bg-background">
       {/* Toolbar */}
-      <div className="shrink-0 flex items-center gap-1 px-3 py-2 border-b border-border/60 bg-card/40 backdrop-blur-sm flex-wrap">
+      <div
+        className={cn(
+          'shrink-0 flex items-center gap-1 px-3 py-2 border-b border-border/60 bg-card/40 backdrop-blur-sm',
+          coarse ? 'flex-nowrap overflow-x-auto [&>*]:shrink-0' : 'flex-wrap',
+        )}
+      >
         <div className="flex items-center gap-1 mr-2">
           <PencilRuler className="size-4 text-primary mr-1" />
           <span className="text-sm font-medium text-foreground/80">
@@ -959,10 +546,7 @@ export function WhiteboardCanvas() {
         {/* Tool toggle */}
         <button
           type="button"
-          onClick={() => {
-            setShapeTool(null);
-            setTool('select');
-          }}
+          onClick={() => selectTool('select')}
           className={cn(
             'grid place-items-center size-7 rounded-md transition-colors',
             tool === 'select'
@@ -976,10 +560,21 @@ export function WhiteboardCanvas() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setShapeTool(null);
-            setTool('pen');
-          }}
+          onClick={() => selectTool('lasso')}
+          className={cn(
+            'grid place-items-center size-7 rounded-md transition-colors',
+            tool === 'lasso'
+              ? 'bg-primary/15 text-foreground'
+              : 'text-muted-foreground hover:text-foreground hover:bg-accent/60',
+          )}
+          aria-label="套圈"
+          title="套圈选择（圈住多个对象后可一起拖动或删除）"
+        >
+          <Lasso className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => selectTool('pen')}
           className={cn(
             'grid place-items-center size-7 rounded-md transition-colors',
             toolBtn.pen && !shapeTool
@@ -992,10 +587,7 @@ export function WhiteboardCanvas() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            setShapeTool(null);
-            setTool('eraser');
-          }}
+          onClick={() => selectTool('eraser')}
           className={cn(
             'grid place-items-center size-7 rounded-md transition-colors',
             toolBtn.eraser && !shapeTool
@@ -1015,10 +607,7 @@ export function WhiteboardCanvas() {
             <button
               key={id}
               type="button"
-              onClick={() => {
-                setShapeTool(shapeTool === id ? null : id);
-                setTool('pen');
-              }}
+              onClick={() => selectShape(shapeTool === id ? null : id)}
               className={cn(
                 'grid place-items-center size-6 rounded transition-colors',
                 shapeTool === id
@@ -1039,9 +628,11 @@ export function WhiteboardCanvas() {
         <button
           type="button"
           onClick={() => {
-            setPixelMode((m) => !m);
-            setShapeTool(null);
-            setTool('pen');
+            const next = !pixelMode;
+            setPixelMode(next);
+            selectShape(null);
+            selectTool('pen');
+            inkRef.current?.setStyle({ pixelMode: next });
           }}
           className={cn(
             'inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs transition-colors',
@@ -1060,11 +651,14 @@ export function WhiteboardCanvas() {
 
         {/* Color picker */}
         <div className="flex items-center gap-1">
-          {PRESET_COLORS.map((c) => (
+          {PEN_COLORS.map((c) => (
             <button
               key={c}
               type="button"
-              onClick={() => setColor(c)}
+              onClick={() => {
+                setColor(c);
+                inkRef.current?.setStyle({ color: c });
+              }}
               className={cn(
                 'size-5 rounded-full border transition-all',
                 color === c
@@ -1082,11 +676,14 @@ export function WhiteboardCanvas() {
         {/* Width / Eraser size */}
         {tool === 'eraser' && !shapeTool ? (
           <div className="flex items-center gap-1">
-            {ERASER_SIZES.map((s) => (
+            {PEN_ERASER_SIZES.map((s) => (
               <button
                 key={s}
                 type="button"
-                onClick={() => setEraserSize(s)}
+                onClick={() => {
+                  setEraserSize(s);
+                  inkRef.current?.setStyle({ eraserSize: s });
+                }}
                 className={cn(
                   'grid place-items-center size-7 rounded-md transition-colors',
                   eraserSize === s
@@ -1109,11 +706,14 @@ export function WhiteboardCanvas() {
           </div>
         ) : (
           <div className="flex items-center gap-1">
-            {PRESET_WIDTHS.map((w) => (
+            {PEN_WIDTHS.map((w) => (
               <button
                 key={w}
                 type="button"
-                onClick={() => setWidth(w)}
+                onClick={() => {
+                  setWidth(w);
+                  inkRef.current?.setStyle({ width: w });
+                }}
                 className={cn(
                   'grid place-items-center size-7 rounded-md transition-colors',
                   width === w
@@ -1157,7 +757,10 @@ export function WhiteboardCanvas() {
             <button
               key={id}
               type="button"
-              onClick={() => setBackground(id)}
+              onClick={() => {
+                setBackground(id);
+                inkRef.current?.setStyle({ background: id });
+              }}
               className={cn(
                 'grid place-items-center size-6 rounded transition-colors',
                 background === id
@@ -1247,102 +850,62 @@ export function WhiteboardCanvas() {
 
       {/* Canvas */}
       <div className="flex-1 min-h-0 relative overflow-hidden">
-        <svg
-          ref={svgRef}
-          className="absolute inset-0 w-full h-full touch-none cursor-crosshair"
-          style={{
-            // 只保留主题底色；点阵/方格/横线背景改为 SVG pattern，随缩放/平移一起变换。
-            backgroundColor: 'var(--background, #fff)',
-          }}
-          onWheel={handleWheel}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-        >
-          <defs>
-            {/* 背景图案：放在用户坐标系内，随内容一起缩放/平移，避免「背景不缩放」的错位感。 */}
-            <pattern id="bg-dot" width="20" height="20" patternUnits="userSpaceOnUse">
-              <circle cx="10" cy="10" r="1.5" fill="oklch(0.55 0 0 / 0.28)" />
-            </pattern>
-            <pattern id="bg-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="oklch(0.55 0 0 / 0.16)" strokeWidth="1" />
-            </pattern>
-            <pattern id="bg-ruled" width="20" height="24" patternUnits="userSpaceOnUse">
-              <path d="M 0 24 L 20 24" fill="none" stroke="oklch(0.55 0 0 / 0.18)" strokeWidth="1" />
-            </pattern>
-            {/* 像素画网格：开启像素模式时显示网格线，便于对齐像素点。 */}
-            <pattern id="pixelGrid" width={PIXEL_CELL} height={PIXEL_CELL} patternUnits="userSpaceOnUse">
-              <path
-                d={`M ${PIXEL_CELL} 0 L 0 0 0 ${PIXEL_CELL}`}
-                fill="none"
-                stroke="oklch(0.55 0 0 / 0.16)"
-                strokeWidth="1"
-              />
-            </pattern>
-          </defs>
+        <InkCanvas
+          ref={inkRef}
+          className="absolute inset-0"
+          strokes={strokes}
+          tool={tool}
+          shapeTool={shapeTool}
+          color={color}
+          width={width}
+          eraserSize={eraserSize}
+          pixelMode={pixelMode}
+          background={background}
+          selectedIds={selectionIds}
+          onStrokeEnd={handleStrokeEnd}
+          onEraseEnd={handleEraseEnd}
+          onSelect={handleSelect}
+          onMoveEnd={handleMoveEnd}
+          onViewChange={handleViewChange}
+          hitTest={handleHitTest}
+        />
 
-          {/* 可缩放/平移的内容组：transform = translate(x,y) scale(k)。 */}
-          <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
-            {/* 背景层：非像素模式且非空白时绘制 CSS 同款 pattern（覆盖足够大的范围）。 */}
-            {!pixelMode && background !== 'blank' && (
-              <rect
-                x="-10000"
-                y="-10000"
-                width="20000"
-                height="20000"
-                fill={`url(#bg-${background})`}
-                pointerEvents="none"
-              />
-            )}
-            {/* 像素网格：开启像素模式时叠加（此时已强制隐藏上面的 pattern，不重叠）。 */}
-            {pixelMode && (
-              <rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#pixelGrid)" pointerEvents="none" />
-            )}
-            {strokes.map((stroke) => (
-              <g key={stroke.id}>{strokeElements(stroke)}</g>
-            ))}
-            {liveStroke && <g>{strokeElements(liveStroke)}</g>}
-            {/* 选中框：对象现在可以被选中与拖动，必须有可见反馈 —— 
-                否则点一下只有「能拖」而没有「选中了什么」的提示。 */}
-            {tool === 'select' &&
-              displayObjects
-                .filter((o) => selectionIds.includes(o.id))
-                .map((o) => {
-                  const b = objectBounds(o);
-                  return (
-                    <rect
-                      key={`sel-${o.id}`}
-                      x={b.x1 - 4}
-                      y={b.y1 - 4}
-                      width={Math.max(1, b.x2 - b.x1) + 8}
-                      height={Math.max(1, b.y2 - b.y1) + 8}
-                      fill="none"
-                      stroke="var(--primary, #0ea5e9)"
-                      strokeWidth="1.5"
-                      strokeDasharray="5 3"
-                      vectorEffect="non-scaling-stroke"
-                      pointerEvents="none"
-                    />
-                  );
-                })}
-            {/* 橡皮擦范围指示器：显示当前橡皮的擦除直径（用户坐标，随缩放缩放）。
-                仅用虚线描边，不加半透明填充，避免看起来像「把网格擦淡/擦掉」。 */}
-            {eraserCursor && tool === 'eraser' && !shapeTool && (
-              <circle
-                cx={eraserCursor.x}
-                cy={eraserCursor.y}
-                r={eraserSize / 2}
-                fill="none"
-                stroke="var(--primary, #0ea5e9)"
-                strokeWidth="1.5"
-                strokeDasharray="4 3"
-                vectorEffect="non-scaling-stroke"
-                pointerEvents="none"
-              />
-            )}
-          </g>
-        </svg>
+        {coarse && (
+          <PenDock
+            tool={tool}
+            onTool={selectTool}
+            color={color}
+            onColor={(c) => {
+              setColor(c);
+              inkRef.current?.setStyle({ color: c });
+            }}
+            width={width}
+            onWidth={(w) => {
+              setWidth(w);
+              inkRef.current?.setStyle({ width: w });
+            }}
+            eraserSize={eraserSize}
+            onEraserSize={(s) => {
+              setEraserSize(s);
+              inkRef.current?.setStyle({ eraserSize: s });
+            }}
+            shapeTool={shapeTool}
+            onShapeTool={selectShape}
+            pixelMode={pixelMode}
+            onPixelMode={(next) => {
+              setPixelMode(next);
+              selectShape(null);
+              selectTool('pen');
+              inkRef.current?.setStyle({ pixelMode: next });
+            }}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            canUndo={undoCount > 0}
+            canRedo={redoCount > 0}
+            onClear={handleClear}
+            onExport={handleExport}
+          />
+        )}
 
         {/* Empty state hint */}
         {empty && (
@@ -1370,7 +933,10 @@ export function WhiteboardCanvas() {
       {/* Status bar */}
       <div className="shrink-0 flex items-center justify-between gap-3 border-t border-border/60 bg-surface-1 px-3 py-1 text-xs text-muted-foreground">
         <span className="truncate">
-          {strokes.length} 个对象 · {tool === 'pen' ? '钢笔' : '橡皮'} · 识别 {recognize ? '开' : '关'} · 背景 {BACKGROUNDS.find((b) => b.id === background)?.label}
+          {strokes.length} 个对象 ·{' '}
+          {tool === 'pen' ? '钢笔' : tool === 'eraser' ? '橡皮' : tool === 'lasso' ? '套圈' : '选择'}
+          {selectionIds.length > 0 ? ` · 已选 ${selectionIds.length}` : ''} · 识别{' '}
+          {recognize ? '开' : '关'} · 背景 {BACKGROUNDS.find((b) => b.id === background)?.label}
         </span>
         {skippedOnLoad > 0 && (
           <span className="shrink-0 text-amber" title="旧版数据里有无法解析的笔迹，已跳过">
