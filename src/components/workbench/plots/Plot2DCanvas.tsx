@@ -1595,6 +1595,10 @@ export function Plot2DCanvas({
   }, []);
 
   /* ----------------------- Resize handling -------------------------- */
+  // 空态与有图态是两棵不同的 JSX 树，containerRef 会指向不同的 DOM 节点；
+  // 这个值变化时必须重跑下面的 effect，否则 ResizeObserver 还挂在已卸载的旧
+  // 节点上，新 canvas 永远停在默认的 300×150 —— 曲线画不出来（空白画布）。
+  const hasPlots = plots.length > 0;
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -1694,7 +1698,7 @@ export function Plot2DCanvas({
       clearInterval(pollId);
       detachDpr?.();
     };
-  }, [scheduleRedraw, forceFullRedraw]);
+  }, [scheduleRedraw, forceFullRedraw, hasPlots]);
 
   /* ----------------------- Redraw on theme / plots change ----------- */
   useEffect(() => {

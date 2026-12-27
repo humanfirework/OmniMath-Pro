@@ -12,13 +12,14 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Play, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, Play, Plus, Trash2, X } from 'lucide-react';
 import { tf, useT } from '@/lib/i18n';
 import { describeProvenance } from '@/lib/engine/provenance';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useStudioStore } from '@/lib/store/studioStore';
 import { Tex } from './Markdown';
+import { downloadText, resultsToCsv, resultsToMarkdown } from '@/lib/export/sheetExport';
 import type { EvalResult } from '@/lib/engine/types';
 
 /* ─── 一行的结果 ─────────────────────────────────────────────── */
@@ -26,6 +27,7 @@ import type { EvalResult } from '@/lib/engine/types';
 function LineResult({ result }: { result: EvalResult }) {
   const t = useT();
   const [showSteps, setShowSteps] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (!result.success) {
     return (
@@ -42,6 +44,19 @@ function LineResult({ result }: { result: EvalResult }) {
   const prov = describeProvenance(result.provenance);
   if (!result.latex && !result.result) return null;
 
+  const copyLabel = result.latex ? t('studio.copyLatex') : t('studio.copyResult');
+  const payload = result.latex ? `$${result.latex}$` : result.result;
+  const copy = () => {
+    if (!navigator.clipboard) return;
+    void navigator.clipboard
+      .writeText(payload)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1400);
+      })
+      .catch(() => {});
+  };
+
   return (
     <div className="omni-line-result">
       {result.latex ? <Tex latex={result.latex} /> : <span className="font-mono">{result.result}</span>}
@@ -50,6 +65,15 @@ function LineResult({ result }: { result: EvalResult }) {
           {prov.label}
         </span>
       )}
+      <button
+        type="button"
+        className="omni-result-copy"
+        onClick={copy}
+        title={copied ? t('studio.copied') : copyLabel}
+        aria-label={copied ? t('studio.copied') : copyLabel}
+      >
+        {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+      </button>
       {steps.length > 0 && (
         <>
           <button
@@ -348,6 +372,12 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
     setUndoText(null);
   };
 
+  const doExport = (kind: 'md' | 'csv') => {
+    const data = lines.map((line, i) => ({ line, result: lineResults[i + 1] }));
+    if (kind === 'csv') downloadText('omnimath-sheet.csv', resultsToCsv(data), 'text/csv', true);
+    else downloadText('omnimath-sheet.md', resultsToMarkdown(data), 'text/markdown');
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-10 shrink-0 items-center gap-1 border-b px-2 omni-hairline">
@@ -374,6 +404,24 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
           aria-disabled={runState === 'running'}
         >
           <Play className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          className="omni-btn px-1.5 text-2xs"
+          onClick={() => doExport('md')}
+          title={t('studio.exportMd')}
+          aria-label={t('studio.exportMd')}
+        >
+          MD
+        </button>
+        <button
+          type="button"
+          className="omni-btn px-1 text-2xs"
+          onClick={() => doExport('csv')}
+          title={t('studio.exportCsv')}
+          aria-label={t('studio.exportCsv')}
+        >
+          CSV
         </button>
         <button
           type="button"

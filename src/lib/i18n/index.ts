@@ -1400,6 +1400,15 @@ export interface TranslationDict {
     startHint: string;
     clearedUndo: string;
     undo: string;
+    copyResult: string;
+    copyLatex: string;
+    copied: string;
+    exportMd: string;
+    exportCsv: string;
+    startDocs: string;
+    startDocCalculus: string;
+    startDocAlgebra: string;
+    startDocSurfaces: string;
     startExamples: {
       sine: string;
       tan: string;
@@ -2811,6 +2820,15 @@ const zhCN: TranslationDict = {
     startHint: "Enter 换行并自动运行 · Shift+Enter 多行 · Ctrl+Enter 记入历史",
     clearedUndo: "草稿已清空。",
     undo: "撤销",
+    copyResult: "复制结果",
+    copyLatex: "复制 LaTeX",
+    copied: "已复制",
+    exportMd: "导出 Markdown",
+    exportCsv: "导出 CSV",
+    startDocs: "或者，直接打开一份示例文档：",
+    startDocCalculus: "微积分初探",
+    startDocAlgebra: "方程与矩阵",
+    startDocSurfaces: "三维曲面",
     startExamples: {
       sine: "正弦曲线",
       tan: "渐近线处断笔",
@@ -4220,6 +4238,15 @@ const en: TranslationDict = {
     startHint: "Enter: new line & run · Shift+Enter: line break · Ctrl+Enter: run into history",
     clearedUndo: "Sheet cleared.",
     undo: "Undo",
+    copyResult: "Copy result",
+    copyLatex: "Copy LaTeX",
+    copied: "Copied",
+    exportMd: "Export Markdown",
+    exportCsv: "Export CSV",
+    startDocs: "Or open a sample document:",
+    startDocCalculus: "First steps in calculus",
+    startDocAlgebra: "Equations and matrices",
+    startDocSurfaces: "3D surfaces",
     startExamples: {
       sine: "A sine curve",
       tan: "Breaks at asymptotes",

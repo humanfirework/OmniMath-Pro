@@ -436,6 +436,29 @@
 .omni-line-result.is-error {
   color: var(--destructive);
 }
+/* 结果右侧的「复制」：平时淡，悬停或聚焦时清晰 */
+.omni-result-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0.35;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.omni-line-result:hover .omni-result-copy,
+.omni-result-copy:focus-visible {
+  opacity: 1;
+}
+.omni-result-copy:hover {
+  background: var(--surface-sunken);
+  opacity: 1;
+}
 .omni-gutter {
   display: inline-flex;
   align-items: center;
@@ -627,6 +650,34 @@
   color: var(--muted-foreground);
   font-size: 11.5px;
   letter-spacing: 0.01em;
+}
+.omni-start-docs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.omni-start-doc {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.omni-start-doc:hover {
+  text-decoration-color: currentColor;
+}
+.omni-start-doc:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 /* ── 文字链接（示例、次要动作） ─────────────────────────────── */
