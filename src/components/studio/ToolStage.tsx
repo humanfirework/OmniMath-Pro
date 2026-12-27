@@ -16,6 +16,7 @@ import { useT } from '@/lib/i18n';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useStudioStore, type ToolId } from '@/lib/store/studioStore';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { StartPage } from './StartPage';
 
 const Plot2DPanel = lazy(() =>
   import('@/components/workbench/plots/Plot2DPanel').then((m) => ({ default: m.Plot2DPanel })),
@@ -68,10 +69,11 @@ function ToolLoading() {
 }
 
 export function ToolStage() {
-  const t = useT();
   const tool = useStudioStore((s) => s.tool);
   const visited = useStudioStore((s) => s.visitedTools);
-  const plotCount = useWorkbenchStore((s) => s.plots.length);
+  // 2D 与 3D 各算各的「空」：画着 3D 曲面不等于 2D 画布上有东西。
+  const planeCount = useWorkbenchStore((s) => s.plots.filter((p) => p.plotType !== 'surface3d').length);
+  const surfaceCount = useWorkbenchStore((s) => s.plots.filter((p) => p.plotType === 'surface3d').length);
   // 画布类面板在渲染期间就读 window（devicePixelRatio 等），只能在客户端挂载。
   // 工作台本身在启动画面期间就已挂载并隐藏，这里的延迟只是「等这一次 commit」。
   const [mounted, setMounted] = useState(false);
@@ -100,12 +102,13 @@ export function ToolStage() {
           );
         })}
 
-      {/* 空态：只在画布上什么都没有时出现，一行字，不画卡片 */}
-      {mounted && plotCount === 0 && (tool === 'plot2d' || tool === 'plot3d') && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <p className="omni-empty">{tool === 'plot2d' ? t('studio.emptyCanvas') : t('studio.emptyCanvas3d')}</p>
-        </div>
-      )}
+      {/* 空画布：起始页（一张能马上动笔的纸），点例子即写入草稿并成图 */}
+      {mounted &&
+        ((tool === 'plot2d' && planeCount === 0) || (tool === 'plot3d' && surfaceCount === 0)) && (
+          <div className="omni-start-wrap absolute inset-0 overflow-y-auto">
+            <StartPage />
+          </div>
+        )}
     </div>
   );
 }

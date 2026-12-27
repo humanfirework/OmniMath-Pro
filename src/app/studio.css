@@ -204,6 +204,7 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
+  text-decoration: none; /* <a class="omni-btn">（经典界面入口）不要下划线 */
   transition: background-color var(--motion-fast) var(--motion-ease),
     color var(--motion-fast) var(--motion-ease),
     border-color var(--motion-fast) var(--motion-ease);
@@ -544,13 +545,86 @@
   font-family: var(--font-math, "STIX Two Math", KaTeX_Main, serif);
 }
 
-/* ── 空态：一行字，不画卡片 ─────────────────────────────────── */
-.omni-empty {
+/* ── 空画布起始页：一张可以马上动笔的纸 ─────────────────────── */
+.omni-start-wrap {
+  display: grid;
+  place-items: center;
+  z-index: 20; /* 盖住经典画布自带的空态（它有 z-10） */
+  padding: 32px 24px;
+  background: var(--canvas);
+}
+.omni-start {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  color: var(--foreground);
+}
+.omni-start-eyebrow {
+  margin: 0 0 10px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.omni-start-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.omni-start-lead {
+  margin: 12px 0 0;
+  max-width: 44ch;
   color: var(--muted-foreground);
   font-size: 13px;
-  text-align: center;
-  max-width: 360px;
-  line-height: 1.7;
+  line-height: 1.75;
+}
+.omni-start-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 16px;
+  margin: 22px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+.omni-start-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.omni-start-item:hover {
+  background: var(--accent);
+}
+.omni-start-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.omni-start-expr {
+  font-family: var(--omni-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.omni-start-cap {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.omni-start-hint {
+  margin: 18px 0 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
 }
 
 /* ── 文字链接（示例、次要动作） ─────────────────────────────── */

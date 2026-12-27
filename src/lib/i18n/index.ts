@@ -1392,6 +1392,24 @@ export interface TranslationDict {
     statusVars: string;
     statusMs: string;
     inputMode: string;
+    startEyebrow: string;
+    startTitle: string;
+    startLead: string;
+    startLead3d: string;
+    startTry: string;
+    startHint: string;
+    startExamples: {
+      sine: string;
+      tan: string;
+      circle: string;
+      solve: string;
+      integral: string;
+      matrix: string;
+      saddle: string;
+      parab: string;
+      wave: string;
+      ripple: string;
+    };
     tools: {
       plot2d: string;
       plot3d: string;
@@ -2783,6 +2801,24 @@ const zhCN: TranslationDict = {
     statusVars: "{n} 变量",
     statusMs: "{ms} 毫秒",
     inputMode: "输入语法",
+    startEyebrow: "空白工作表",
+    startTitle: "从一个式子开始",
+    startLead: "在左侧草稿写一行：含 x 的表达式自动成图，结果以 LaTeX 排在行下。也可以先点一条试试。",
+    startLead3d: "在左侧草稿写一行 plot3d(...)：z = f(x, y) 的曲面会自动摆好相机，拖拽即可旋转。",
+    startTry: "从这里开始",
+    startHint: "Enter 换行并自动运行 · Shift+Enter 多行 · Ctrl+Enter 记入历史",
+    startExamples: {
+      sine: "正弦曲线",
+      tan: "渐近线处断笔",
+      circle: "单位圆的上半",
+      solve: "解方程，带步骤",
+      integral: "不定积分",
+      matrix: "矩阵与行列式",
+      saddle: "双曲抛物面",
+      parab: "旋转抛物面",
+      wave: "波浪面",
+      ripple: "同心波纹",
+    },
     tools: {
       plot2d: "绘图",
       plot3d: "3D",
@@ -4172,6 +4208,24 @@ const en: TranslationDict = {
     statusVars: "{n} variables",
     statusMs: "{ms} ms",
     inputMode: "Syntax",
+    startEyebrow: "Blank sheet",
+    startTitle: "Start with one line",
+    startLead: "Type a line in the sheet: anything with x is plotted, and results are typeset below the line. Or pick one to try.",
+    startLead3d: "Type a plot3d(...) line in the sheet: the camera frames the surface for z = f(x, y), and drag to rotate.",
+    startTry: "Start from one of these",
+    startHint: "Enter: new line & run · Shift+Enter: line break · Ctrl+Enter: run into history",
+    startExamples: {
+      sine: "A sine curve",
+      tan: "Breaks at asymptotes",
+      circle: "Upper half of the unit circle",
+      solve: "Solve an equation, with steps",
+      integral: "Indefinite integral",
+      matrix: "Matrix & determinant",
+      saddle: "Hyperbolic paraboloid",
+      parab: "Paraboloid",
+      wave: "Wave surface",
+      ripple: "Concentric ripples",
+    },
     tools: {
       plot2d: "Graph",
       plot3d: "3D",
