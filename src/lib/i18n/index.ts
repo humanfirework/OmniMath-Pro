@@ -1398,6 +1398,8 @@ export interface TranslationDict {
     startLead3d: string;
     startTry: string;
     startHint: string;
+    clearedUndo: string;
+    undo: string;
     startExamples: {
       sine: string;
       tan: string;
@@ -2807,6 +2809,8 @@ const zhCN: TranslationDict = {
     startLead3d: "在左侧草稿写一行 plot3d(...)：z = f(x, y) 的曲面会自动摆好相机，拖拽即可旋转。",
     startTry: "从这里开始",
     startHint: "Enter 换行并自动运行 · Shift+Enter 多行 · Ctrl+Enter 记入历史",
+    clearedUndo: "草稿已清空。",
+    undo: "撤销",
     startExamples: {
       sine: "正弦曲线",
       tan: "渐近线处断笔",
@@ -4214,6 +4218,8 @@ const en: TranslationDict = {
     startLead3d: "Type a plot3d(...) line in the sheet: the camera frames the surface for z = f(x, y), and drag to rotate.",
     startTry: "Start from one of these",
     startHint: "Enter: new line & run · Shift+Enter: line break · Ctrl+Enter: run into history",
+    clearedUndo: "Sheet cleared.",
+    undo: "Undo",
     startExamples: {
       sine: "A sine curve",
       tan: "Breaks at asymptotes",

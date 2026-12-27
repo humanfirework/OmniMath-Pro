@@ -81,8 +81,9 @@ describe('provenanceFromSymbolic', () => {
 });
 
 describe('可信度确实穿过引擎边界（此前丢在 store 之外）', () => {
-  // 冷启动要动态载入 Algebrite（单独跑约 250 ms，整套并行时实测可达 6 s），
-  // 这条断言量的不是它，因此显式放宽超时；引擎自身耗时另见 §19.2 的基准。
+  // 冷启动要动态载入 Algebrite（单独跑约 250 ms，整套并行时实测可达 6 s，
+  // 机器忙时超过 20 s），这条断言量的不是它，因此显式放宽超时到 60 s；
+  // 引擎自身耗时另见 §19.2 的基准。
   it('定积分给出可信度（数值途径带界与位数）', async () => {
     const { evaluateExpressionAsync } = await import('./evaluator');
     const r = await evaluateExpressionAsync('integrate(exp(-x^2), x, 0, 1)', 'simple');
@@ -91,7 +92,7 @@ describe('可信度确实穿过引擎边界（此前丢在 store 之外）', () 
     expect(r.provenance?.status).toBe('NUMERIC');
     expect(r.provenance?.significantDigits ?? 0).toBeGreaterThan(0);
     expect(typeof r.provenance?.errorBound).toBe('number');
-  }, 20_000);
+  }, 60_000);
 
   it('极限的「不存在」判定带着 msgID 出来', async () => {
     const { evaluateExpressionAsync } = await import('./evaluator');

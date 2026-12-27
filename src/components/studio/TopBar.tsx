@@ -157,6 +157,16 @@ export function TopBar() {
                     {t(`studio.tools.${id}`)}
                   </button>
                 ))}
+                {/* 旧三栏工作台收进「更多」，顶栏不再摆两个入口 */}
+                <div className="my-1 h-px bg-border" role="separator" />
+                <a
+                  href="/classic/"
+                  role="menuitem"
+                  className="omni-btn w-full justify-start"
+                  onClick={() => setMoreOpen(false)}
+                >
+                  {t('studio.classic')}
+                </a>
               </div>
             )}
           </div>
@@ -193,9 +203,6 @@ export function TopBar() {
         >
           <Settings2 className="size-3.5" />
         </button>
-        <a href="/classic/" className="omni-btn hidden md:inline" title={t('studio.classic')}>
-          {t('studio.classic')}
-        </a>
         <WindowControls />
       </div>
     </header>

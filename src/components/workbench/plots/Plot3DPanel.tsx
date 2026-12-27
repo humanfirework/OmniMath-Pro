@@ -1066,9 +1066,9 @@ function EmptyState3D() {
   const t = useT();
   return (
     <div className="grid-bg absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
-      {/* Animated wireframe cube (pure CSS / SVG) */}
+      {/* 静态线框立方体：放在那儿就好，不转也不飘（常驻动画只会显得吵） */}
       <div
-        className="animate-float relative h-32 w-32"
+        className="relative h-32 w-32"
         style={{ perspective: '600px' }}
         aria-hidden
       >
@@ -1077,7 +1077,6 @@ function EmptyState3D() {
           style={{
             transformStyle: 'preserve-3d',
             transform: 'rotateX(-20deg) rotateY(30deg)',
-            animation: 'spin3d 12s linear infinite',
           }}
         >
           {/* Cube faces as borders */}
@@ -1103,14 +1102,6 @@ function EmptyState3D() {
           {t('plot3dWorkspaceSupported')}
         </p>
       </div>
-
-      {/* Inline keyframes for 3D rotation */}
-      <style jsx>{`
-        @keyframes spin3d {
-          0% { transform: rotateX(-20deg) rotateY(0deg); }
-          100% { transform: rotateX(-20deg) rotateY(360deg); }
-        }
-      `}</style>
     </div>
   );
 }

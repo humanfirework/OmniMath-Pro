@@ -83,6 +83,13 @@ describe('applyRunToWorkbench', () => {
     expect(summary.resultCount).toBe(1);
   });
 
+  it('草稿清空（没有任何可执行行）时变量一并清掉', () => {
+    useWorkbenchStore.getState().setVariable('stale', { name: 'stale', value: 1, type: 'number' });
+    const compiled = compileDocument('', { docId: 'doc-1', mode: 'simple' });
+    applyRunToWorkbench(compiled, []);
+    expect(useWorkbenchStore.getState().variables).toEqual({});
+  });
+
   it('分节符会清空变量，与引擎重置作用域保持一致', () => {
     useWorkbenchStore.getState().setVariable('stale', { name: 'stale', value: 1, type: 'number' });
     const compiled = compileDocument('---\n1 + 1', { docId: 'doc-1', mode: 'simple' });

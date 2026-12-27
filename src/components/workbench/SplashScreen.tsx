@@ -13,10 +13,12 @@
  *    避免用户卡在启动页无法进入应用；
  *  - onError / 点击跳过：立即进入；
  *  - 视频限定在视口内（max-w / max-h），不溢出大屏。
+ *
+ * 淡入 / 淡出只用 CSS（studio.css 的 .omni-splash / .omni-splash-video），
+ * 不在首屏引入 framer-motion —— 首屏 JS 因此少约 230 KB。
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { t } from '@/lib/i18n';
 import pkg from '@/../package.json';
 
@@ -45,43 +47,33 @@ export function SplashScreen({ onFinish }: { onFinish: () => void }) {
   }, []);
 
   return (
-    <AnimatePresence>
-      {!exiting && (
-        <motion.div
-          key="splash"
-          onClick={finish}
-          // 挂在 .omni 的令牌作用域里：启动画面的底色与进入后的工作台是同一张纸，
-          // 淡出时才没有「换了一块背景」的跳变。
-          className="omni fixed inset-0 z-[120] flex cursor-pointer flex-col items-center justify-center gap-8 bg-background p-6"
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-          role="status"
-          aria-label="OmniMath Pro"
-        >
-          <motion.video
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            src="/splash.webm"
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            onEnded={finish}
-            onError={finish}
-            className="h-auto w-auto max-h-[55vh] max-w-[70vw] select-none"
-          />
+    <div
+      onClick={finish}
+      // 挂在 .omni 的令牌作用域里：启动画面的底色与进入后的工作台是同一张纸，
+      // 淡出时才没有「换了一块背景」的跳变。
+      className={`omni omni-splash fixed inset-0 z-[120] flex cursor-pointer flex-col items-center justify-center gap-8 bg-background p-6${exiting ? ' is-exiting' : ''}`}
+      role="status"
+      aria-label="OmniMath Pro"
+    >
+      <video
+        src="/splash.webm"
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onEnded={finish}
+        onError={finish}
+        className="omni-splash-video h-auto w-auto max-h-[55vh] max-w-[70vw] select-none"
+      />
 
-          <div className="flex flex-col items-center gap-2">
-            {/* 动画本身就是进度指示，不再叠一个转圈 */}
-            <div className="flex items-baseline gap-2 text-foreground">
-              <span className="text-sm font-medium tracking-[0.08em]">OmniMath Pro</span>
-              <span className="font-mono text-2xs text-muted-foreground">v{APP_VERSION}</span>
-            </div>
-            <span className="text-2xs text-muted-foreground opacity-70">{t('splashSkip')}</span>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      <div className="flex flex-col items-center gap-2">
+        {/* 动画本身就是进度指示，不再叠一个转圈 */}
+        <div className="flex items-baseline gap-2 text-foreground">
+          <span className="text-sm font-medium tracking-[0.08em]">OmniMath Pro</span>
+          <span className="font-mono text-2xs text-muted-foreground">v{APP_VERSION}</span>
+        </div>
+        <span className="text-2xs text-muted-foreground opacity-70">{t('splashSkip')}</span>
+      </div>
+    </div>
   );
 }

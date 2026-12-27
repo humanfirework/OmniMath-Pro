@@ -2098,16 +2098,13 @@ export function Plot2DCanvas({
         <div className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
           <svg
             viewBox="0 0 240 80"
-            className="animate-float h-16 w-48 text-primary"
+            className="h-16 w-48 text-primary"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
             strokeLinecap="round"
           >
-            <path
-              d="M0 40 Q 30 0 60 40 T 120 40 T 180 40 T 240 40"
-              className="animate-pulse-subtle"
-            />
+            <path d="M0 40 Q 30 0 60 40 T 120 40 T 180 40 T 240 40" />
           </svg>
           <div className="space-y-1.5">
             <p className="text-base font-medium text-foreground/90">
@@ -2115,13 +2112,13 @@ export function Plot2DCanvas({
             </p>
             <p className="text-sm text-muted-foreground">支持滚轮缩放、拖拽平移、悬停查看精确坐标</p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
             {EXAMPLES.map((ex) => (
               <button
                 key={ex.expr}
                 type="button"
                 onClick={() => onInsertExample?.(ex.expr)}
-                className="interactive-card rounded-full border border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-foreground/90 transition-theme hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                className="font-mono text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
               >
                 {ex.label}
               </button>

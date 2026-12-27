@@ -101,6 +101,9 @@ export function applyRunToWorkbench(
     store.clearVariables();
   }
   store.clearScriptPlots();
+  // 整页没有任何可执行行（例如「清空草稿」）时把变量也一起清掉 ——
+  // 否则变量面板会挂着上一次的残留，草稿明明是空的。
+  if (outcomes.length === 0) store.clearVariables();
 
   let lastResult: CalculationResult | null = null;
   let plotAdded = false;

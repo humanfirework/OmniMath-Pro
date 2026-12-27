@@ -79,6 +79,14 @@ function LineResult({ result }: { result: EvalResult }) {
 
 type LineKind = 'code' | 'comment' | 'section' | 'param';
 
+/** 草稿行补全（初版）：常用函数名，走原生 datalist 前缀匹配，零依赖。 */
+const COMPLETIONS = [
+  'sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'sinh(', 'cosh(', 'tanh(',
+  'sqrt(', 'abs(', 'exp(', 'log(', 'ln(', 'floor(', 'ceil(', 'round(',
+  'solve(', 'diff(', 'integrate(', 'limit(', 'simplify(', 'factor(', 'expand(',
+  'plot(', 'plot3d(', 'det(', 'inv(', 'transpose(', 'sum(', 'mean(', 'std(',
+];
+
 /** 只看前缀，与 model/classify 的判定优先级一致；这里只决定行的样子，不参与求值。 */
 function lineKind(value: string): LineKind {
   const text = value.trim();
@@ -151,6 +159,7 @@ function SheetLine({
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"
+        list="omni-fn-list"
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -256,6 +265,8 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
   const runState = useStudioStore((s) => s.runState);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const [confirmClear, setConfirmClear] = useState(false);
+  // 清空之后留一条「撤销」：草稿是用户敲出来的，误触清空不能没有回头路。
+  const [undoText, setUndoText] = useState<string | null>(null);
 
   const lines = useMemo(() => text.split('\n'), [text]);
 
@@ -326,8 +337,15 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
       return;
     }
     setConfirmClear(false);
+    setUndoText(text);
     commit(['']);
     focusLine(0, 'start');
+  };
+
+  const undoClear = () => {
+    if (undoText == null) return;
+    commit(undoText.split('\n'));
+    setUndoText(null);
   };
 
   return (
@@ -368,6 +386,19 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
         </button>
       </header>
 
+      {undoText != null && (
+        <div className="omni-undo-bar shrink-0" role="status">
+          <span>{t('studio.clearedUndo')}</span>
+          <button type="button" onClick={undoClear}>
+            {t('studio.undo')}
+          </button>
+          <span className="flex-1" />
+          <button type="button" onClick={() => setUndoText(null)} aria-label={t('studio.close')}>
+            ×
+          </button>
+        </div>
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {rows.map((value, i) => (
           <SheetLine
@@ -395,6 +426,12 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
       </div>
 
       <VariablesSection />
+
+      <datalist id="omni-fn-list">
+        {COMPLETIONS.map((fn) => (
+          <option key={fn} value={fn} />
+        ))}
+      </datalist>
     </div>
   );
 }

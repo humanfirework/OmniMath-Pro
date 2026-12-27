@@ -85,11 +85,11 @@ type Category = 'appearance' | 'editor' | 'layout' | 'data' | 'export' | 'langua
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? pkg.version;
 
 // 关于页相关链接（仓库地址取自 package.json: humanfirework/OmniMath-Pro）。
-const ABOUT_LINKS: { emoji: string; label: string; url: string }[] = [
-  { emoji: '📖', label: '官方文档', url: 'https://github.com/humanfirework/OmniMath-Pro#readme' },
-  { emoji: '🐛', label: '反馈问题', url: 'https://github.com/humanfirework/OmniMath-Pro/issues' },
-  { emoji: '⭐', label: 'GitHub', url: 'https://github.com/humanfirework/OmniMath-Pro' },
-  { emoji: '💬', label: '讨论社区', url: 'https://github.com/humanfirework/OmniMath-Pro/discussions' },
+const ABOUT_LINKS: { label: string; url: string }[] = [
+  { label: '官方文档', url: 'https://github.com/humanfirework/OmniMath-Pro#readme' },
+  { label: '反馈问题', url: 'https://github.com/humanfirework/OmniMath-Pro/issues' },
+  { label: 'GitHub', url: 'https://github.com/humanfirework/OmniMath-Pro' },
+  { label: '讨论社区', url: 'https://github.com/humanfirework/OmniMath-Pro/discussions' },
 ];
 
 export function SettingsPanel() {
@@ -723,7 +723,7 @@ export function SettingsPanel() {
                         onClick={() => window.open(link.url, '_blank', 'noopener,noreferrer')}
                         className="rounded-md border border-border/60 px-3 py-2 text-xs text-left hover:bg-accent/40 transition-colors"
                       >
-                        {link.emoji} {link.label}
+                        {link.label}
                       </button>
                     ))}
                   </div>
