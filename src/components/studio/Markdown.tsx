@@ -4,11 +4,14 @@ import { useMemo } from 'react';
 import katex from 'katex';
 
 /**
- * 轻量 Markdown + KaTeX 渲染（对话与笔记共用）。
+ * 轻量 Markdown + KaTeX 渲染（助手对话、笔记、草稿结果共用）。
  *
- * 只支持模型真正会用到的子集：段落、标题、无序/有序列表、行内代码、
+ * 只支持真正会用到的子集：段落、标题、无序/有序列表、行内代码、
  * 代码块、粗体、$行内公式$、$$块级公式$$。所有文本先做 HTML 转义再插公式，
- * 不允许模型输出原始 HTML —— 宁可少渲染，不让对话里出现注入面。
+ * 不允许模型输出原始 HTML —— 宁可少渲染，不让界面里出现注入面。
+ *
+ * 这是整个工作台唯一的 HTML 注入点（见 dependencyIntegrity.test.ts 的
+ * 评审名单）；`Tex` 也走这里，不另开落点。
  */
 
 function escapeHtml(s: string): string {
@@ -27,21 +30,24 @@ function tex(src: string, display: boolean): string {
   }
 }
 
-/** 行内渲染：先转义，再依次处理行内代码、$公式$、**粗体**。 */
+/**
+ * 行内渲染：先在**原文**上把行内代码与行内公式抽成占位，再转义其余文本，
+ * 最后放回。顺序很重要：公式与代码必须原样交给 KaTeX / <code>，不能先被
+ * HTML 转义 —— 此前先整体转义，`$x < 1$` 里的 `<` 变成 `&lt;`，KaTeX 不认，
+ * 整条公式就退化成了一段代码。
+ */
 function renderInline(text: string): string {
-  let out = escapeHtml(text);
-  // 行内代码先抽走，避免里面的 $ 被当公式
-  const codes: string[] = [];
-  out = out.replace(/`([^`]+)`/g, (_m, c: string) => {
-    codes.push(c);
-    return `\u0000${codes.length - 1}\u0000`;
-  });
-  // 行内公式（不跨行）
-  out = out.replace(/\$([^$\n]+?)\$/g, (_m, expr: string) => tex(expr, false));
-  // 粗体
+  const slots: string[] = [];
+  let out = text.replace(
+    /`([^`]+)`|\$([^$\n]+?)\$/g,
+    (_m, code: string | undefined, expr: string | undefined) => {
+      slots.push(code !== undefined ? `<code>${escapeHtml(code)}</code>` : tex(expr ?? '', false));
+      return `\u0000${slots.length - 1}\u0000`;
+    },
+  );
+  out = escapeHtml(out);
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  // 放回行内代码
-  out = out.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => `<code>${codes[Number(i)]}</code>`);
+  out = out.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => slots[Number(i)]);
   return out;
 }
 
@@ -137,8 +143,17 @@ export function Markdown({ text, className }: { text: string; className?: string
   const html = useMemo(() => renderBlocks(text), [text]);
   return (
     <div
-      className={`v-md ${className ?? ''}`}
+      className={`omni-md ${className ?? ''}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
+}
+
+/**
+ * 渲染一条 LaTeX。走 Markdown 的块级 / 行内公式路径，不另开注入点。
+ * 空字符串什么都不画。
+ */
+export function Tex({ latex, display = false, className }: { latex: string; display?: boolean; className?: string }) {
+  if (!latex.trim()) return null;
+  return <Markdown text={display ? `$$${latex}$$` : `$${latex}$`} className={className} />;
 }

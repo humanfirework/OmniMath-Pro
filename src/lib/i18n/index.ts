@@ -15,6 +15,7 @@ export interface TranslationDict {
   appTitle: string;
   appSubtitle: string;
   appLoading: string;
+  splashSkip: string;
 
   /* ---------------- Top menu bar ---------------- */
   menuFile: string;
@@ -1338,6 +1339,72 @@ export interface TranslationDict {
       description: string;
     };
   };
+
+  /* ---------------- 工作台（/） ---------------- */
+  studio: {
+    sheetTitle: string;
+    addLine: string;
+    placeholder: string;
+    clearSheet: string;
+    variables: string;
+    noVariables: string;
+    run: string;
+    runNow: string;
+    deleteLine: string;
+    deleteVariable: string;
+    showSteps: string;
+    hideSteps: string;
+    clearConfirm: string;
+    hidePlot: string;
+    showPlot: string;
+    emptySheet: string;
+    emptyCanvas: string;
+    emptyCanvas3d: string;
+    loadingTool: string;
+    assistant: string;
+    assistantHint: string;
+    assistantSettings: string;
+    modelHint: string;
+    save: string;
+    newSheet: string;
+    askPlaceholder: string;
+    waiting: string;
+    stopped: string;
+    send: string;
+    stop: string;
+    newChat: string;
+    noteBack: string;
+    needModelConfig: string;
+    emptyReply: string;
+    examplePlot: string;
+    exampleSolve: string;
+    exampleNote: string;
+    classic: string;
+    theme: string;
+    settings: string;
+    toggleSheet: string;
+    close: string;
+    statusReady: string;
+    statusRunning: string;
+    statusErrors: string;
+    statusLines: string;
+    statusPlots: string;
+    statusVars: string;
+    statusMs: string;
+    inputMode: string;
+    tools: {
+      plot2d: string;
+      plot3d: string;
+      solver: string;
+      matrix: string;
+      stats: string;
+      whiteboard: string;
+      control: string;
+      pipeline: string;
+      script: string;
+      more: string;
+    };
+  };
 }
 
 /* ============================================================
@@ -1348,6 +1415,7 @@ const zhCN: TranslationDict = {
   appTitle: "OmniMath Pro",
   appSubtitle: "全能脚本式AI数学工作台",
   appLoading: "正在初始化…",
+  splashSkip: "点击任意位置跳过",
 
   /* Top menu */
   menuFile: "文件",
@@ -2662,6 +2730,72 @@ const zhCN: TranslationDict = {
       description: "从图片识别边缘 → 拟合贝塞尔曲线 → 叠加到 2D 画布。上传图片、点击运行，一键生成矢量轮廓。",
     },
   },
+
+  /* ---------------- 工作台（/） ---------------- */
+  studio: {
+    sheetTitle: "草稿",
+    addLine: "添加一行",
+    placeholder: "输入表达式，如 sin(x) 或 x^2 - 4 = 0",
+    clearSheet: "清空草稿",
+    variables: "变量",
+    noVariables: "暂无变量",
+    run: "运行",
+    runNow: "运行并记入历史（Ctrl+Enter）",
+    deleteLine: "删除此行",
+    deleteVariable: "删除变量",
+    showSteps: "{n} 步",
+    hideSteps: "收起步骤",
+    clearConfirm: "再点一次确认清空",
+    hidePlot: "隐藏曲线",
+    showPlot: "显示曲线",
+    emptySheet: "还没有内容。在下面输入第一行。",
+    emptyCanvas: "在草稿里输入一个含 x 的表达式，例如 sin(x)，图形会出现在这里。",
+    emptyCanvas3d: "在草稿里输入 z = f(x, y) 形式的曲面，例如 plot3d(x^2 - y^2)。",
+    loadingTool: "正在加载…",
+    assistant: "助手",
+    assistantHint: "可以解释结果、把表达式写进草稿，或把讲解整理成笔记。数学结果由本地引擎计算，不靠猜。",
+    assistantSettings: "助手设置",
+    modelHint: "支持 tool calling 的模型都可以，例如 gpt-4o-mini、deepseek-chat。",
+    save: "保存",
+    newSheet: "新建工作表",
+    askPlaceholder: "让助手画图、解方程，或解释草稿里的结果…",
+    waiting: "正在输入",
+    stopped: "（已停止）",
+    send: "发送",
+    stop: "停止",
+    newChat: "新对话",
+    noteBack: "返回对话",
+    needModelConfig: "还没有配置模型。点右上角的设置填入访问凭据（只保存在本机）。不配置也能正常使用工作台，只是助手不可用。",
+    emptyReply: "模型没有返回内容，请重试。",
+    examplePlot: "画 sin(x) 和它的导数",
+    exampleSolve: "解 x^3 - 6x^2 + 11x - 6 = 0，写出步骤",
+    exampleNote: "整理一篇导数几何意义的笔记",
+    classic: "经典界面",
+    theme: "切换主题",
+    settings: "设置",
+    toggleSheet: "收起 / 展开草稿栏",
+    close: "关闭",
+    statusReady: "就绪",
+    statusRunning: "计算中",
+    statusErrors: "{n} 处错误",
+    statusLines: "{n} 行",
+    statusPlots: "{n} 图",
+    statusVars: "{n} 变量",
+    statusMs: "{ms} 毫秒",
+    inputMode: "输入语法",
+    tools: {
+      plot2d: "绘图",
+      plot3d: "3D",
+      solver: "求解",
+      matrix: "矩阵",
+      stats: "统计",
+      whiteboard: "白板",
+      control: "控制",
+      pipeline: "蓝图",
+      script: "脚本",
+      more: "更多",
+    },
+  },
 };
 
 const en: TranslationDict = {
@@ -2669,6 +2803,7 @@ const en: TranslationDict = {
   appTitle: "OmniMath Pro",
   appSubtitle: "All-in-one scriptable AI math workbench",
   appLoading: "Initializing…",
+  splashSkip: "Click anywhere to skip",
 
   /* Top menu */
   menuFile: "File",
@@ -3982,6 +4117,72 @@ const en: TranslationDict = {
     imageVectorization: {
       name: "Image Vectorization Quickstart",
       description: "Detect edges from image → fit Bezier curves → overlay on 2D canvas. Upload an image and click Run to generate vector outlines in one click.",
+    },
+  },
+
+  /* ---------------- 工作台（/） ---------------- */
+  studio: {
+    sheetTitle: "Sheet",
+    addLine: "Add a line",
+    placeholder: "Type an expression, e.g. sin(x) or x^2 - 4 = 0",
+    clearSheet: "Clear sheet",
+    variables: "Variables",
+    noVariables: "No variables yet",
+    run: "Run",
+    runNow: "Run and add to history (Ctrl+Enter)",
+    deleteLine: "Delete this line",
+    deleteVariable: "Delete variable",
+    showSteps: "{n} steps",
+    hideSteps: "Hide steps",
+    clearConfirm: "Click again to confirm",
+    hidePlot: "Hide curve",
+    showPlot: "Show curve",
+    emptySheet: "Nothing here yet. Type the first line below.",
+    emptyCanvas: "Type an expression in x in the sheet — for example sin(x) — and its graph appears here.",
+    emptyCanvas3d: "Type a surface z = f(x, y) in the sheet — for example plot3d(x^2 - y^2) — and it appears here.",
+    loadingTool: "Loading…",
+    assistant: "Assistant",
+    assistantHint: "It can explain results, write expressions into the sheet, or turn an explanation into a note. All math is computed by the local engine.",
+    assistantSettings: "Assistant settings",
+    modelHint: "Any model with tool calling works, e.g. gpt-4o-mini, deepseek-chat.",
+    save: "Save",
+    newSheet: "New sheet",
+    askPlaceholder: "Ask the assistant to plot, solve, or explain a result…",
+    waiting: "Typing",
+    stopped: "(stopped)",
+    send: "Send",
+    stop: "Stop",
+    newChat: "New chat",
+    noteBack: "Back to conversation",
+    needModelConfig: "No model configured yet. Add your access credential in settings (kept on this device only). The workbench works fully without it; only the assistant is unavailable.",
+    emptyReply: "The model returned nothing. Please try again.",
+    examplePlot: "Plot sin(x) and its derivative",
+    exampleSolve: "Solve x^3 - 6x^2 + 11x - 6 = 0 and show the steps",
+    exampleNote: "Write a note on the geometric meaning of the derivative",
+    classic: "Classic layout",
+    theme: "Toggle theme",
+    settings: "Settings",
+    toggleSheet: "Collapse / expand the sheet",
+    close: "Close",
+    statusReady: "Ready",
+    statusRunning: "Computing",
+    statusErrors: "{n} errors",
+    statusLines: "{n} lines",
+    statusPlots: "{n} plots",
+    statusVars: "{n} variables",
+    statusMs: "{ms} ms",
+    inputMode: "Syntax",
+    tools: {
+      plot2d: "Graph",
+      plot3d: "3D",
+      solver: "Solve",
+      matrix: "Matrix",
+      stats: "Statistics",
+      whiteboard: "Whiteboard",
+      control: "Control",
+      pipeline: "Blueprint",
+      script: "Script",
+      more: "More",
     },
   },
 };

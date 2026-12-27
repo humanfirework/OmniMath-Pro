@@ -49,6 +49,7 @@ import { OrbitControls, Grid, Text, Line, Billboard } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Surface3DData } from '@/lib/plots/plot3d';
 import { solidColorArray } from '@/lib/plots/plot3d';
+import { fitDistance, unit, type Vec3 } from '@/lib/plots/cameraFit';
 
 /* ------------------------------------------------------------------ */
 /*  WebGL availability probe                                          */
@@ -597,43 +598,88 @@ function CaptureBridge({
 }
 
 /* ------------------------------------------------------------------ */
-/*  CameraReset — watches resetSignal, calls controls.reset()         */
+/*  CameraReset — keeps camera.up in sync with the up axis             */
 /* ------------------------------------------------------------------ */
 
 function CameraReset({
-  resetSignal,
   controlsRef,
   upAxis,
 }: {
-  resetSignal: number;
-  controlsRef: MutableRefObject<{ reset: () => void; update?: () => void } | null>;
+  controlsRef: MutableRefObject<{ update?: () => void } | null>;
   upAxis: 'y' | 'z';
 }) {
   const { camera } = useThree();
 
-  // upAxis 变化时总是同步 camera.up 向量 + controls，不受 resetSignal 限制。
+  // upAxis 变化时总是同步 camera.up 向量 + controls。
   // 这修复了"切换 Y/Z 轴有时失效"的问题：之前 upAxis 变化被 resetSignal===0
   // 守卫跳过，导致 camera.up 未更新，OrbitControls 行为异常。
+  // 相机位置不在这里设：由 CameraFit 按场景尺寸取景。
   useEffect(() => {
     camera.up.set(0, upAxis === 'z' ? 0 : 1, upAxis === 'z' ? 1 : 0);
     camera.lookAt(0, 0, 0);
-    if (controlsRef.current?.update) {
-      controlsRef.current.update();
-    }
-  }, [upAxis, camera]);
+    controlsRef.current?.update?.();
+  }, [upAxis, camera, controlsRef]);
+  return null;
+}
 
-  // resetSignal 变化时重置相机到默认位置（保留首次挂载跳过）。
+/* ------------------------------------------------------------------ */
+/*  CameraFit — frame the scene's bounding box                        */
+/* ------------------------------------------------------------------ */
+
+// 默认视线：方位 45°、仰角 35° 的 3/4 视角。比经典的 30° 略高一点：
+// 宽画布上一张方形曲面在 30° 下的投影只有画布高度的一半，上下空着。
+const DEFAULT_VIEW_DIR: Record<'y' | 'z', Vec3> = { y: [0.58, 0.574, 0.58], z: [0.58, 0.58, 0.574] };
+/** 透视相机的垂直视场角（度）。取景计算与 <Canvas> 共用同一个值。 */
+const CAMERA_FOV = 50;
+
+/** 裁剪面随取景距离缩放：固定值在很小或很大的定义域里会把曲面整个裁掉。 */
+function setClipping(camera: THREE.Camera, near: number, far: number): void {
+  (camera as THREE.PerspectiveCamera).near = near;
+  (camera as THREE.PerspectiveCamera).far = far;
+}
+
+/**
+ * 自动取景：换函数、重置视角、切换上轴时把相机放到能看全包围盒的位置。
+ *
+ * 不随范围滑块实时抢镜头：用户调 x/y 范围时视角保持不动（想看全貌按
+ * 重置即可），否则拖动过程中相机会不停跳动。
+ */
+function CameraFit({
+  sceneKey,
+  resetSignal,
+  dir,
+  half,
+  up,
+}: {
+  sceneKey: string;
+  resetSignal: number;
+  dir: Vec3;
+  half: Vec3;
+  up: Vec3;
+}) {
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const controls = useThree((s) => s.controls) as
+    | { target: { set: (x: number, y: number, z: number) => void }; update?: () => void }
+    | null;
+  const lastKey = useRef<string>('');
+
   useEffect(() => {
-    if (resetSignal === 0) return; // skip initial mount
-    const defaultPos: [number, number, number] =
-      upAxis === 'z' ? [6, 6, 5] : [6, 5, 6];
-    camera.up.set(0, upAxis === 'z' ? 0 : 1, upAxis === 'z' ? 1 : 0);
-    camera.position.set(...defaultPos);
+    if (size.width === 0 || size.height === 0) return;
+    const key = `${sceneKey}\u0000${resetSignal}\u0000${up.join(',')}`;
+    if (key === lastKey.current) return;
+    lastKey.current = key;
+    const d = fitDistance(dir, half, CAMERA_FOV, size.width / size.height, up);
+    camera.up.set(up[0], up[1], up[2]);
+    camera.position.set(dir[0] * d, dir[1] * d, dir[2] * d);
+    setClipping(camera, Math.max(0.01, d / 200), Math.max(100, d * 6));
     camera.lookAt(0, 0, 0);
-    if (controlsRef.current) {
-      controlsRef.current.reset();
-    }
-  }, [resetSignal, upAxis, camera]);  
+    camera.updateProjectionMatrix();
+    controls?.target.set(0, 0, 0);
+    controls?.update?.();
+    invalidate();
+  }, [sceneKey, resetSignal, dir, half, up, camera, size.width, size.height, controls]);
+
   return null;
 }
 
@@ -669,41 +715,36 @@ function WebGLContextGuard() {
 /* ------------------------------------------------------------------ */
 
 /**
- * 视角预设。
+ * 视角预设（等轴测 / 俯视 / 正视 / 侧视），同样按包围盒取景。
  *
  * 移动相机后必须调用 `controls.update()`，否则 OrbitControls 内部记录的
  * 仍是旧位置，用户第一次拖动时会「跳回去」。
  */
 function CameraPreset({
   preset,
-  sizeX,
-  sizeY,
-  sizeZ,
+  dir,
+  half,
+  up,
 }: {
   preset: 'iso' | 'top' | 'front' | 'side' | null;
-  sizeX: number;
-  sizeY: number;
-  sizeZ: number;
+  dir: Vec3;
+  half: Vec3;
+  up: Vec3;
 }) {
   const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
   const controls = useThree((s) => s.controls) as { update?: () => void } | null;
 
   useEffect(() => {
-    if (!preset) return;
-    const d = Math.max(sizeX, sizeY, sizeZ) * 2.8;
-    const pos: [number, number, number] =
-      preset === 'top'
-        ? [0, d, 0.001]
-        : preset === 'front'
-          ? [0, 0, d]
-          : preset === 'side'
-            ? [d, 0, 0]
-            : [d * 0.62, d * 0.48, d * 0.62];
-    camera.position.set(pos[0], pos[1], pos[2]);
+    if (!preset || size.width === 0 || size.height === 0) return;
+    const d = fitDistance(dir, half, CAMERA_FOV, size.width / size.height, up);
+    camera.up.set(up[0], up[1], up[2]);
+    camera.position.set(dir[0] * d, dir[1] * d, dir[2] * d);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     controls?.update?.();
-  }, [preset, sizeX, sizeY, sizeZ, camera, controls]);
+    invalidate();
+  }, [preset, dir, half, up, camera, size.width, size.height, controls]);
 
   return null;
 }
@@ -738,15 +779,18 @@ function SceneContents({
   captureRef,
 }: SceneContentsProps) {
   const palette = THEME[theme];
-  const controlsRef = useRef<{ reset: () => void } | null>(null);
+  const controlsRef = useRef<{ update?: () => void } | null>(null);
+  const viewSize = useThree((s) => s.size);
 
   // T5: 各轴独立计算半轴长度。X/Y 来自曲面域，Z 来自实际采样到的 zRange，
   // 这样高曲率曲面（如 e^x）的 Z 轴不再被压扁成 X/Y 的尺度。
+  // Z 的下限是 1 而不是 5：sin(x)·cos(y) 的 z 只有 ±1，塞进 ±5 的立方体里
+  // 曲面就被压成一张薄纸，自动取景框的也是那个立方体而不是数据。
   const { sizeX, sizeY, sizeZ } = useMemo(() => {
     if (surfaces.length === 0) {
       return { sizeX: 5, sizeY: 5, sizeZ: 5 };
     }
-    let mx = 5, my = 5, mz = 5;
+    let mx = 5, my = 5, mz = 1;
     for (const s of surfaces) {
       mx = Math.max(mx, Math.abs(s.xRange[0]), Math.abs(s.xRange[1]));
       my = Math.max(my, Math.abs(s.yRange[0]), Math.abs(s.yRange[1]));
@@ -775,15 +819,33 @@ function SceneContents({
     return lo - Math.max(0.2, sizeZ * 0.02);
   }, [surfaces, upAxis, sizeZ]);
 
+  // 取景相关的量。包围盒半轴按场景坐标给：曲面数据里的 z 轴在 Y 向上时
+  // 映射到场景的 y。默认距离用来看雾平面与最远视距该放多远。
+  const sceneKey = useMemo(() => surfaces.map((s) => s.expression).join('\u0000'), [surfaces]);
+  const upVec = useMemo<Vec3>(() => (upAxis === 'z' ? [0, 0, 1] : [0, 1, 0]), [upAxis]);
+  const viewDir = useMemo<Vec3>(() => unit(DEFAULT_VIEW_DIR[upAxis]), [upAxis]);
+  const halfExtents = useMemo<Vec3>(
+    () => (upAxis === 'z' ? [sizeX, sizeY, sizeZ] : [sizeX, sizeZ, sizeY]),
+    [upAxis, sizeX, sizeY, sizeZ],
+  );
+  const aspect = viewSize.width / Math.max(1, viewSize.height);
+  const fitD = fitDistance(viewDir, halfExtents, CAMERA_FOV, aspect, upVec);
+  const presetDir = useMemo<Vec3 | null>(() => {
+    const e = 0.001;
+    if (cameraPreset === 'iso') return viewDir;
+    if (cameraPreset === 'top') return unit(upAxis === 'z' ? [e, e, 1] : [e, 1, e]);
+    if (cameraPreset === 'front') return unit(upAxis === 'z' ? [0, 1, 0] : [0, 0, 1]);
+    if (cameraPreset === 'side') return [1, 0, 0];
+    return null;
+  }, [cameraPreset, upAxis, viewDir]);
+
   return (
     <>
       <color attach="background" args={[palette.bg]} />
       {/*
         雾：只用来给远处的网格收边，不能盖住曲面本身。
-        原来 near=14 / far=40，而 OrbitControls 的 maxDistance 就是 40 ——
-        用户一缩小，整个场景（曲面 + 轴 + 网格）一起褪成背景色，
-        看起来像「糊成一团、没有边界」。这里把雾推到视距之外。 */}
-      <fog attach="fog" args={[palette.fogColor, 34, 70]} />
+        雾的起止随取景距离缩放 —— 固定值在放大的场景里会把整个曲面一起褪成背景色。 */}
+      <fog attach="fog" args={[palette.fogColor, fitD * 3.4, fitD * 7]} />
 
       {/* Lighting — soft natural lighting like math software */}
       <ambientLight intensity={theme === 'dark' ? 0.7 : 0.8} />
@@ -835,23 +897,26 @@ function SceneContents({
       {/* Camera controls — fully orbit / zoom / pan enabled */}
       <OrbitControls
         ref={(r) => {
-          controlsRef.current = (r as unknown as { reset: () => void } | null);
+          controlsRef.current = (r as unknown as { update?: () => void } | null);
         }}
         enableZoom
         enablePan
         enableRotate
         autoRotate={autoRotate}
         autoRotateSpeed={1.2}
-        minDistance={2}
-        maxDistance={40}
+        minDistance={Math.max(0.5, fitD * 0.05)}
+        maxDistance={Math.max(40, fitD * 2.5)}
         target={[0, 0, 0]}
         makeDefault
       />
 
-      <CameraReset resetSignal={resetSignal} controlsRef={controlsRef} upAxis={upAxis} />
+      <CameraReset controlsRef={controlsRef} upAxis={upAxis} />
+
+      {/* 自动取景：换函数 / 重置视角 / 切换上轴时看全包围盒 */}
+      <CameraFit sceneKey={sceneKey} resetSignal={resetSignal} dir={viewDir} half={halfExtents} up={upVec} />
 
       {/* 视角预设（等轴测 / 俯视 / 正视 / 侧视） */}
-      <CameraPreset preset={cameraPreset} sizeX={sizeX} sizeY={sizeY} sizeZ={sizeZ} />
+      {presetDir && <CameraPreset preset={cameraPreset} dir={presetDir} half={halfExtents} up={upVec} />}
 
       {/* T6: 命令式截图桥接 — 把 gl.render + toDataURL 注册到外部 ref */}
       {captureRef && <CaptureBridge captureRef={captureRef} />}
@@ -909,7 +974,7 @@ export function Plot3DScene({
         camera={{
           position: upAxis === 'z' ? [6, 6, 5] : [6, 5, 6],
           up: upAxis === 'z' ? [0, 0, 1] : [0, 1, 0],
-          fov: 50,
+          fov: CAMERA_FOV,
           near: 0.1,
           far: 100,
         }}

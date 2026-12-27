@@ -66,6 +66,62 @@ export interface CoordinatedRangeResult {
 }
 
 /* ------------------------------------------------------------------ */
+/*  x-weighted quantiles                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 每个有限样本所代表的 x 跨度（梯形：到前后相邻有限样本的距离之半）。
+ *
+ * 自适应采样会在极点附近密集聚集 —— tan(x) 的每条渐近线旁都排着一串
+ * 几何级数般增大的点。按「点数」取分位数，这些墙值会占据样本的大头，
+ * P95 被带偏到 ±100；按「x 跨度」取，它们几乎不计权，分位数回答的才是
+ * 「窗口里有多大比例的 x 使 |y| 不超过这个值」。
+ */
+function xSpans(samples: PlotSample[]): { ys: number[]; ws: number[] } {
+  const ys: number[] = [];
+  const xs: number[] = [];
+  for (const s of samples) {
+    if (Number.isFinite(s.x) && Number.isFinite(s.y)) {
+      xs.push(s.x);
+      ys.push(s.y);
+    }
+  }
+  const n = xs.length;
+  if (n === 0) return { ys, ws: [] };
+  if (n === 1) return { ys, ws: [1] };
+  const ws = new Array<number>(n);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const left = i > 0 ? Math.abs(xs[i] - xs[i - 1]) : 0;
+    const right = i < n - 1 ? Math.abs(xs[i + 1] - xs[i]) : 0;
+    ws[i] = (left + right) / 2;
+    total += ws[i];
+  }
+  // 全部同 x，或 x 不单调（参数曲线的竖直段）导致总跨度退化：退回等权。
+  if (!(total > 1e-12)) ws.fill(1);
+  return { ys, ws };
+}
+
+/**
+ * 加权分位数。`ys` 已升序，`ws[i]` 是它的权重。等权时结果与按索引取
+ * `floor(q·(n−1))` / `ceil(q·(n−1))` 完全一致（lo 取累计首次 ≥ q·W，
+ * hi 取此前累计 < q·W 的第一个），所以均匀采样的曲线行为不变。
+ */
+function weightedQuantile(ys: number[], ws: number[], q: number, side: 'lo' | 'hi'): number {
+  const n = ys.length;
+  let total = 0;
+  for (let i = 0; i < n; i++) total += ws[i];
+  const target = q * total;
+  let cum = 0;
+  for (let i = 0; i < n; i++) {
+    const before = cum;
+    cum += ws[i];
+    if (side === 'lo' ? cum >= target - 1e-12 : before >= target - 1e-12) return ys[i];
+  }
+  return side === 'lo' ? ys[0] : ys[n - 1];
+}
+
+/* ------------------------------------------------------------------ */
 /*  Core algorithm                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -90,14 +146,12 @@ export function smartYRange(
     padding = 0.1,
   } = options;
 
-  // Collect finite Y values.
-  const ys: number[] = [];
-  for (const s of samples) {
-    if (Number.isFinite(s.y)) ys.push(s.y);
-  }
-  if (ys.length === 0) return [-6, 6];
-
-  ys.sort((a, b) => a - b);
+  // Collect finite Y values, sorted ascending together with their x-spans.
+  const { ys: rawYs, ws: rawWs } = xSpans(samples);
+  if (rawYs.length === 0) return [-6, 6];
+  const order = rawYs.map((_, i) => i).sort((a, b) => rawYs[a] - rawYs[b]);
+  const ys = order.map((i) => rawYs[i]);
+  const ws = order.map((i) => rawWs[i]);
 
   // Quantile indices (clamped). For small sample counts we fall back to
   // min/max so a 2-point curve doesn't degenerate.
@@ -107,10 +161,10 @@ export function smartYRange(
     lo = ys[0];
     hi = ys[ys.length - 1];
   } else {
-    const loIdx = Math.floor(lowerQuantile * (ys.length - 1));
-    const hiIdx = Math.ceil(upperQuantile * (ys.length - 1));
-    lo = ys[loIdx];
-    hi = ys[hiIdx];
+    // 按 x 跨度加权：分位数回答「窗口里多大比例的 x 不超过这个值」，
+    // 而不是「多大比例的采样点」。极点旁密集聚集的点几乎不计权。
+    lo = weightedQuantile(ys, ws, lowerQuantile, 'lo');
+    hi = weightedQuantile(ys, ws, upperQuantile, 'hi');
   }
 
   if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [-6, 6];
@@ -220,23 +274,27 @@ export function coordinatedYRange(
       upperQuantile: hiQ = 0.95,
     } = options;
     const ys: number[] = [];
+    const ws: number[] = [];
     for (const { samples } of plots) {
-      for (const s of samples) {
-        if (Number.isFinite(s.y)) ys.push(s.y);
+      // 每条曲线先按自己的 x 跨度取权重，再合并 —— 与单条曲线口径一致。
+      const spans = xSpans(samples);
+      for (let i = 0; i < spans.ys.length; i++) {
+        ys.push(spans.ys[i]);
+        ws.push(spans.ws[i]);
       }
     }
     if (ys.length > 0) {
-      ys.sort((a, b) => a - b);
+      const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]);
+      const sortedYs = order.map((i) => ys[i]);
+      const sortedWs = order.map((i) => ws[i]);
       // For very small combined sets fall back to the actual min/max so a
       // 2-point plot doesn't degenerate (mirrors `smartYRange`).
       if (ys.length < 20) {
-        sharedMin = ys[0];
-        sharedMax = ys[ys.length - 1];
+        sharedMin = sortedYs[0];
+        sharedMax = sortedYs[sortedYs.length - 1];
       } else {
-        const loIdx = Math.floor(loQ * (ys.length - 1));
-        const hiIdx = Math.ceil(hiQ * (ys.length - 1));
-        sharedMin = ys[loIdx];
-        sharedMax = ys[hiIdx];
+        sharedMin = weightedQuantile(sortedYs, sortedWs, loQ, 'lo');
+        sharedMax = weightedQuantile(sortedYs, sortedWs, hiQ, 'hi');
       }
     }
   }

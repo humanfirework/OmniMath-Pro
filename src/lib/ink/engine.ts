@@ -68,9 +68,10 @@ function bresenhamCells(x0: number, y0: number, x1: number, y1: number): Array<{
   return cells;
 }
 
-function readCssVar(name: string, fallback: string): string {
+// 从给定元素读取：自定义属性沿继承链下来，元素落在哪套令牌作用域里就读哪一套。
+function readCssVar(scope: Element, name: string, fallback: string): string {
   if (typeof window === 'undefined') return fallback;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = getComputedStyle(scope).getPropertyValue(name).trim();
   return value || fallback;
 }
 
@@ -332,8 +333,9 @@ export class InkEngine {
 
   private refreshTheme(): void {
     if (this.destroyed) return;
-    const nextBg = readCssVar('--background', '#ffffff');
-    const nextSelection = readCssVar('--primary', '#0ea5e9');
+    // 以容器为作用域读令牌：白板落在哪个壳里（全局或 .omni 的纸感令牌）就跟哪个壳的底色。
+    const nextBg = readCssVar(this.container, '--background', '#ffffff');
+    const nextSelection = readCssVar(this.container, '--primary', '#0ea5e9');
     if (nextBg === this.backgroundColor && nextSelection === this.selectionColor) return;
     const bgChanged = nextBg !== this.backgroundColor;
     this.backgroundColor = nextBg;

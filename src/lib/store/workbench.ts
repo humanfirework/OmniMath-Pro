@@ -402,7 +402,9 @@ function loadInitial(): Partial<WorkbenchState> {
     const VALID_INPUT_MODES = ['simple', 'python', 'matlab'] as const;
     const VALID_THEMES = ['dark', 'light'] as const;
     const VALID_LOCALES = ['zh-CN', 'en'] as const;
-    const VALID_VIEW_MODES = ['workbench', 'pipeline', 'whiteboard', 'focus', 'linalg', 'solver', 'stats', 'control'] as const;
+    // 必须与 ViewMode 联合类型逐一对应：漏掉一个，用户停在那个视图后关闭
+    // 应用，重开就会被静默重置回 workbench（'home' 此前就是这样丢的）。
+    const VALID_VIEW_MODES = ['workbench', 'home', 'pipeline', 'whiteboard', 'focus', 'linalg', 'solver', 'stats', 'control'] as const;
     const VALID_AB_POSITIONS = ['left', 'right'] as const;
     const VALID_PREVIEW_TABS = ['formula', 'plot2d', 'plot3d', 'log', 'pipeline', 'ai'] as const;
 

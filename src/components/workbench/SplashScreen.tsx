@@ -3,7 +3,8 @@
 /**
  * OmniMath Pro — SplashScreen
  *
- * 启动动画：全屏播放「曼陀罗」WebM 启动 logo，播放结束后淡出并进入主工作台。
+ * 启动画面：全屏播放「曼陀罗」WebM 启动 logo，播放结束后淡出并进入工作台。
+ * 两个工作台（/ 与 /classic）共用。
  *
  * 健壮性设计：
  *  - muted + autoPlay + playsInline：保证 WebView2 / 浏览器环境都能自动播放；
@@ -16,9 +17,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { t } from '@/lib/i18n';
 
 /** 兜底：若 onEnded 未触发，最长停留时间（ms）。 */
 const MAX_MS = 6000;
+
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.4';
 
 export function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const [exiting, setExiting] = useState(false);
@@ -45,31 +49,36 @@ export function SplashScreen({ onFinish }: { onFinish: () => void }) {
         <motion.div
           key="splash"
           onClick={finish}
-          className="fixed inset-0 z-[120] grid place-items-center bg-background cursor-pointer"
-          exit={{ opacity: 0, scale: 1.02 }}
+          // 挂在 .omni 的令牌作用域里：启动画面的底色与进入后的工作台是同一张纸，
+          // 淡出时才没有「换了一块背景」的跳变。
+          className="omni fixed inset-0 z-[120] flex cursor-pointer flex-col items-center justify-center gap-8 bg-background p-6"
+          exit={{ opacity: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
+          role="status"
+          aria-label="OmniMath Pro"
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
+          <motion.video
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="flex flex-col items-center gap-6 p-6"
-          >
-            <video
-              src="/splash.webm"
-              autoPlay
-              muted
-              playsInline
-              preload="auto"
-              onEnded={finish}
-              onError={finish}
-              className="pointer-events-none select-none h-auto w-auto max-w-[70vw] max-h-[55vh]"
-            />
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <span className="size-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
-              <span className="text-xs tracking-wide">OmniMath Pro</span>
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            src="/splash.webm"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={finish}
+            onError={finish}
+            className="h-auto w-auto max-h-[55vh] max-w-[70vw] select-none"
+          />
+
+          <div className="flex flex-col items-center gap-2">
+            {/* 动画本身就是进度指示，不再叠一个转圈 */}
+            <div className="flex items-baseline gap-2 text-foreground">
+              <span className="text-sm font-medium tracking-[0.08em]">OmniMath Pro</span>
+              <span className="font-mono text-2xs text-muted-foreground">v{APP_VERSION}</span>
             </div>
-          </motion.div>
+            <span className="text-2xs text-muted-foreground opacity-70">{t('splashSkip')}</span>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

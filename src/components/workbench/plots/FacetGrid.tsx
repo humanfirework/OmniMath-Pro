@@ -185,14 +185,15 @@ function FacetPlot({ plot, color, xRange, yRange, theme, spec }: FacetPlotProps)
     ctx.clearRect(0, 0, w, h);
 
     const dark = theme === 'dark';
-    const bg = getCssVar('--background', dark ? '#2e2e32' : '#ffffff');
-    const fg = getCssVar('--foreground', dark ? '#f0f2f5' : '#1f1f1f');
+    // 以画布为作用域读令牌：落在哪个壳里就跟哪个壳的底色。
+    const bg = getCssVar(canvas, '--background', dark ? '#2e2e32' : '#ffffff');
+    const fg = getCssVar(canvas, '--foreground', dark ? '#f0f2f5' : '#1f1f1f');
     const gridMajor = dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.07)';
     const gridMinor = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.035)';
-    const tickLabelColor = getCssVar('--muted-foreground', dark ? '#b0b5bf' : '#4a4a52');
-    const tooltipBg = getCssVar('--popover', dark ? '#18181b' : '#ffffff');
-    const tooltipFg = getCssVar('--popover-foreground', dark ? '#fafafa' : '#171717');
-    const tooltipBorder = getCssVar('--border', dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)');
+    const tickLabelColor = getCssVar(canvas, '--muted-foreground', dark ? '#b0b5bf' : '#4a4a52');
+    const tooltipBg = getCssVar(canvas, '--popover', dark ? '#18181b' : '#ffffff');
+    const tooltipFg = getCssVar(canvas, '--popover-foreground', dark ? '#fafafa' : '#171717');
+    const tooltipBorder = getCssVar(canvas, '--border', dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)');
 
     // Background.
     ctx.fillStyle = bg;
@@ -463,9 +464,10 @@ function FacetPlot({ plot, color, xRange, yRange, theme, spec }: FacetPlotProps)
 
 /* ----------------------- Local helpers ---------------------------- */
 
-function getCssVar(name: string, fallback: string): string {
+// 从画布自身读取：自定义属性沿继承链下来，画布落在哪套令牌作用域里就读哪一套。
+function getCssVar(scope: Element, name: string, fallback: string): string {
   if (typeof document === 'undefined') return fallback;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = getComputedStyle(scope).getPropertyValue(name).trim();
   return value || fallback;
 }
 

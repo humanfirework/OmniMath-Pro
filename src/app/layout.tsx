@@ -16,19 +16,19 @@ import { Toaster } from "@/components/ui/sonner";
  */
 
 export const metadata: Metadata = {
-  title: "OmniMath Pro — 全能脚本式AI数学工作台",
+  title: "OmniMath — 数学工作台",
   description:
-    "VSCode/MATLAB 风格的沉浸式数学工作台：实时公式渲染、绘图、线性代数、AI 辅助。",
+    "一行一条、输入即算的数学工作台：函数绘图、3D 曲面、方程求解、线性代数、统计与手写白板。",
   keywords: [
     "OmniMath",
     "数学工作台",
     "计算器",
     "LaTeX",
     "KaTeX",
-    "VSCode",
     "绘图",
     "线性代数",
-    "AI",
+    "统计",
+    "白板",
   ],
   authors: [{ name: "OmniMath Team" }],
   icons: {
@@ -39,8 +39,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#2e3437" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1917" },
   ],
   width: "device-width",
   initialScale: 1,

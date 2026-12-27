@@ -16,9 +16,8 @@
  *  - Ctrl+/ = comment line
  *
  * On Run:
- *  - Iterate lines, call evaluateExpression(line, inputMode)
- *  - addResult / setCurrentResult / setVariable for each
- *  - addPlot if plot type
+ *  - compileDocument → runCompiled（src/lib/model：行号、分节、逐行诊断）
+ *  - applyRunToWorkbench（src/lib/run/applyRun：历史、变量、脚本图形整批重建）
  *  - Switch preview tab appropriately (plot → plot2d, polar → plot2d,
  *    surface3d → plot3d, matrix → formula)
  *  - Show a brief "calculating" pulse on the Run button
@@ -59,18 +58,16 @@ import {
 } from '@/lib/engine';
 import { compileDocument } from '@/lib/model/compile';
 import { runCompiled } from '@/lib/model/run';
-import { DEFAULT_CARTESIAN_RANGE } from '@/lib/engine/types';
+import { applyRunToWorkbench } from '@/lib/run/applyRun';
 import { t, tf, useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import type { CalculationResult, PlotConfig } from '@/lib/store/workbench';
 import { useRunResultsStore } from '@/lib/store/runResultsStore';
-import { sampleFunction, type Plot2DType } from '@/lib/plots/plot2d';
+import { sampleFunction } from '@/lib/plots/plot2d';
 import { CodeEditor } from '@/components/workbench/layout/CodeEditor';
 import { SymbolPalette } from '@/components/workbench/SymbolPalette';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { DemosPanel } from '@/components/workbench/plots/DemosPanel';
-import { seriesColor } from '@/lib/theme/series';
 import { EmptyState } from '@/components/ui/empty-state';
 
 const DEFAULT_SCRIPT = `# OmniMath Pro — 演示脚本
@@ -128,14 +125,10 @@ export function EditorPanel() {
   const inputMode = useWorkbenchStore((s) => s.inputMode);
   const setInputMode = useWorkbenchStore((s) => s.setInputMode);
   const inputView = useWorkbenchStore((s) => s.inputView);
-  const addResult = useWorkbenchStore((s) => s.addResult);
   const setCurrentResult = useWorkbenchStore((s) => s.setCurrentResult);
-  const setVariable = useWorkbenchStore((s) => s.setVariable);
-  const addPlot = useWorkbenchStore((s) => s.addPlot);
   const clearHistory = useWorkbenchStore((s) => s.clearHistory);
   const clearVariables = useWorkbenchStore((s) => s.clearVariables);
   const clearPlots = useWorkbenchStore((s) => s.clearPlots);
-  const clearScriptPlots = useWorkbenchStore((s) => s.clearScriptPlots);
   const setActivePreviewTab = useWorkbenchStore((s) => s.setActivePreviewTab);
   const setActiveSidePanel = useWorkbenchStore((s) => s.setActiveSidePanel);
   const variables = useWorkbenchStore((s) => s.variables);
@@ -277,98 +270,11 @@ export function EditorPanel() {
         });
         const { outcomes, diagnostics } = await runCompiled(compiled, { mode: inputMode });
 
-        // 分节符（---）会重置作用域；变量面板必须同步清空，
-        // 否则会继续显示已经不在 scope 里的变量。
-        if (compiled.lines.some((l) => l.classification.intent === 'section')) {
-          clearVariables();
-        }
-
-        /**
-         * 重跑必须**替换**上一批脚本图形，而不是层层叠加。
-         * 此前这里只有 addPlot，全流程没有 clearPlots，于是按两次 Enter
-         * 就有两条曲线、三次六条 —— 这是「越画越乱」的结构性来源。
-         * 手动添加的图形（origin === 'manual'）不受影响。
-         */
-        clearScriptPlots();
-
-        let lastResult: CalculationResult | null = null;
-        let plotAdded = false;
-        let surface3dAdded = false;
-        let matrixSeen = false;
-        let resultCount = 0;
-        // 收集本次运行的 2D 绘图（供 target='independent' 时送入独立面板）。
-        const runPlots: Array<{ expression: string; xRange: [number, number]; plotType: Plot2DType; color: string }> = [];
-        // 曲线配色统一走 lib/theme/series（全站一套，不再各自维护数组）。
-        let plotColorIdx = 0;
-
-        for (const outcome of outcomes) {
-          const result = outcome.result;
-          const line = outcome.line.raw.trim();
-          const latex = result.latex || (result.success ? '' : '');
-          const calcResult = {
-            id: `r-${Date.now()}-${outcome.line.index}-${Math.random().toString(36).slice(2, 6)}`,
-            input: line,
-            line: outcome.line.span.startLine,
-            // 用**编译时**的 docId，不是 await 之后再从 store 读。
-            // 结果写入循环跑在 await 之后；期间用户切走文档的话，line 来自 A、
-            // docId 已经变成 B，点日志就会把 B 跳到 A 的行号（正是要消灭的现象）。
-            docId: compiled.docId === 'scratch' ? undefined : compiled.docId,
-            output: result.result,
-            latex,
-            timestamp: Date.now(),
-            type: result.type,
-            error: result.error,
-            isMatrix: result.isMatrix,
-            matrix: result.matrix,
-            plotExpression: result.plotExpression,
-            plotType: result.plotType,
-            plotRange: result.plotRange,
-            // 可信度必须穿过这条边界，否则引擎判定的「数值 / 已复核 / 不足 1 位可信」
-            // 全部丢在 store 之外，界面上 0 位可信与 12 位可信同形。
-            provenance: result.provenance,
-          };
-          addResult(calcResult);
-          lastResult = calcResult;
-          resultCount++;
-
-          if (result.isMatrix) matrixSeen = true;
-
-          // If assignment, capture the variable from scope
-          if (result.type === 'assignment' && result.variables) {
-            for (const [k, v] of Object.entries(result.variables)) {
-              const vType = detectType(v);
-              setVariable(k, { name: k, value: v, type: vType });
-            }
-          }
-
-          // If plot, add to plots array
-          if (result.plotExpression && result.plotType) {
-            const color = seriesColor(plotColorIdx);
-            plotColorIdx++;
-            const newPlot: Omit<PlotConfig, 'id'> = {
-              expression: result.plotExpression,
-              xRange: result.plotRange ?? DEFAULT_CARTESIAN_RANGE,
-              yRange: [-50, 50],
-              color,
-              plotType: result.plotType,
-              visible: true,
-              // 脚本产物：下次运行会被整批替换，不与手动添加的图形混在一起。
-              origin: 'script',
-            };
-            addPlot(newPlot);
-            // 收集 2D 绘图供独立面板使用（3D 曲面暂不入独立面板）。
-            if (result.plotType !== 'surface3d') {
-              runPlots.push({
-                expression: result.plotExpression,
-                xRange: result.plotRange ?? DEFAULT_CARTESIAN_RANGE,
-                plotType: result.plotType,
-                color,
-              });
-            }
-            if (result.plotType === 'surface3d') surface3dAdded = true;
-            else plotAdded = true;
-          }
-        }
+        // ── 结果落到状态 ─────────────────────────────────────────────
+        // 历史替换、变量同步、脚本图形整批重建，统一由 applyRun 负责
+        //（新工作台走同一个函数），这里只消费它的摘要。
+        const { plotAdded, surface3dAdded, matrixSeen, resultCount, lastResult, runPlots } =
+          applyRunToWorkbench(compiled, outcomes);
 
         if (lastResult) setCurrentResult(lastResult);
 
@@ -406,8 +312,8 @@ export function EditorPanel() {
               }],
             });
           }
-          // 提示用户结果在哪查看：浮窗右上角可拖拽/缩放，「关闭全部」可清空。
-          toast.success('结果已送入独立浮窗', { description: '可拖拽/缩放，右上角关闭全部；如需结构化查看，请前往「流水线 / 蓝图」', duration: 3200 });
+          // 提示用户结果在哪查看：浮窗挂在工作台根部，任何视图下都可见。
+          toast.success('结果已送入独立浮窗', { description: '可拖拽/缩放，右上角关闭全部', duration: 3200 });
         }
 
         /**
@@ -438,12 +344,7 @@ export function EditorPanel() {
     inputMode,
     isRunning,
     activeFileId,
-    addResult,
     setCurrentResult,
-    setVariable,
-    clearVariables,
-    addPlot,
-    clearScriptPlots,
     setActivePreviewTab,
   ]);
 
@@ -795,24 +696,4 @@ export function EditorPanel() {
       )}
     </div>
   );
-}
-
-/* ─── Helpers ──────────────────────────────────────────────────── */
-function detectType(v: unknown): 'number' | 'matrix' | 'string' | 'boolean' | 'complex' | 'function' | 'unit' {
-  if (typeof v === 'number') return 'number';
-  if (typeof v === 'boolean') return 'boolean';
-  if (typeof v === 'string') return 'string';
-  if (typeof v === 'function') return 'function';
-  if (Array.isArray(v)) return 'matrix';
-  if (v && typeof v === 'object') {
-    if ('re' in v && 'im' in v) return 'complex';
-    // mathjs matrix or unit
-    if ('valueOf' in v && typeof (v as any).valueOf === 'function') {
-      const val = (v as any).valueOf();
-      if (Array.isArray(val)) return 'matrix';
-      if (typeof val === 'number') return 'number';
-    }
-    if ('toJSON' in v && (v as any).mathjs === 'Unit') return 'unit';
-  }
-  return 'string';
 }

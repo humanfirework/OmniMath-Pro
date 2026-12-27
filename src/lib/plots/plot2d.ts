@@ -918,6 +918,11 @@ function evalNum(compiled: { evaluate: (scope?: Record<string, unknown>) => unkn
   }
 }
 
+/** 向定义域边缘 / 奇点逼近的二分层数：缺口宽度缩到初始间隔的 1/2¹⁰。 */
+const EDGE_DEPTH = 10;
+/** 逼近探出的区间交回正常细分时，最多再细分的层数。 */
+const REFINE_LEVELS = 5;
+
 /**
  * Adaptive (recursive subdivison) sampling for a cartesian curve y = f(x).
  *
@@ -1006,12 +1011,34 @@ export function sampleAdaptive(
     if (out.length >= maxPoints) return;
     out.push({ x, y: NaN });
   };
+  /**
+   * 从有限端 `from` 向非有限的一侧 `to` 二分逼近：探测点有限就记录并把它
+   * 当作新的有限端，否则把它当作新的非有限端。没有它，曲线会停在离定义域
+   * 边缘（或可去奇点）半个采样间隔处 —— sin(x)/x 的峰顶缺一截、sqrt(1-x²)
+   * 到不了端点。必须是真的二分：边缘离哪一端更近事先并不知道。
+   */
+  const approach = (from: number, to: number): number => {
+    let lo = from;
+    let hi = to;
+    for (let d = 0; d < EDGE_DEPTH && out.length < maxPoints; d++) {
+      const m = (lo + hi) / 2;
+      if (Number.isFinite(ev(m))) {
+        push(m);
+        lo = m;
+      } else {
+        hi = m;
+      }
+    }
+    return lo;
+  };
 
-  const stack: Array<{ a: number; b: number; depth: number }> = [];
-  for (let i = 0; i < segs; i++) stack.push({ a: lo + i * dx, b: lo + (i + 1) * dx, depth: 0 });
-
-  while (stack.length) {
-    const { a, b, depth } = stack.pop()!;
+  // 按层广度优先：所有区间先细到第 d 层，才有人进第 d+1 层，预算才分得公平。
+  // 此前用栈做深度优先、区间从右往左处理 —— 极点附近的指数级细分会在
+  // 轮到左侧区间之前就把预算耗尽，1/(x-1)² 整条左支、cot(x) 最左边一支
+  // 就是这样凭空消失的。输出最后按 x 排序，处理顺序本身不影响结果。
+  type Segment = { a: number; b: number; depth: number };
+  /** 处理一个区间：要么记下三个点，要么把两个半段交给下一层（`next`）。 */
+  const step = (a: number, b: number, depth: number, next: Segment[]): void => {
     const mid = (a + b) / 2;
     const fa = ev(a);
     const fb = ev(b);
@@ -1019,9 +1046,51 @@ export function sampleAdaptive(
 
     // Break detection: any non-finite value → lift the pen across this gap.
     if (!Number.isFinite(fa) || !Number.isFinite(fb) || !Number.isFinite(fm)) {
+      const aFin = Number.isFinite(fa);
+      const bFin = Number.isFinite(fb);
+      const mFin = Number.isFinite(fm);
+      // 两端有限、中点非有限：段内有一个奇点。两侧异号（1/x 在 0）或两侧
+      // 很陡（1/(x-1)²）都是真极点，两端之间必须抬笔，否则会被画成竖线；
+      // 两侧都平（sin(x)/x 在 0 的可去奇点）则保持连线，不在峰顶留缺口。
+      if (aFin && bFin && !mFin) {
+        const steep = (q: number, end: number): boolean =>
+          !Number.isFinite(q) || Math.abs(q - end) > 0.25 * Math.abs(end) + effectiveTol;
+        const q1 = ev(a + (b - a) / 4);
+        const q3 = ev(a + (3 * (b - a)) / 4);
+        if (fa * fb < 0 || steep(q1, fa) || steep(q3, fb)) pushGap(mid);
+      }
+      // 有限的一侧向奇点（或定义域边缘）逼近，曲线画到边而不是停在半路。
+      // 探出的那一段只有在边缘处**有界**时才交回正常的细分（定义域边缘、
+      // 可去奇点）；极点处无界，细分会在那里指数级地耗尽预算、把曲线
+      // 其余部分饿死 —— 而二分点本身对 1/x、ln(x) 这类奇点已是天然的
+      // 对数等距采样，足够画了。
+      const bounded = (edge: number, ref: number): boolean =>
+        Math.abs(ev(edge)) <= 8 * (Math.abs(ev(ref)) + effectiveTol);
+      if (aFin) {
+        const lo = approach(a, mFin ? b : mid);
+        if (depth < maxDepth && lo > a && bounded(lo, a)) {
+          next.push({ a, b: lo, depth: Math.max(depth + 1, maxDepth - REFINE_LEVELS) });
+        }
+      }
+      if (bFin) {
+        const hi = approach(b, mFin ? a : mid);
+        if (depth < maxDepth && hi < b && bounded(hi, b)) {
+          next.push({ a: hi, b, depth: Math.max(depth + 1, maxDepth - REFINE_LEVELS) });
+        }
+      }
+      // 两端都非有限、中点有限：段里藏着一段很窄的定义域（孤岛），
+      // 从中点向两侧探出它的边界，再在边界之间做一次正常的细分，
+      // 别让它整段消失、也别只剩几个点。
+      if (!aFin && !bFin && mFin) {
+        const left = approach(mid, a);
+        const right = approach(mid, b);
+        if (depth < maxDepth && right > left) {
+          next.push({ a: left, b: right, depth: Math.max(depth + 1, maxDepth - REFINE_LEVELS) });
+        }
+      }
       push(a);
       push(b);
-      continue;
+      return;
     }
 
     // Inline asymptote detection: opposite-signed endpoints that are BOTH
@@ -1030,26 +1099,45 @@ export function sampleAdaptive(
     if (fa * fb < 0 && Math.abs(fa) > wallThreshold && Math.abs(fb) > wallThreshold) {
       push(a);
       pushGap(b);
-      continue;
+      return;
     }
 
     // Midpoint-to-chord deviation (relative tolerance).
     const deviation = Math.abs(fm - (fa + fb) / 2);
     if (deviation > effectiveTol && depth < maxDepth && out.length < maxPoints) {
-      stack.push({ a, b: mid, depth: depth + 1 });
-      stack.push({ a: mid, b, depth: depth + 1 });
+      next.push({ a, b: mid, depth: depth + 1 });
+      next.push({ a: mid, b, depth: depth + 1 });
     } else {
       push(a);
       push(mid);
       push(b);
     }
+  };
+
+  let level: Segment[] = [];
+  for (let i = 0; i < segs; i++) level.push({ a: lo + i * dx, b: lo + (i + 1) * dx, depth: 0 });
+  while (level.length) {
+    const nextLevel: Segment[] = [];
+    for (const s of level) step(s.a, s.b, s.depth, nextLevel);
+    level = nextLevel;
   }
 
   // Cartesian: sort by x (NaN gap markers carry a finite x and sort with
   // the rest), then collapse consecutive real points that share an x. A NaN
   // gap is always kept even when it shares an x with a real point (pen-up),
   // and a real point following a gap is kept too (pen-down).
-  out.sort((p, q) => p.x - q.x);
+  //
+  // 同一 x 上抬笔标记必须排在真实点之前，且不依赖区间的处理顺序：
+  // 渐近线右侧的真实点 b 与左侧区间在 b 处的抬笔标记 x 相同，谁在前
+  // 决定了是「抬笔再落笔」还是「先把墙画完再抬笔」—— tan(x) 的每条
+  // 渐近线都曾被画成一根贯穿画布的竖线，根因就在这里。
+  out.sort((p, q) => {
+    if (p.x !== q.x) return p.x - q.x;
+    const pGap = !Number.isFinite(p.y);
+    const qGap = !Number.isFinite(q.y);
+    return pGap === qGap ? 0 : pGap ? -1 : 1;
+  });
+  let result2: PlotSample[] = out;
   if (out.length > 1) {
     const deduped: PlotSample[] = [out[0]];
     for (let i = 1; i < out.length; i++) {
@@ -1059,7 +1147,65 @@ export function sampleAdaptive(
         deduped.push(out[i]);
       }
     }
-    return deduped;
+    result2 = deduped;
+  }
+  return verifyAsymptotes(result2, ev);
+}
+
+/**
+ * 预算耗尽时的兜底校验。
+ *
+ * 细分以 `out.length < maxPoints` 为闸：预算用完后，剩下的段不再细分、
+ * 也未经中点验证就直接输出。若此时另一处恰好有一个极大的预扫幅值，
+ * 内联的「两侧都超过半个全局幅值」判据对这些渐近线就失效了。
+ *
+ * 这里只看**异号且两侧都不小**的相邻有限点：正常曲线过零时两侧都很小，
+ * 不会成为候选；真正的极点两侧一个很大的正数挨着一个很大的负数。
+ * 对候选再求一次中点：落在两端区间之外（超出 1/4 跨度）即判为渐近线抬笔。
+ */
+function verifyAsymptotes(
+  samples: PlotSample[],
+  ev: (x: number) => number,
+): PlotSample[] {
+  // 稳健尺度：|y − 中位数| 的中位数。比「全局最大幅值」可靠得多。
+  const ys: number[] = [];
+  for (const s of samples) if (Number.isFinite(s.y)) ys.push(s.y);
+  if (ys.length < 16) return samples;
+  ys.sort((a, b) => a - b);
+  const median = ys[ys.length >> 1];
+  const devs = ys.map((y) => Math.abs(y - median)).sort((a, b) => a - b);
+  const robust = Math.max(1.4826 * devs[devs.length >> 1], 1e-9);
+  const threshold = 4 * robust;
+
+  let candidate = false;
+  for (let i = 1; i < samples.length; i++) {
+    const p = samples[i - 1].y;
+    const q = samples[i].y;
+    if (p * q < 0 && Math.min(Math.abs(p), Math.abs(q)) > threshold) {
+      candidate = true;
+      break;
+    }
+  }
+  if (!candidate) return samples;
+
+  const out: PlotSample[] = [];
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    const prev = out.length ? out[out.length - 1] : null;
+    if (prev && Number.isFinite(prev.y) && Number.isFinite(s.y)) {
+      const p = prev.y;
+      const q = s.y;
+      if (p * q < 0 && Math.min(Math.abs(p), Math.abs(q)) > threshold) {
+        const m = ev((prev.x + s.x) / 2);
+        const lo = Math.min(p, q);
+        const hi = Math.max(p, q);
+        const slack = 0.25 * (hi - lo);
+        if (!Number.isFinite(m) || m < lo - slack || m > hi + slack) {
+          out.push({ x: s.x, y: NaN });
+        }
+      }
+    }
+    out.push(s);
   }
   return out;
 }

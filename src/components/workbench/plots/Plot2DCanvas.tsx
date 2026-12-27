@@ -825,7 +825,8 @@ export function Plot2DCanvas({
       const dark = theme === 'dark';
       // Themed colors read from CSS variables (cached per theme) so the canvas
       // stays in sync with the app's design tokens instead of hard-coded hex.
-      const themed = getThemedColors(theme);
+      // 以画布为作用域读令牌：它落在哪个壳里就跟哪个壳的底色。
+      const themed = getThemedColors(theme, canvas);
       const bg = themed.bg;
       const fg = themed.fg;
       const axisColor = themed.mutedFg;
@@ -2306,17 +2307,21 @@ function drawRoundRect(
   ctx.closePath();
 }
 
-function getCssVar(name: string, fallback: string): string {
+// 从画布自身读取：自定义属性沿继承链下来，画布落在哪套令牌作用域里
+// （全局 :root/.dark，或某个壳——如新版工作台的 .omni——覆盖的纸感令牌），
+// 就读到哪一套。此前固定读 <html>，换壳后画布底色与周围面板对不上。
+function getCssVar(scope: Element, name: string, fallback: string): string {
   if (typeof document === 'undefined') return fallback;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = getComputedStyle(scope).getPropertyValue(name).trim();
   return value || fallback;
 }
 
 /**
  * Per-theme cache of CSS-variable-derived colors. getCssVar reads computed
  * style on every call, which is expensive when done inside the per-frame
- * draw loop. We cache the full set of themed colors keyed by theme string so
- * the computed style is only re-read when the theme actually changes.
+ * draw loop. We cache the full set of themed colors per canvas element and
+ * theme string so the computed style is only re-read when the theme actually
+ * changes — or when a different canvas (in a different token scope) asks.
  */
 interface ThemedColors {
   bg: string;
@@ -2326,20 +2331,25 @@ interface ThemedColors {
   popoverFg: string;
   border: string;
 }
-const themedColorCache = new Map<'dark' | 'light', ThemedColors>();
-function getThemedColors(theme: 'dark' | 'light'): ThemedColors {
-  const cached = themedColorCache.get(theme);
+const themedColorCache = new WeakMap<Element, Map<'dark' | 'light', ThemedColors>>();
+function getThemedColors(theme: 'dark' | 'light', scope: Element): ThemedColors {
+  let byTheme = themedColorCache.get(scope);
+  if (!byTheme) {
+    byTheme = new Map();
+    themedColorCache.set(scope, byTheme);
+  }
+  const cached = byTheme.get(theme);
   if (cached) return cached;
   const dark = theme === 'dark';
   const colors: ThemedColors = {
-    bg: getCssVar('--background', dark ? '#1a1a1a' : '#ffffff'),
-    fg: getCssVar('--foreground', dark ? '#e0e0e0' : '#212121'),
-    mutedFg: getCssVar('--muted-foreground', dark ? '#9e9e9e' : '#616161'),
-    popover: getCssVar('--popover', dark ? '#303030' : '#ffffff'),
-    popoverFg: getCssVar('--popover-foreground', dark ? '#f5f5f5' : '#212121'),
-    border: getCssVar('--border', dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'),
+    bg: getCssVar(scope, '--background', dark ? '#1a1a1a' : '#ffffff'),
+    fg: getCssVar(scope, '--foreground', dark ? '#e0e0e0' : '#212121'),
+    mutedFg: getCssVar(scope, '--muted-foreground', dark ? '#9e9e9e' : '#616161'),
+    popover: getCssVar(scope, '--popover', dark ? '#303030' : '#ffffff'),
+    popoverFg: getCssVar(scope, '--popover-foreground', dark ? '#f5f5f5' : '#212121'),
+    border: getCssVar(scope, '--border', dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'),
   };
-  themedColorCache.set(theme, colors);
+  byTheme.set(theme, colors);
   return colors;
 }
 

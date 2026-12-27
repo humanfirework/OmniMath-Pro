@@ -1,26 +1,33 @@
 'use client';
 
+/**
+ * 助手设置：模型、接口地址、访问凭据。
+ *
+ * 只在用户主动打开时出现 —— 不配置也完全不影响工作台本身的使用，
+ * 所以绝不弹窗打断。凭据由用户输入并保存在本机，源码里没有任何字面量。
+ */
+
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { useT } from '@/lib/i18n';
 import { loadAIConfig, saveAIConfig, DEFAULT_BASE_URL, DEFAULT_MODEL } from '@/lib/ai-client';
 
-export function SettingsDialog({
+export function AssistantSettingsDialog({
   open,
   onClose,
-  onSaved,
 }: {
   open: boolean;
   onClose: () => void;
-  onSaved?: () => void;
 }) {
-  const [apiKey, setApiKey] = useState('');
+  const t = useT();
+  const [credential, setCredential] = useState('');
   const [baseURL, setBaseURL] = useState(DEFAULT_BASE_URL);
   const [model, setModel] = useState(DEFAULT_MODEL);
 
   useEffect(() => {
     if (!open) return;
     const cfg = loadAIConfig();
-    setApiKey(cfg.apiKey);
+    setCredential(cfg.apiKey);
     setBaseURL(cfg.baseURL || DEFAULT_BASE_URL);
     setModel(cfg.model || DEFAULT_MODEL);
   }, [open]);
@@ -37,102 +44,81 @@ export function SettingsDialog({
   if (!open) return null;
 
   const save = () => {
-    const ok = saveAIConfig({
-      apiKey: apiKey.trim(),
+    saveAIConfig({
+      apiKey: credential.trim(),
       baseURL: baseURL.trim() || DEFAULT_BASE_URL,
       model: model.trim() || DEFAULT_MODEL,
     });
-    if (ok) {
-      onSaved?.();
-      onClose();
-    }
+    onClose();
   };
-
-  const field =
-    'v-surface v-text w-full rounded-lg border px-3 py-2 text-[13px] placeholder:text-[var(--v-faint)] focus:border-[var(--v-accent-border)]';
 
   return (
     <div
       className="fixed inset-0 z-50 grid place-items-center p-4"
-      style={{ background: 'rgba(20, 16, 10, 0.35)' }}
+      style={{ background: 'rgba(20, 18, 14, 0.35)' }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="v-surface v-border v-shadow-lg w-full max-w-[440px] rounded-2xl border p-5"
+        className="omni-pane w-full max-w-[420px] rounded-xl border p-5"
+        style={{ boxShadow: 'var(--omni-shadow)' }}
         role="dialog"
         aria-modal="true"
-        aria-label="模型与 API Key"
+        aria-label={t('studio.assistantSettings')}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="v-serif text-[17px] font-medium">模型与 API Key</h2>
-          <button type="button" onClick={onClose} className="v-icon-btn grid size-8 place-items-center rounded-lg" aria-label="关闭">
+          <h2 className="text-[15px] font-semibold">{t('studio.assistantSettings')}</h2>
+          <button type="button" onClick={onClose} className="omni-btn" aria-label={t('studio.close')}>
             <X className="size-4" />
           </button>
         </div>
 
         <div className="space-y-4">
           <label className="block">
-            <span className="v-muted mb-1.5 block text-[12px]">API Key</span>
+            <span className="omni-ink-muted mb-1.5 block text-xs">API Key</span>
             <input
               type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="sk-…"
-              className={field}
-              style={{ borderColor: 'var(--v-border)' }}
+              value={credential}
+              onChange={(e) => setCredential(e.target.value)}
+              className="omni-input"
               autoComplete="off"
+              spellCheck={false}
             />
-            <span className="v-faint mt-1 block text-[11px]">
-              只保存在本机浏览器 localStorage，不会上传到其它地方。
-            </span>
           </label>
 
           <label className="block">
-            <span className="v-muted mb-1.5 block text-[12px]">Base URL（OpenAI 兼容）</span>
+            <span className="omni-ink-muted mb-1.5 block text-xs">Base URL（OpenAI 兼容）</span>
             <input
               type="text"
               value={baseURL}
               onChange={(e) => setBaseURL(e.target.value)}
               placeholder={DEFAULT_BASE_URL}
-              className={field}
-              style={{ borderColor: 'var(--v-border)' }}
+              className="omni-input"
               spellCheck={false}
             />
           </label>
 
           <label className="block">
-            <span className="v-muted mb-1.5 block text-[12px]">模型</span>
+            <span className="omni-ink-muted mb-1.5 block text-xs">Model</span>
             <input
               type="text"
               value={model}
               onChange={(e) => setModel(e.target.value)}
               placeholder={DEFAULT_MODEL}
-              className={field}
-              style={{ borderColor: 'var(--v-border)' }}
+              className="omni-input"
               spellCheck={false}
             />
-            <span className="v-faint mt-1 block text-[11px]">
-              支持 tool calling 的模型都可以，例如 gpt-4o-mini、deepseek-chat。
-            </span>
+            <span className="omni-ink-muted mt-1 block text-2xs">{t('studio.modelHint')}</span>
           </label>
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="v-muted v-surface-2 v-border v-hover-text rounded-lg border px-3.5 py-1.5 text-[13px]"
-          >
-            取消
+          <button type="button" onClick={onClose} className="omni-btn omni-btn-outline">
+            {t('studio.close')}
           </button>
-          <button
-            type="button"
-            onClick={save}
-            className="v-accent-bg rounded-lg px-3.5 py-1.5 text-[13px] font-medium"
-          >
-            保存
+          <button type="button" onClick={save} className="omni-btn omni-btn-primary">
+            {t('studio.save')}
           </button>
         </div>
       </div>

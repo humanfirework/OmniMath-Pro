@@ -1,0 +1,664 @@
+/* ────────────────────────────────────────────────────────────────
+ * OmniMath 工作台（/）— 主题与基础样式
+ *
+ * 设计取向：一张纸、一支笔。没有渐变、没有光晕、没有装饰性强调色；
+ * 层级靠留白与一条 1px 的线来分，颜色只留给内容（曲线、结果）。
+ *
+ * 两件事在这里一次做完：
+ *  1. 令牌：在 .omni 作用域内覆盖全局语义色（--background / --foreground /
+ *     --muted / --primary …）。挂进来的经典组件（Plot2DPanel、Plot3DScene、
+ *     线代 / 统计工作台…）全部通过 bg-background、text-foreground、border-border
+ *     取色，所以它们自动跟随这套纸感，一行都不用改。
+ *  2. 语义类：.omni-btn / .omni-seg / .omni-input / .omni-row …
+ *     组件里只写布局类的 Tailwind，颜色一律走这些类 —— 不再往 tsx 里
+ *     散落 bg-* / text-primary（设计令牌棘轮看的就是那些）。
+ *
+ * 深色跟随 html.dark。
+ * ──────────────────────────────────────────────────────────────── */
+
+/* ── 令牌：纸（浅） ─────────────────────────────────────────── */
+.omni {
+  --background: #faf9f6;          /* 工作区底：暖白纸 */
+  --foreground: #1f1d1a;          /* 墨 */
+  --surface-0: #faf9f6;
+  --surface-1: #ffffff;           /* 面板 */
+  --surface-2: #ffffff;           /* 浮层 / 对话框 */
+  --surface-3: #ffffff;           /* 悬浮控件 */
+  --surface-sunken: #f3f1eb;      /* 凹槽：输入框 */
+  --canvas: #ffffff;
+  --indent-guide: rgba(31, 29, 26, 0.06);
+
+  --card: #ffffff;
+  --card-foreground: #1f1d1a;
+  --popover: #ffffff;
+  --popover-foreground: #1f1d1a;
+
+  /* 墨蓝：只给「当前项 / 焦点 / 主按钮」三件事 */
+  --primary: #2b5a8c;
+  --primary-foreground: #ffffff;
+  --primary-bg-soft: rgba(43, 90, 140, 0.08);
+  --primary-shadow: rgba(43, 90, 140, 0.16);
+
+  --secondary: #f1efe8;
+  --secondary-foreground: #2f2c27;
+  --muted: #f1efe8;
+  --muted-foreground: #6b665c;
+
+  --accent: #ecebe3;
+  --accent-foreground: #1f1d1a;
+
+  --destructive: #b4392f;
+  --destructive-foreground: #ffffff;
+  --success: #2f7d5b;
+  --success-foreground: #ffffff;
+
+  --border: #e4e0d6;
+  --input: #d8d3c7;
+  --ring: #2b5a8c;
+
+  /* 与 lib/theme/series.ts 的浅色变体同序 */
+  --chart-1: #0f766e;
+  --chart-2: #b45309;
+  --chart-3: #e11d48;
+  --chart-4: #7c3aed;
+  --chart-5: #0284c7;
+
+  --sidebar: #faf9f6;
+  --sidebar-foreground: #1f1d1a;
+  --sidebar-primary: #2b5a8c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ecebe3;
+  --sidebar-accent-foreground: #1f1d1a;
+  --sidebar-border: #e4e0d6;
+  --sidebar-ring: #2b5a8c;
+
+  --teal: #0f766e;
+  --teal-foreground: #ffffff;
+  --amber: #b45309;
+  --rose: #e11d48;
+  --node-bg: #ffffff;
+  --node-border: #d8d3c7;
+  --connector: #2b5a8c;
+
+  --omni-shadow: 0 1px 2px rgba(40, 34, 24, 0.06), 0 4px 16px rgba(40, 34, 24, 0.06);
+  --omni-mono: var(--font-mono, ui-monospace, monospace);
+
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans, Inter, "Noto Sans SC", system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── 令牌：墨（深） ─────────────────────────────────────────── */
+.dark .omni {
+  --background: #1a1917;          /* 暖墨，不是 IDE 的冷蓝灰 */
+  --foreground: #ebe7de;
+  --surface-0: #1a1917;
+  --surface-1: #211f1c;
+  --surface-2: #262420;
+  --surface-3: #2c2a25;
+  --surface-sunken: #141311;
+  --canvas: #1a1917;
+  --indent-guide: rgba(235, 231, 222, 0.07);
+
+  --card: #211f1c;
+  --card-foreground: #ebe7de;
+  --popover: #262420;
+  --popover-foreground: #ebe7de;
+
+  --primary: #86b3e0;
+  --primary-foreground: #0f1a26;
+  --primary-bg-soft: rgba(134, 179, 224, 0.10);
+  --primary-shadow: rgba(134, 179, 224, 0.18);
+
+  --secondary: #2a2824;
+  --secondary-foreground: #ebe7de;
+  --muted: #2a2824;
+  --muted-foreground: #a39d91;
+
+  --accent: #2a2824;
+  --accent-foreground: #ebe7de;
+
+  --destructive: #e0706a;
+  --destructive-foreground: #1a1917;
+  --success: #6fc5a0;
+  --success-foreground: #0f1a14;
+
+  --border: #33302a;
+  --input: #3d3a33;
+  --ring: #86b3e0;
+
+  --chart-1: #2dd4bf;
+  --chart-2: #fbbf24;
+  --chart-3: #fb7185;
+  --chart-4: #a78bfa;
+  --chart-5: #38bdf8;
+
+  --sidebar: #1a1917;
+  --sidebar-foreground: #ebe7de;
+  --sidebar-primary: #86b3e0;
+  --sidebar-primary-foreground: #0f1a26;
+  --sidebar-accent: #2a2824;
+  --sidebar-accent-foreground: #ebe7de;
+  --sidebar-border: #33302a;
+  --sidebar-ring: #86b3e0;
+
+  --teal: #2dd4bf;
+  --teal-foreground: #0f1a1a;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --node-bg: #211f1c;
+  --node-border: #3d3a33;
+  --connector: #86b3e0;
+
+  --omni-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* ── 结构 ───────────────────────────────────────────────────── */
+.omni-pane {
+  background: var(--surface-1);
+  border-color: var(--border);
+}
+.omni-hairline {
+  border-color: var(--border);
+}
+.omni-sunken {
+  background: var(--surface-sunken);
+}
+.omni-muted-bg {
+  background: var(--muted);
+}
+.omni-ink-muted {
+  color: var(--muted-foreground);
+}
+.omni-ink {
+  color: var(--foreground);
+}
+.omni-accent {
+  color: var(--primary);
+}
+.omni-error {
+  color: var(--destructive);
+}
+
+/* ── 按钮：一种尺寸，一种样子 ───────────────────────────────── */
+/* 行内 flex 而不是 grid：单图标按钮照样居中，带「图标 + 文字」的
+   折叠头、链接式按钮则自然排成一行，不会各占一格竖着叠。 */
+.omni-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+.omni-btn:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.omni-btn:active {
+  background: var(--muted);
+}
+.omni-btn[aria-pressed="true"],
+.omni-btn[data-active="true"] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.omni-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.omni-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* 主按钮：墨蓝实底，只放在每屏最重要的那一个动作上 */
+.omni-btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+  font-weight: 500;
+}
+.omni-btn-primary:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  filter: brightness(1.08);
+}
+/* 细边框按钮：次要动作 */
+.omni-btn-outline {
+  border-color: var(--border);
+  background: var(--surface-1);
+  color: var(--foreground);
+}
+.omni-btn-outline:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.omni-btn-ghost {
+  border: none;
+}
+.omni-btn-close:hover {
+  background: #c0392b;
+  color: #ffffff;
+}
+
+/* ── 分段控件（顶部工具切换） ──────────────────────────────── */
+.omni-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+}
+.omni-seg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+.omni-seg-item:hover {
+  color: var(--foreground);
+}
+.omni-seg-item[data-active="true"] {
+  background: var(--surface-1);
+  border-color: var(--border);
+  color: var(--foreground);
+  box-shadow: 0 1px 1px rgba(40, 34, 24, 0.06);
+}
+.omni-seg-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* 状态栏里的小一号分段 */
+.omni-seg-item-sm {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.omni-seg:has(.omni-seg-item-sm) {
+  padding: 1px;
+  border-radius: 6px;
+}
+
+/* ── 状态点 ─────────────────────────────────────────────────── */
+.omni-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  opacity: 0.6;
+}
+.omni-dot-running {
+  background: var(--primary);
+  opacity: 1;
+  animation: omni-pulse 1s ease-in-out infinite;
+}
+.omni-dot-error {
+  background: var(--destructive);
+  opacity: 1;
+}
+@keyframes omni-pulse {
+  50% { opacity: 0.35; }
+}
+
+/* ── 输入 ───────────────────────────────────────────────────── */
+.omni-input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+.omni-input:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--primary-bg-soft);
+}
+.omni-input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.7;
+}
+
+/* ── 草稿行 ─────────────────────────────────────────────────── */
+.omni-line {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 28px;
+  column-gap: 4px;
+  align-items: start;
+  padding: 4px 8px 4px 4px;
+  border-bottom: 1px solid transparent;
+  border-radius: 6px;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.omni-line:hover {
+  background: var(--accent);
+}
+.omni-line:focus-within {
+  background: var(--surface-1);
+  border-bottom-color: var(--border);
+}
+/* 行的「身份」只靠前缀判断，与 model/classify 的优先级一致：
+   注释退成灰斜体，分节线是一条细线，参数指令用等宽体。 */
+.omni-line[data-kind="comment"] .omni-line-editor {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.omni-line[data-kind="section"] {
+  margin: 6px 0 2px;
+  border-bottom-color: var(--border);
+}
+.omni-line[data-kind="section"] .omni-line-editor {
+  color: var(--muted-foreground);
+  letter-spacing: 0.3em;
+}
+.omni-line[data-kind="param"] .omni-line-editor {
+  color: var(--muted-foreground);
+}
+/* 曲线是圆点，曲面是方点：一眼看出这一行画在 2D 还是 3D。 */
+.omni-swatch[data-shape="square"] {
+  border-radius: 2px;
+}
+.omni-line-editor {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--omni-mono);
+  font-size: 13px;
+  line-height: 26px;
+}
+.omni-line-editor:focus {
+  outline: none;
+  background: var(--surface-sunken);
+}
+.omni-line-editor::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.65;
+}
+/* 一行里「输入」下面挂的只读结果 */
+.omni-line-result {
+  grid-column: 2 / span 2;
+  min-width: 0;
+  padding: 2px 6px 4px;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.omni-line-result .katex {
+  font-size: 1.08em;
+}
+.omni-line-result.is-error {
+  color: var(--destructive);
+}
+.omni-gutter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 26px;
+  padding-right: 6px;
+  color: var(--muted-foreground);
+  font-family: var(--omni-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.omni-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+}
+.omni-swatch[aria-pressed="false"] {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
+  opacity: 0.5;
+}
+.omni-line .omni-line-remove {
+  opacity: 0;
+}
+.omni-line:hover .omni-line-remove,
+.omni-line:focus-within .omni-line-remove,
+.omni-line-remove:focus-visible {
+  opacity: 1;
+}
+/* 可信度徽章：小、灰、可悬停看完整陈述 */
+.omni-prov {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  line-height: 16px;
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: help;
+}
+.omni-prov-exact {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+}
+.omni-prov-low-confidence,
+.omni-prov-unverified {
+  color: #a16207;
+  border-color: color-mix(in srgb, #a16207 40%, transparent);
+}
+.dark .omni-prov-low-confidence,
+.dark .omni-prov-unverified {
+  color: #fbbf24;
+}
+.omni-prov-negative {
+  color: var(--destructive);
+  border-color: color-mix(in srgb, var(--destructive) 40%, transparent);
+}
+/* 分步展开 */
+.omni-steps-toggle {
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.omni-steps-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.omni-steps {
+  margin: 6px 0 2px;
+  padding-left: 18px;
+  list-style: decimal;
+  color: var(--foreground);
+}
+.omni-steps li {
+  margin: 4px 0;
+}
+.omni-btn-danger {
+  color: var(--destructive);
+}
+.omni-btn-danger:hover {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+/* ── 抽屉 ───────────────────────────────────────────────────── */
+.omni-drawer {
+  background: var(--surface-1);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--omni-shadow);
+}
+
+/* ── KaTeX 排版微调：结果里的公式略大于正文 ────────────────── */
+.omni .katex {
+  font-family: var(--font-math, "STIX Two Math", KaTeX_Main, serif);
+}
+
+/* ── 空态：一行字，不画卡片 ─────────────────────────────────── */
+.omni-empty {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+  max-width: 360px;
+  line-height: 1.7;
+}
+
+/* ── 文字链接（示例、次要动作） ─────────────────────────────── */
+.omni-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.omni-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.omni-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── 滚动条：细、贴边 ───────────────────────────────────────── */
+.omni ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.omni ::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.omni ::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.omni ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── 动效：只做 transform / opacity，尊重 reduce motion ─────── */
+@keyframes omni-rise {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.omni-rise {
+  animation: omni-rise 0.16s var(--motion-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .omni-rise { animation: none; }
+  .omni * { transition-duration: 0.01ms !important; }
+}
+
+/* ── 对话（助手抽屉）的 Markdown 排版 ──────────────────────── */
+.omni-md p { margin: 0.5em 0; }
+.omni-md p:first-child { margin-top: 0; }
+.omni-md p:last-child { margin-bottom: 0; }
+.omni-md h1, .omni-md h2, .omni-md h3 {
+  font-weight: 600;
+  margin: 1em 0 0.4em;
+  line-height: 1.35;
+}
+.omni-md h1 { font-size: 1.2em; }
+.omni-md h2 { font-size: 1.1em; }
+.omni-md h3 { font-size: 1em; }
+.omni-md ul, .omni-md ol { margin: 0.4em 0; padding-left: 1.35em; }
+.omni-md ul { list-style: disc; }
+.omni-md ol { list-style: decimal; }
+.omni-md li { margin: 0.2em 0; }
+.omni-md code {
+  font-family: var(--omni-mono);
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-sunken);
+}
+.omni-md pre {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  margin: 0.6em 0;
+}
+.omni-md pre code { background: transparent; padding: 0; }
+.omni-md blockquote {
+  border-left: 2px solid var(--border);
+  padding-left: 0.8em;
+  color: var(--muted-foreground);
+  margin: 0.5em 0;
+}
+.omni-md .katex-display { margin: 0.7em 0; overflow-x: auto; overflow-y: hidden; }
+.omni-md strong { font-weight: 600; }
+.omni-md a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 流式输出时的光标 */
+.omni-caret::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--foreground);
+  opacity: 0.5;
+  animation: omni-blink 1s steps(2) infinite;
+}
+@keyframes omni-blink { 50% { opacity: 0; } }

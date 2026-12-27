@@ -350,19 +350,20 @@ export function ParameterSliders({
 
   // 无自由参数时给出明确引导（而非一片空白）：让用户知道用
   // a*sin(x)+b 这类含参数表达式即可出现实时调节滑块。
+  // 只占一行：此前是两行说明文字，画布上方一直挂着一段话。
   if (params.length === 0) {
     const hasVisiblePlot = plots.some((p) => p.visible && p.plotType !== 'surface3d');
+    const hint = hasVisiblePlot
+      ? '在表达式里加入字母参数（如 a·x²+b 中的 a、b），就会出现可拖动的滑块'
+      : '输入含字母参数的表达式（如 a*sin(x)+b），就会出现可拖动的滑块';
     return (
-      <div className="border-t border-border/60 bg-background/40 px-3 py-2 text-xs text-muted-foreground">
-        <div className="flex items-center gap-1.5 font-medium">
-          <SlidersHorizontal className="size-3" />
-          <span>参数滑块</span>
-        </div>
-        <p className="mt-1 leading-relaxed">
-          {hasVisiblePlot
-            ? '当前表达式没有可调参数（如 a·x²+b 中的 a、b）。在表达式里加入字母参数即可出现可拖动滑块，实时改变曲线。'
-            : '还没有可见的 2D 曲线。输入如 a*sin(x)+b 的表达式并运行，即可出现可拖动滑块，实时改变曲线。'}
-        </p>
+      <div
+        className="flex h-7 items-center gap-1.5 overflow-hidden border-t border-border/60 bg-background/40 px-3 text-xs text-muted-foreground"
+        title={hint}
+      >
+        <SlidersHorizontal className="size-3 shrink-0" />
+        <span className="font-medium">参数滑块</span>
+        <span className="truncate opacity-70">· {hint}</span>
       </div>
     );
   }

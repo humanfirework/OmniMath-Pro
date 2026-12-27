@@ -19,7 +19,6 @@ import {
   House,
   LineChart,
   PencilRuler,
-  Sparkles,
   Workflow,
   CircleGauge,
 } from 'lucide-react';
@@ -64,7 +63,7 @@ const COPY: Record<'zh-CN' | 'en', Copy> = {
     basics: '基础工具',
     back: '返回工作台',
     command: '命令面板',
-    hint: '写一笔、跑一行、画一张图——不用先想清楚它在哪个菜单里。',
+    hint: '试试新版工作台：一行一条、输入即算，草稿与画布并排。',
     cards: {
       codePlot: {
         title: '代码画图',
@@ -117,7 +116,7 @@ const COPY: Record<'zh-CN' | 'en', Copy> = {
     basics: 'Core Tools',
     back: 'Back to Workbench',
     command: 'Command Palette',
-    hint: 'Write a stroke, run a line, draw a curve — without hunting through menus first.',
+    hint: 'Try the new workbench: one expression per line, results as you type, sheet and canvas side by side.',
     cards: {
       codePlot: {
         title: 'Code to Plot',
@@ -287,16 +286,17 @@ export function StudioHome() {
           </div>
         </header>
 
-        <section
-          className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/12 via-primary/5 to-transparent px-5 py-5 sm:px-6"
+        {/* 通向新版工作台（/）。此前这里是一条长得像输入框、实际不可交互的
+            渐变横条 —— 看着能输入，点了没反应。现在它是一个诚实的链接。 */}
+        <a
+          href="/"
+          className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/40 px-5 py-4 transition-colors hover:border-primary/40 hover:bg-card/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           aria-label={copy.hint}
         >
-          <div className="pointer-events-none absolute -right-8 -top-10 size-40 rounded-full bg-primary/15 blur-3xl" />
-          <div className="relative flex flex-wrap items-center gap-3">
-            <Sparkles className="size-4 text-muted-foreground" />
-            <p className="text-sm text-foreground/80">{copy.hint}</p>
-          </div>
-        </section>
+          <PencilRuler className="size-4 shrink-0 text-muted-foreground" />
+          <p className="text-sm text-foreground/80">{copy.hint}</p>
+          <ArrowRight className="ml-auto size-4 text-muted-foreground" />
+        </a>
 
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">

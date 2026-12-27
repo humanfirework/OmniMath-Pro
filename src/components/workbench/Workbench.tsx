@@ -24,11 +24,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { PanelLeftClose, PanelRight, PanelRightOpen, LayoutTemplate } from 'lucide-react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { toast } from 'sonner';
-import {
-  installPersistenceGuards,
-  setPersistenceFailureHandler,
-} from '@/lib/store/persistence';
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -38,11 +33,8 @@ import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useLayoutStore } from '@/lib/store/layoutStore';
 import { useSettingsStore } from '@/lib/store/settingsStore';
-import { setDefaultSampleCount } from '@/lib/plots/plot2d';
-import { setDefault3DResolution } from '@/lib/plots/plot3d';
-import { setResultPrecision } from '@/lib/engine/latex';
 import { inTauri } from '@/lib/tauri';
-import { setLocale as setI18nLocale, getLocale, t, useLocale } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { TitleBar } from '@/components/workbench/layout/TitleBar';
@@ -57,7 +49,7 @@ import { FloatingCalculator } from '@/components/workbench/panels/FloatingCalcul
 import { MobileWorkbench } from '@/components/workbench/MobileWorkbench';
 import { SettingsPanel } from '@/components/workbench/panels/SettingsPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { useShortcutsStore, SHORTCUTS_KEY } from '@/lib/store/shortcutsStore';
+import { useWorkbenchBoot } from '@/lib/hooks/useWorkbenchBoot';
 import { useGlobalShortcuts, registerShortcutHandler } from '@/lib/hooks/useGlobalShortcuts';
 import { cn } from '@/lib/utils';
 import type { ViewMode } from '@/lib/store/workbench';
@@ -85,6 +77,12 @@ const StatisticsWorkbench = lazy(() =>
 );
 const ControlTheoryWorkbench = lazy(() =>
   import('@/components/workbench/panels/ControlTheoryWorkbench').then((m) => ({ default: m.ControlTheoryWorkbench })),
+);
+// 「运行到独立画面」的浮窗宿主。它此前只挂在蓝图视图里，而蓝图已不在
+// 导航栏 —— 于是编辑器那个按钮把结果送进 store、提示成功，屏幕上却什么
+// 都不出现。挂在工作台根部，任何视图下点它都看得到结果。
+const RunResultsHost = lazy(() =>
+  import('@/components/workbench/runresults/RunResultsHost').then((m) => ({ default: m.RunResultsHost })),
 );
 
 /** 懒加载视图切换时的轻量占位图，避免白屏闪烁。 */
@@ -214,10 +212,8 @@ function FullScreenViews({ activeViewMode }: { activeViewMode: ViewMode }) {
 }
 
 export function Workbench() {
-  useLocale();
-  const loadFromStorage = useWorkbenchStore((s) => s.loadFromStorage);
-  const theme = useWorkbenchStore((s) => s.theme);
-  const locale = useWorkbenchStore((s) => s.locale);
+  // 恢复持久化状态、主题、语言、高级设置、持久化失败报警 —— 与新工作台共用。
+  useWorkbenchBoot();
   const sidePanelCollapsed = useWorkbenchStore((s) => s.sidePanelCollapsed);
   const viewMode = useWorkbenchStore((s) => s.viewMode);
   const setViewMode = useWorkbenchStore((s) => s.setViewMode);
@@ -233,10 +229,8 @@ export function Workbench() {
   // 布局状态（预览位置 / 尺寸）
   const previewPosition = useLayoutStore((s) => s.previewPosition);
   const previewSize = useLayoutStore((s) => s.previewSize);
-  const loadLayoutFromStorage = useLayoutStore((s) => s.loadFromStorage);
 
   // 快捷键
-  const loadShortcutsFromStorage = useShortcutsStore((s) => s.loadFromStorage);
   const setSettingsOpen = useSettingsStore((s) => s.setOpen);
   // 编辑器字号（zoomIn/zoomOut/resetView 快捷键操作对象）
   const editorFontSize = useSettingsStore((s) => s.editorFontSize);
@@ -244,14 +238,6 @@ export function Workbench() {
   // 符号面板开关（Ctrl/Cmd+/ 快捷键操作对象）
   const symbolPaletteOpen = useSettingsStore((s) => s.symbolPaletteOpen);
   const setSymbolPaletteOpen = useSettingsStore((s) => s.setSymbolPaletteOpen);
-
-  // 高级设置（模块级变量同步）：plot2d 采样点 / plot3d 分辨率 / latex 精度。
-  // 这些库文件无 React 上下文，无法直接订阅 store，故在 Workbench 挂载时
-  // 及设置变化时通过 setter 函数同步。历史记录上限（advancedHistoryLimit）
-  // 由 workbench store 的 addResult action 用 getState() 即时读取，无需此处同步。
-  const advancedPlotSamples = useSettingsStore((s) => s.advancedPlotSamples);
-  const advancedPlot3dResolution = useSettingsStore((s) => s.advancedPlot3dResolution);
-  const advancedResultPrecision = useSettingsStore((s) => s.advancedResultPrecision);
 
   // 窗口尺寸/全屏切换的触发计数器。Tauri 窗口 maximize/fullscreen 时
   // CSS 视口单位会变化但 React 不会自动重渲染，react-resizable-panels
@@ -262,91 +248,7 @@ export function Workbench() {
   // 激活全局快捷键监听（在 Workbench 挂载一次）
   useGlobalShortcuts();
 
-  // Mount: load persisted state once + install global error guards.
-  useEffect(() => {
-    loadFromStorage();
-    loadLayoutFromStorage();
-    loadShortcutsFromStorage();
-
-    const onUnhandledRejection = (e: PromiseRejectionEvent) => {
-      if (typeof console !== 'undefined') {
-        console.warn('[OmniMath] unhandled rejection:', e.reason);
-      }
-      e.preventDefault();
-    };
-    const onError = (e: ErrorEvent) => {
-      if (typeof console !== 'undefined') {
-        console.warn('[OmniMath] window error:', e.error ?? e.message);
-      }
-    };
-    // Window-level drag & drop guard.
-    //
-    // WebView2 (和部分浏览器) 在拖拽 HTML 元素时，若 drop 落在非明确放置目标上，
-    // 会触发默认行为——把 dataTransfer 当作 URL 或文件导航当前页面，导致
-    // 文件树内部的拖拽排序失效（拖到一半页面被"导航"走）。这里在 window 上
-    // 拦截 dragover/drop 并 preventDefault，阻止 WebView 的默认导航行为。
-    // React 合成事件（FilesPanel 自身的 dragover/drop 处理器）是独立监听器，
-    // 不受影响，仍会正常触发。
-    const onWindowDragOver = (e: DragEvent) => {
-      e.preventDefault();
-    };
-    const onWindowDrop = (e: DragEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener('unhandledrejection', onUnhandledRejection);
-    window.addEventListener('error', onError);
-    window.addEventListener('dragover', onWindowDragOver);
-    window.addEventListener('drop', onWindowDrop);
-    return () => {
-      window.removeEventListener('unhandledrejection', onUnhandledRejection);
-      window.removeEventListener('error', onError);
-      window.removeEventListener('dragover', onWindowDragOver);
-      window.removeEventListener('drop', onWindowDrop);
-    };
-  }, [loadFromStorage, loadLayoutFromStorage, loadShortcutsFromStorage]);
-
-  // Sync i18n locale with the store locale.
-  useEffect(() => {
-    if (getLocale() !== locale) setI18nLocale(locale);
-  }, [locale]);
-
-  /**
-   * 持久化失败必须说出口。此前 5 个 store 一律 `catch { /* ignore quota errors *\/ }`，
-   * 一旦 localStorage 满了，之后每次自动保存都静默失败，用户要到「下次打开发现
-   * 工作没了」才知道。这里把它变成一条不自动消失的提示。
-   */
-  useEffect(() => {
-    setPersistenceFailureHandler(({ key, bytes, reason, detail }) => {
-      toast.error(
-        reason === 'quota'
-          ? `本地存储空间已满（本次需写入约 ${(bytes / 1048576).toFixed(1)} MB），自动保存已停止。${detail ?? '请清理运行历史或图像曲线后再继续。'}`
-          : `自动保存失败（${key}），当前改动可能未落盘。${detail ?? ''}`,
-        { id: 'persistence-failure', duration: 0 },
-      );
-    });
-    installPersistenceGuards();
-    return () => setPersistenceFailureHandler(null);
-  }, []);
-
-  // Apply theme class to <html> whenever it changes.
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    if (theme === 'dark') document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
-  }, [theme]);
-
-  // 同步高级设置到 plot2d / plot3d / latex 的模块级默认值变量。
-  // 这些纯库文件不持有 React 上下文，需通过命令式 setter 在挂载及设置
-  // 变化时更新，保证采样密度 / 3D 网格分辨率 / 数值精度与用户设置一致。
-  useEffect(() => {
-    setDefaultSampleCount(advancedPlotSamples);
-  }, [advancedPlotSamples]);
-  useEffect(() => {
-    setDefault3DResolution(advancedPlot3dResolution);
-  }, [advancedPlot3dResolution]);
-  useEffect(() => {
-    setResultPrecision(advancedResultPrecision);
-  }, [advancedResultPrecision]);
+  // （启动序列见 useWorkbenchBoot。）
 
   // 监听 Tauri 窗口尺寸变化（maximize/restore/拖拽边缘/dpi 变化等）。
   // 触发 resizeTick 重渲染，让 react-resizable-panels 重新计算面板尺寸，
@@ -430,6 +332,9 @@ export function Workbench() {
         <GlobalCalcBar />
         <FloatingCalculator />
         <SettingsPanel />
+        <Suspense fallback={null}>
+          <RunResultsHost />
+        </Suspense>
       </>
     );
   }
@@ -683,6 +588,9 @@ export function Workbench() {
       <GlobalCalcBar />
       <FloatingCalculator />
       <SettingsPanel />
+      <Suspense fallback={null}>
+        <RunResultsHost />
+      </Suspense>
     </motion.div>
   );
 }

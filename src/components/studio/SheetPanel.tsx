@@ -1,0 +1,400 @@
+'use client';
+
+/**
+ * 草稿栏 —— 工作台的唯一输入口。
+ *
+ * 一行一条语句：输入即算、含 x 即画。它不是「另一个编辑器」，而是当前文档
+ * 的一种投影：行就是 docs[id].text 按 \n 切开的结果，改一行 = 改文档，
+ * 与经典工作台的脚本编辑器看到的是同一份内容。
+ *
+ * 键盘：Enter 在下方插入一行并聚焦；↑/↓ 在行首/行尾跨行；空行 Backspace
+ * 删行；Ctrl+Enter 显式运行并记入历史。
+ */
+
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronRight, Play, Plus, Trash2, X } from 'lucide-react';
+import { tf, useT } from '@/lib/i18n';
+import { describeProvenance } from '@/lib/engine/provenance';
+import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
+import { useStudioStore } from '@/lib/store/studioStore';
+import { Tex } from './Markdown';
+import type { EvalResult } from '@/lib/engine/types';
+
+/* ─── 一行的结果 ─────────────────────────────────────────────── */
+
+function LineResult({ result }: { result: EvalResult }) {
+  const t = useT();
+  const [showSteps, setShowSteps] = useState(false);
+
+  if (!result.success) {
+    return (
+      <div className="omni-line-result is-error">
+        {result.error}
+        {result.hint ? <span className="block opacity-80">{result.hint}</span> : null}
+      </div>
+    );
+  }
+  // 图形不占结果行：行首的色点已经说明「这一行是一条曲线」。
+  if (result.plotExpression) return null;
+
+  const steps = result.steps ?? [];
+  const prov = describeProvenance(result.provenance);
+  if (!result.latex && !result.result) return null;
+
+  return (
+    <div className="omni-line-result">
+      {result.latex ? <Tex latex={result.latex} /> : <span className="font-mono">{result.result}</span>}
+      {prov.visible && (
+        <span className={`omni-prov omni-prov-${prov.tone}`} title={prov.detail}>
+          {prov.label}
+        </span>
+      )}
+      {steps.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="omni-steps-toggle"
+            onClick={() => setShowSteps((v) => !v)}
+            aria-expanded={showSteps}
+          >
+            {showSteps ? t('studio.hideSteps') : tf('studio.showSteps', { n: steps.length })}
+          </button>
+          {showSteps && (
+            <ol className="omni-steps">
+              {steps.map((s, i) => (
+                <li key={i}>
+                  <Tex latex={s} display />
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ─── 一行 ───────────────────────────────────────────────────── */
+
+type LineKind = 'code' | 'comment' | 'section' | 'param';
+
+/** 只看前缀，与 model/classify 的判定优先级一致；这里只决定行的样子，不参与求值。 */
+function lineKind(value: string): LineKind {
+  const text = value.trim();
+  if (!text) return 'code';
+  if (text === '---' || text === '%%%') return 'section';
+  if (text.startsWith('#@param')) return 'param';
+  if (text.startsWith('#') || text.startsWith('//')) return 'comment';
+  return 'code';
+}
+
+interface LineProps {
+  index: number;
+  value: string;
+  result?: EvalResult;
+  plots?: { id: string; color: string; visible: boolean; plotType?: string }[];
+  placeholder: string;
+  isLast: boolean;
+  register: (el: HTMLInputElement | null) => void;
+  onChange: (value: string) => void;
+  onEnter: () => void;
+  onRemove: () => void;
+  onNavigate: (delta: 1 | -1, pos: 'start' | 'end') => void;
+  onTogglePlot: (id: string) => void;
+  onRunNow: () => void;
+}
+
+function SheetLine({
+  index,
+  value,
+  result,
+  plots,
+  placeholder,
+  isLast,
+  register,
+  onChange,
+  onEnter,
+  onRemove,
+  onNavigate,
+  onTogglePlot,
+  onRunNow,
+}: LineProps) {
+  const t = useT();
+  const [focused, setFocused] = useState(false);
+  const empty = value.trim() === '';
+  const kind = lineKind(value);
+
+  return (
+    <div className="omni-line" data-kind={kind} data-active={focused || undefined}>
+      <div className="omni-gutter">
+        {plots?.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="omni-swatch"
+            data-shape={p.plotType === 'surface3d' ? 'square' : undefined}
+            style={{ background: p.color }}
+            aria-pressed={p.visible}
+            aria-label={p.visible ? t('studio.hidePlot') : t('studio.showPlot')}
+            title={p.visible ? t('studio.hidePlot') : t('studio.showPlot')}
+            onClick={() => onTogglePlot(p.id)}
+          />
+        ))}
+        <span>{isLast && empty ? '' : index + 1}</span>
+      </div>
+      <input
+        ref={register}
+        className="omni-line-editor"
+        value={value}
+        placeholder={isLast ? placeholder : ''}
+        spellCheck={false}
+        autoComplete="off"
+        autoCapitalize="off"
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onKeyDown={(e) => {
+          const el = e.currentTarget;
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Enter' && e.ctrlKey) {
+            e.preventDefault();
+            onRunNow();
+          } else if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            onEnter();
+          } else if (e.key === 'Backspace' && el.value === '') {
+            e.preventDefault();
+            onRemove();
+          } else if (e.key === 'ArrowUp' && el.selectionStart === 0 && el.selectionEnd === 0) {
+            e.preventDefault();
+            onNavigate(-1, 'end');
+          } else if (e.key === 'ArrowDown' && el.selectionStart === el.value.length) {
+            e.preventDefault();
+            onNavigate(1, 'start');
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="omni-btn omni-line-remove"
+        aria-label={t('studio.deleteLine')}
+        title={t('studio.deleteLine')}
+        onClick={onRemove}
+        tabIndex={-1}
+      >
+        <X className="size-3.5" />
+      </button>
+      {result && <LineResult result={result} />}
+    </div>
+  );
+}
+
+/* ─── 变量 ───────────────────────────────────────────────────── */
+
+function VariablesSection() {
+  const t = useT();
+  const variables = useWorkbenchStore((s) => s.variables);
+  const removeVariable = useWorkbenchStore((s) => s.removeVariable);
+  const [open, setOpen] = useState(true);
+  const names = Object.keys(variables).sort();
+
+  return (
+    <div className="shrink-0 border-t omni-hairline">
+      <button
+        type="button"
+        className="omni-btn w-full justify-start px-3"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+        {t('studio.variables')}
+        <span className="omni-ink-muted">({names.length})</span>
+      </button>
+      {open && names.length === 0 && (
+        <p className="omni-ink-muted px-3 pb-2 text-2xs">{t('studio.noVariables')}</p>
+      )}
+      {/* 变量多时在区內滚动，不把上面的草稿挤扁。 */}
+      {open && names.length > 0 && (
+        <div className="max-h-40 overflow-y-auto pb-1">
+          {names.map((name) => {
+            const entry = variables[name];
+            return (
+              <div key={name} className="flex items-center gap-1 pr-1 pl-3">
+                <span className="truncate font-mono text-xs">
+                  {name} <span className="omni-ink-muted">=</span>
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs">
+                  {entry.latex ? <Tex latex={entry.latex} /> : <span className="font-mono">{String(entry.value)}</span>}
+                </span>
+                <button
+                  type="button"
+                  className="omni-btn"
+                  aria-label={`${t('studio.deleteVariable')} ${name}`}
+                  onClick={() => removeVariable(name)}
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── 面板 ───────────────────────────────────────────────────── */
+
+export function SheetPanel({ runNow }: { runNow: () => void }) {
+  const t = useT();
+  const text = useWorkbenchStore((s) => s.editorContent);
+  const togglePlotVisibility = useWorkbenchStore((s) => s.togglePlotVisibility);
+  const updateDocText = useFileSystemStore((s) => s.updateDocText);
+  const lineResults = useStudioStore((s) => s.lineResults);
+  const linePlots = useStudioStore((s) => s.linePlots);
+  const runState = useStudioStore((s) => s.runState);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const lines = useMemo(() => text.split('\n'), [text]);
+
+  const commit = useCallback(
+    (next: string[]) => {
+      const fs = useFileSystemStore.getState();
+      const id = fs.activeFileId ?? fs.ensureDraft();
+      updateDocText(id, next.join('\n'));
+    },
+    [updateDocText],
+  );
+
+  // 聚焦要等这一次 commit 落地（新行的 input 还没挂上）。用 setTimeout 而不是
+  // requestAnimationFrame：窗口不可见 / 不重绘时（最小化、被遮挡、内嵌 WebView）
+  // rAF 会被挂起，Enter 插入的新行就得不到焦点。
+  const focusLine = useCallback((i: number, pos?: 'start' | 'end') => {
+    window.setTimeout(() => {
+      const el = inputs.current[i];
+      if (!el) return;
+      el.focus();
+      if (pos === 'end') el.setSelectionRange(el.value.length, el.value.length);
+      else if (pos === 'start') el.setSelectionRange(0, 0);
+    }, 0);
+  }, []);
+
+  // 末尾始终留一个空行：它是「下一行写在这里」的占位，有输入即成为正式行。
+  // 对它做「插入 / 删除」之前，先把它本身落成正式行，再操作。
+  const trailingEmpty = lines.length > 0 && lines[lines.length - 1].trim() === '';
+  const rows = trailingEmpty ? lines : [...lines, ''];
+  const withVirtual = (i: number) => (i >= lines.length ? [...lines, ''] : lines);
+
+  const editLine = (i: number, value: string) => {
+    const next = withVirtual(i).slice();
+    next[i] = value;
+    commit(next);
+  };
+
+  const insertAfter = (i: number) => {
+    const next = withVirtual(i).slice();
+    next.splice(i + 1, 0, '');
+    commit(next);
+    focusLine(i + 1, 'start');
+  };
+
+  const removeLine = (i: number) => {
+    const base = withVirtual(i);
+    if (base.length <= 1) {
+      commit(['']);
+      focusLine(0, 'start');
+      return;
+    }
+    const next = base.slice();
+    next.splice(i, 1);
+    commit(next);
+    focusLine(Math.max(0, i - 1), 'end');
+  };
+
+  const navigate = (i: number, delta: 1 | -1, pos: 'start' | 'end') => {
+    const target = i + delta;
+    if (target < 0 || target >= rows.length) return;
+    focusLine(target, pos);
+  };
+
+  const clear = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      window.setTimeout(() => setConfirmClear(false), 2500);
+      return;
+    }
+    setConfirmClear(false);
+    commit(['']);
+    focusLine(0, 'start');
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex h-10 shrink-0 items-center gap-1 border-b px-2 omni-hairline">
+        <h2 className="px-1 text-sm font-semibold">{t('studio.sheetTitle')}</h2>
+        <span className="flex-1" />
+        <button
+          type="button"
+          className="omni-btn"
+          onClick={() => {
+            if (!trailingEmpty) insertAfter(lines.length - 1);
+            else focusLine(lines.length - 1, 'end');
+          }}
+          title={t('studio.addLine')}
+          aria-label={t('studio.addLine')}
+        >
+          <Plus className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          className="omni-btn"
+          onClick={runNow}
+          title={t('studio.runNow')}
+          aria-label={t('studio.run')}
+          aria-disabled={runState === 'running'}
+        >
+          <Play className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          className={`omni-btn${confirmClear ? ' omni-btn-danger' : ''}`}
+          onClick={clear}
+          title={confirmClear ? t('studio.clearConfirm') : t('studio.clearSheet')}
+          aria-label={t('studio.clearSheet')}
+        >
+          <Trash2 className="size-3.5" />
+        </button>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto py-1">
+        {rows.map((value, i) => (
+          <SheetLine
+            key={i}
+            index={i}
+            value={value}
+            isLast={i === rows.length - 1}
+            placeholder={t('studio.placeholder')}
+            result={lineResults[i + 1]}
+            plots={linePlots[i + 1]}
+            register={(el) => {
+              inputs.current[i] = el;
+            }}
+            onChange={(v) => editLine(i, v)}
+            onEnter={() => insertAfter(i)}
+            onRemove={() => removeLine(i)}
+            onNavigate={(d, pos) => navigate(i, d, pos)}
+            onTogglePlot={togglePlotVisibility}
+            onRunNow={runNow}
+          />
+        ))}
+        {rows.length === 1 && rows[0] === '' && (
+          <p className="omni-ink-muted px-3 pt-6 pb-2 text-xs">{t('studio.emptySheet')}</p>
+        )}
+      </div>
+
+      <VariablesSection />
+    </div>
+  );
+}

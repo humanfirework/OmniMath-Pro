@@ -161,7 +161,6 @@ import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useRunResultsStore, type RunCurve } from '@/lib/store/runResultsStore';
 import { useAIContextStore } from '@/lib/store/aiContextStore';
 import { AiPromptInput } from '@/components/workbench/ai/AiPromptInput';
-import { RunResultsHost } from '../runresults/RunResultsHost';
 import type { BezierPathData, BezierSegmentData } from '../plots/Plot2DCanvas';
 import {
   NODE_TYPES,
@@ -2718,8 +2717,8 @@ function NodePipelineInner() {
         onDoubleClick={onCanvasDoubleClick}
         onContextMenu={onCanvasContextMenu}
       >
-        {/* 独立运行结果面板（MATLAB figure 风格浮窗，多开/拖拽/缩放） */}
-        <RunResultsHost />
+        {/* 独立运行结果浮窗由宿主工作台在根部挂载（见 Workbench / 新工作台），
+            不再只活在蓝图视图里 —— 否则其它视图的「运行到独立画面」看不到结果。 */}
 
         {/* P2-5: 流水线运行中浮层 + 逐节点进度 */}
         <AnimatePresence>
