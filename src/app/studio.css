@@ -53,7 +53,8 @@
   --success-foreground: #ffffff;
 
   --border: #e4e0d6;
-  --input: #d8d3c7;
+  /* 表单边界 ≥3:1（WCAG 1.4.11）：浅底上 #8f8775 ≈ 3.4:1 */
+  --input: #8f8775;
   --ring: #2b5a8c;
 
   /* 与 lib/theme/series.ts 的浅色变体同序 */
@@ -127,7 +128,8 @@
   --success-foreground: #0f1a14;
 
   --border: #33302a;
-  --input: #3d3a33;
+  /* 表单边界 ≥3:1（WCAG 1.4.11）：墨底上 #77715f ≈ 3.6:1 */
+  --input: #77715f;
   --ring: #86b3e0;
 
   --chart-1: #2dd4bf;
@@ -340,7 +342,7 @@
   height: 30px;
   padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--input);
   background: var(--surface-1);
   color: var(--foreground);
   font: inherit;
