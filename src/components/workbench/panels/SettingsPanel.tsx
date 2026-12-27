@@ -76,12 +76,13 @@ import type { TranslationDict } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { inTauri, setMinimizeToTray as syncMinimizeToTray } from '@/lib/tauri';
 import { toast } from 'sonner';
+import pkg from '@/../package.json';
 
 type Category = 'appearance' | 'editor' | 'layout' | 'data' | 'export' | 'language' | 'shortcuts' | 'advanced' | 'about';
 
 // 版本号优先取构建期注入的 NEXT_PUBLIC_APP_VERSION（与 package.json 对齐），
-// 缺失时回退到 package.json 中的版本（0.1.4）。
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.4';
+// 缺失时直接读 package.json 的 version，不再写死数字。
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? pkg.version;
 
 // 关于页相关链接（仓库地址取自 package.json: humanfirework/OmniMath-Pro）。
 const ABOUT_LINKS: { emoji: string; label: string; url: string }[] = [

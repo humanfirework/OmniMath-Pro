@@ -18,11 +18,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { t } from '@/lib/i18n';
+import pkg from '@/../package.json';
 
 /** 兜底：若 onEnded 未触发，最长停留时间（ms）。 */
 const MAX_MS = 6000;
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.4';
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? pkg.version;
 
 export function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const [exiting, setExiting] = useState(false);

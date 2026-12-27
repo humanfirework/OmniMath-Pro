@@ -9,8 +9,10 @@ import { useT, tf } from '@/lib/i18n';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useStudioStore } from '@/lib/store/studioStore';
 import type { InputMode } from '@/lib/engine/types';
+import pkg from '@/../package.json';
 
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.4';
+// 版本号始终跟 package.json 走，不再写死数字（以前写死 0.1.4，升版本后界面会一直显示旧号）。
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? pkg.version;
 
 const MODES: { id: InputMode; label: string }[] = [
   { id: 'simple', label: 'Simple' },
