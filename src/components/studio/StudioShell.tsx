@@ -67,7 +67,12 @@ export function StudioShell({ hidden = false }: { hidden?: boolean }) {
         <TopBar />
         <main className="flex min-h-0 min-w-0 flex-1">
           {!sheetCollapsed && (
-            <aside className="omni-pane w-[340px] shrink-0 border-r omni-hairline" aria-label="sheet">
+            // 窗口很窄（<768px）时草稿栏让位给舞台：否则 340px 只给主区留 264px，
+            // 统计 / 求解这类工作台就没法看了。宽屏下依旧固定 340px。
+            <aside
+              className="omni-pane w-[340px] shrink-0 border-r omni-hairline max-md:hidden"
+              aria-label="sheet"
+            >
               <SheetPanel runNow={runNow} />
             </aside>
           )}

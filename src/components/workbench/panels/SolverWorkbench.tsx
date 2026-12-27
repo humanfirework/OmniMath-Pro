@@ -361,7 +361,7 @@ function EquationSection() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       {/* 输入区 */}
       <div className="space-y-3">
         <div>
@@ -595,7 +595,7 @@ function SystemSection() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-xs text-muted-foreground">{t('solverSystemInput')}</label>
@@ -781,7 +781,7 @@ function DerivativeSection() {
   })();
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-xs text-muted-foreground">{t('solverCalcInput')}</label>
@@ -964,7 +964,7 @@ function IntegralSection() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-xs text-muted-foreground">{t('solverCalcInput')}</label>
@@ -1194,7 +1194,7 @@ function LimitSection() {
         : pointText.trim() || '0';
 
   return (
-    <div className="grid grid-cols-[minmax(300px,380px)_1fr] gap-5">
+    <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(300px,380px)_1fr] gap-5">
       <div className="space-y-3">
         <div>
           <label className="text-xs text-muted-foreground">{t('solverCalcInput')}</label>
@@ -1301,9 +1301,33 @@ export function SolverWorkbench() {
   const active = NAV_ITEMS.find((n) => n.id === kind) ?? NAV_ITEMS[0];
 
   return (
-    <div className="h-full w-full flex min-h-0 bg-background/40">
-      {/* ─── 左侧求解类型导航 ─────────────────────────────────── */}
-      <aside className="w-64 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
+    <div className="@container flex h-full w-full min-h-0 flex-col bg-background/40">
+      {/* ─── 窄容器：顶部标签条（宽容器时隐藏） ───────────────── */}
+      <div className="flex @4xl:hidden shrink-0 items-center gap-1 overflow-x-auto border-b border-border/60 bg-card/30 px-2 h-10">
+        <FunctionSquare className="size-3.5 shrink-0 text-muted-foreground" />
+        {NAV_ITEMS.map((item) => {
+          const isActive = item.id === kind;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setKind(item.id)}
+              className={cn(
+                'shrink-0 whitespace-nowrap rounded-md px-2.5 h-7 text-xs transition-colors',
+                isActive
+                  ? 'bg-accent text-foreground font-medium'
+                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+              )}
+            >
+              {t(item.labelKey)}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+      {/* ─── 左侧求解类型导航（仅宽容器） ─────────────────────── */}
+      <aside className="hidden @4xl:flex w-60 shrink-0 flex-col border-r border-border/60 bg-card/30">
         <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
           <FunctionSquare className="size-3.5 text-primary" />
           <span className="text-sm font-semibold tracking-tight">{t('solverWorkbenchTitle')}</span>
@@ -1352,8 +1376,8 @@ export function SolverWorkbench() {
 
       {/* ─── 右侧主区域（响应式：min-w-0 避免窗口缩放/全屏时溢出错位） ── */}
       <main className="flex-1 min-w-0 min-h-0 flex flex-col">
-        {/* 标题条 */}
-        <div className="shrink-0 h-11 px-4 flex items-center gap-2 border-b border-border/60 bg-background/30">
+        {/* 标题条（宽容器才有；窄容器时标题就是上面的标签） */}
+        <div className="hidden @4xl:flex shrink-0 h-11 px-4 items-center gap-2 border-b border-border/60 bg-background/30">
           <active.icon className="size-4 text-primary" />
           <span className="text-base font-semibold tracking-tight">{t(active.labelKey)}</span>
           <span className="text-xs text-muted-foreground">{t(active.descKey)}</span>
@@ -1361,7 +1385,7 @@ export function SolverWorkbench() {
 
         <ScrollArea className="flex-1 min-h-0">
           {/* 保持挂载：各求解类型仅用 CSS 隐藏，切换时保留输入/结果，避免回到默认 */}
-          <div className="p-4">
+          <div className="@container p-3 @3xl:p-4">
             <div className={cn(kind !== 'equation' && 'hidden')}><EquationSection /></div>
             <div className={cn(kind !== 'system' && 'hidden')}><SystemSection /></div>
             <div className={cn(kind !== 'derivative' && 'hidden')}><DerivativeSection /></div>
@@ -1370,6 +1394,7 @@ export function SolverWorkbench() {
           </div>
         </ScrollArea>
       </main>
+      </div>
     </div>
   );
 }

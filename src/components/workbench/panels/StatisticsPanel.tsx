@@ -1466,7 +1466,7 @@ const DIST_PARAMS: Record<DistType, DistParam[]> = {
  * ================================================================== */
 export function StatisticsPanel() {
   return (
-    <div className="h-full flex flex-col bg-card/30">
+    <div className="@container h-full flex flex-col bg-card/30">
       <Tabs defaultValue="descriptive" className="flex-1 flex flex-col min-h-0 gap-0">
         <div className="shrink-0 px-3 pt-2.5 pb-2 border-b border-border/60">
           <TabsList className="grid grid-cols-4 w-full h-7 text-xs">
@@ -1872,7 +1872,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
             className="rounded-md border border-border/60 bg-background/30 p-1.5 text-foreground space-y-2"
           >
             {chartType === 'histogram' && (
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-2 lg:max-w-[820px]">
+              <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1fr)_auto] gap-2 @3xl:max-w-[820px]">
                 <div className="relative">
                   <div className="flex items-center justify-between mb-1 px-1">
                     <div className="text-xs text-muted-foreground">
@@ -1948,7 +1948,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
                   />
                 </div>
                 {distSummary && (
-                  <div className="grid grid-cols-1 gap-2 text-xs rounded-md border border-border/60 bg-muted/20 p-2 lg:w-[220px]">
+                  <div className="grid grid-cols-1 gap-2 text-xs rounded-md border border-border/60 bg-muted/20 p-2 @3xl:w-[220px]">
                     <div className="text-xs font-medium text-muted-foreground">分布摘要</div>
                     <div className="space-y-1">
                       <div className="rounded bg-background/40 px-2 py-1.5">
@@ -2069,7 +2069,7 @@ export function DescriptiveStatsTab({ fullscreen = false }: { fullscreen?: boole
   ) : null;
 
   return (
-    <div className={cn('space-y-3', fullscreen ? 'grid grid-cols-1 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-4 p-3' : 'p-3')}>
+    <div className={cn('space-y-3', fullscreen ? 'grid grid-cols-1 @3xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] gap-4 p-3' : 'p-3')}>
       <div className="space-y-3 min-w-0">
       {/* ===== Task 10a: 实时预览徽章 ===== */}
       <div className="flex flex-wrap gap-1.5 items-center">
@@ -2980,7 +2980,7 @@ export function DistributionTab({ fullscreen = false }: { fullscreen?: boolean }
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] gap-4 p-3 lg:max-w-6xl">
+    <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)] gap-4 p-3 @4xl:max-w-6xl">
       <div className="space-y-3 min-w-0">
       {/* Distribution selector */}
       <div>
@@ -3205,7 +3205,7 @@ export function HypothesisTab() {
   const [testType, setTestType] = useState<TestType>('ttest');
 
   return (
-    <div className="p-3 space-y-3 lg:max-w-lg">
+    <div className="p-3 space-y-3 @3xl:max-w-lg">
       <div>
         <label className="text-xs text-muted-foreground mb-1 block">检验类型</label>
         <Select value={testType} onValueChange={(v) => setTestType(v as TestType)}>
@@ -4119,7 +4119,7 @@ export function RegressionTab() {
     : '';
 
   return (
-    <div className="p-3 space-y-3 lg:max-w-2xl">
+    <div className="p-3 space-y-3 @3xl:max-w-2xl">
       <div>
         <label className="text-xs text-muted-foreground mb-1 block">X 数据（逗号/空格分隔）</label>
         <Textarea

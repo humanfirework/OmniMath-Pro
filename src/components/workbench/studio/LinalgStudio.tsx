@@ -6,16 +6,18 @@
  * 旧的全屏线代工作台有矩阵列表 + 7 个标签 + 多列网格，窗口一小就铺满整页。
  * 这里只保留最常用的一条路径：
  *   一个矩阵 → 五个运算 → 结果卡片。
- * 需要完整能力时再打开经典工作台（动态加载，不拖慢首屏）。
+ * 需要完整能力（分解 / 方程组 / 向量 / 正交化…）时去经典工作台 —— 那里是
+ * 全窗口布局，不会被工作室右侧 500 多像素挤坏。以前是 inline 内嵌
+ * LinearAlgebraWorkbench，窄容器下标签叠成一团、KaTeX 预览被截断，所以改掉。
  */
 
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
 import {
-  ArrowLeft,
   Calculator,
+  Check,
+  Copy,
+  ExternalLink,
   Grid3x3,
-  Maximize2,
   Minus,
   Plus,
   RotateCcw,
@@ -25,21 +27,6 @@ import { math } from '@/lib/engine/mathInstance';
 import { matrixRank, transpose } from '@/lib/engine/matrixCore';
 import { useLocale } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-
-const AdvancedLinalg = dynamic(
-  () =>
-    import('../panels/LinearAlgebraWorkbench').then((m) => ({
-      default: m.LinearAlgebraWorkbench,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="grid h-full place-items-center text-xs text-muted-foreground">
-        加载完整工作台…
-      </div>
-    ),
-  },
-);
 
 type Op = 'det' | 'transpose' | 'inv' | 'rank' | 'eigs';
 
@@ -75,12 +62,14 @@ interface Copy {
   random: string;
   clear: string;
   full: string;
+  copy: string;
+  copied: string;
 }
 
 const COPY: Record<'zh-CN' | 'en', Copy> = {
   'zh-CN': {
     title: '线性代数 · 矩阵实验室',
-    subtitle: '一个矩阵、五个常用运算。需要完整工作台时再展开。',
+    subtitle: '一个矩阵、五个常用运算。分解、方程组、向量运算等完整功能在经典工作台。',
     advanced: '完整工作台',
     back: '返回紧凑视图',
     matrix: '矩阵 A',
@@ -102,10 +91,12 @@ const COPY: Record<'zh-CN' | 'en', Copy> = {
     random: '随机',
     clear: '清零',
     full: '完整工作台',
+    copy: '复制结果',
+    copied: '已复制',
   },
   en: {
     title: 'Linear Algebra · Matrix Lab',
-    subtitle: 'One matrix, five core operations. Expand only when you need the full workbench.',
+    subtitle: 'One matrix, five core operations. Decompositions, systems and vector ops live in the classic workbench.',
     advanced: 'Full Workbench',
     back: 'Back to Compact',
     matrix: 'Matrix A',
@@ -127,6 +118,8 @@ const COPY: Record<'zh-CN' | 'en', Copy> = {
     random: 'Random',
     clear: 'Clear',
     full: 'Full Workbench',
+    copy: 'Copy result',
+    copied: 'Copied',
   },
 };
 
@@ -157,6 +150,7 @@ function parseMatrix(cells: string[][]): number[][] | null {
   for (const row of cells) {
     const clean: number[] = [];
     for (const cell of row) {
+      if (cell.trim() === '') return null; // 空格子不再被 Number('') = 0 悄悄吃成 0
       const n = Number(cell);
       if (!Number.isFinite(n)) return null;
       clean.push(Object.is(n, -0) ? 0 : n);
@@ -164,6 +158,25 @@ function parseMatrix(cells: string[][]): number[][] | null {
     out.push(clean);
   }
   return out;
+}
+
+/**
+ * mathjs 的 inv() 可能返回普通数组，也可能返回 Matrix 对象（取决于实例配置 /
+ * 版本），两种都要接住。以前直接 .toArray() 对数组抛
+ * 「toArray is not a function」，点「逆矩阵」就报运算失败。
+ */
+function toNumberMatrix(v: unknown): number[][] | null {
+  let arr: unknown = v;
+  if (!Array.isArray(arr)) {
+    const maybe = (v as { toArray?: () => unknown } | null)?.toArray;
+    if (typeof maybe === 'function') arr = maybe.call(v);
+  }
+  if (!Array.isArray(arr)) return null;
+  const rows = arr.map((row) =>
+    Array.isArray(row) ? row.map((x) => (typeof x === 'number' ? x : Number(x))) : [Number(row)],
+  );
+  if (rows.some((r) => r.some((n) => !Number.isFinite(n)))) return null;
+  return rows;
 }
 
 function fmt(n: number): string {
@@ -204,12 +217,61 @@ function MatrixGrid({ matrix }: { matrix: number[][] }) {
   );
 }
 
+function ResultCardView({ r, copy }: { r: ResultCard; copy: Copy }) {
+  const [copied, setCopied] = useState(false);
+  const payload = r.matrix
+    ? r.matrix.map((row) => row.map(fmt).join(', ')).join('\n')
+    : r.value;
+  const onCopy = () => {
+    if (!navigator.clipboard) return;
+    void navigator.clipboard
+      .writeText(payload)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1400);
+      })
+      .catch(() => {});
+  };
+  return (
+    <div
+      className={cn(
+        'rounded-lg border px-3 py-2',
+        r.error ? 'border-rose-500/30 bg-rose-500/5' : 'border-border/60 bg-background/60',
+      )}
+    >
+      <div className="flex items-center gap-1">
+        <div className="text-2xs font-medium text-muted-foreground">{r.title}</div>
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={onCopy}
+          className="rounded p-1 text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground"
+          title={copied ? copy.copied : copy.copy}
+          aria-label={copied ? copy.copied : copy.copy}
+        >
+          {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+        </button>
+      </div>
+      {r.value ? (
+        <div
+          className={cn(
+            'mt-1 break-words font-mono text-xs tabular-nums',
+            r.error ? 'text-rose-500' : 'text-foreground',
+          )}
+        >
+          {r.value}
+        </div>
+      ) : null}
+      {r.matrix ? <MatrixGrid matrix={r.matrix} /> : null}
+    </div>
+  );
+}
+
 export function LinalgStudio() {
   const locale = useLocale();
   const copy = COPY[locale] ?? COPY['zh-CN'];
   const [cells, setCells] = useState<string[][]>(() => identityCells(3));
   const [results, setResults] = useState<ResultCard[]>([]);
-  const [advanced, setAdvanced] = useState(false);
 
   const rows = cells.length;
   const cols = cells[0]?.length ?? 1;
@@ -237,8 +299,8 @@ export function LinalgStudio() {
           break;
         }
         case 'inv': {
-          const inv = math.inv(m) as unknown as { toArray: () => number[][] };
-          const arr = inv.toArray();
+          const arr = toNumberMatrix(math.inv(m));
+          if (!arr) throw new Error(copy.error);
           addResult({ title: 'A⁻¹', value: '', matrix: arr });
           break;
         }
@@ -266,29 +328,8 @@ export function LinalgStudio() {
     }
   };
 
-  if (advanced) {
-    return (
-      <div className="flex h-full w-full flex-col bg-background">
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/60 bg-card/40 px-3">
-          <button
-            type="button"
-            onClick={() => setAdvanced(false)}
-            className="inline-flex h-6 items-center gap-1 rounded px-2 text-2xs text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
-          >
-            <ArrowLeft className="size-3" />
-            {copy.back}
-          </button>
-          <span className="text-2xs text-muted-foreground">{copy.full}</span>
-        </div>
-        <div className="min-h-0 flex-1">
-          <AdvancedLinalg />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="h-full w-full overflow-auto bg-background/40">
+    <div className="@container h-full w-full overflow-auto bg-background/40">
       <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
         <header className="flex flex-wrap items-start gap-3">
           <div className="grid size-10 place-items-center rounded-xl bg-cyan-500/10 text-cyan-500">
@@ -298,17 +339,17 @@ export function LinalgStudio() {
             <h1 className="text-base font-semibold text-foreground">{copy.title}</h1>
             <p className="mt-0.5 text-xs text-muted-foreground">{copy.subtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setAdvanced(true)}
+          <a
+            href="/classic/"
+            title={copy.full}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-xs text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
           >
-            <Maximize2 className="size-3.5" />
+            <ExternalLink className="size-3.5" />
             {copy.advanced}
-          </button>
+          </a>
         </header>
 
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_320px]">
           <section className="rounded-2xl border border-border/60 bg-card/40 p-3">
             <div className="flex items-center justify-between">
               <div className="text-xs font-medium text-foreground/80">{copy.matrix}</div>
@@ -437,30 +478,7 @@ export function LinalgStudio() {
                   {copy.empty}
                 </p>
               ) : (
-                results.map((r) => (
-                  <div
-                    key={r.id}
-                    className={cn(
-                      'rounded-lg border px-3 py-2',
-                      r.error
-                        ? 'border-rose-500/30 bg-rose-500/5'
-                        : 'border-border/60 bg-background/60',
-                    )}
-                  >
-                    <div className="text-2xs font-medium text-muted-foreground">{r.title}</div>
-                    {r.value ? (
-                      <div
-                        className={cn(
-                          'mt-1 break-words font-mono text-xs tabular-nums',
-                          r.error ? 'text-rose-500' : 'text-foreground',
-                        )}
-                      >
-                        {r.value}
-                      </div>
-                    ) : null}
-                    {r.matrix ? <MatrixGrid matrix={r.matrix} /> : null}
-                  </div>
-                ))
+                results.map((r) => <ResultCardView key={r.id} r={r} copy={copy} />)
               )}
             </div>
           </section>

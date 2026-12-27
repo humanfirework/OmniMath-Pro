@@ -104,10 +104,16 @@ describe('模块图：不允许新增「没有任何非测试文件引用」的�
    *    （`grep` 到的 28 处 "card" 全是 `bg-card` 这类 CSS 类名 —— 这正是本判据
    *     只看模块图、不看符号名字符串的原因）。删它安全，但它属于第三方模板，
    *     先钉住而不是顺手清掉。
+   *  - `LinearAlgebraWorkbench.tsx`：全窗口版线性代数工作台（7 个标签 + 固定
+   *    320px 网格）。V0.2.1 起工作室矩阵实验室的「完整工作台」入口改成跳转
+   *    /classic/ —— 它被塞进工作室右侧 500 多像素时标签叠成一团、KaTeX 预览被截断。
+   *    经典工作台里的 LinearAlgebraPanel 有同样的分解/方程组/向量功能，所以能力没丢；
+   *    这个文件暂时无人 import，接回或删除留作产品决策。
    */
   const KNOWN_UNIMPORTED = [
     'src/components/workbench/plots/CurveSetCorrection.tsx',
     'src/components/ui/card.tsx',
+    'src/components/workbench/panels/LinearAlgebraWorkbench.tsx',
   ];
 
   it('扫描本身要有效（模块数与名单长度都是信号）', () => {
