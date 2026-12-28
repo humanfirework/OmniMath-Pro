@@ -12,7 +12,7 @@
 
 import type { CompiledDocument } from '@/lib/model/compile';
 import type { LineOutcome } from '@/lib/model/run';
-import { DEFAULT_CARTESIAN_RANGE } from '@/lib/engine/types';
+import { DEFAULT_CARTESIAN_RANGE, DEFAULT_SURFACE_RANGE } from '@/lib/engine/types';
 import type { Plot2DType } from '@/lib/plots/plot2d';
 import { seriesColor } from '@/lib/theme/series';
 import {
@@ -159,10 +159,15 @@ export function applyRunToWorkbench(
     if (result.plotExpression && result.plotType) {
       const color = colorFor(plotColorIdx);
       plotColorIdx++;
+      // 2D 曲线的 yRange ±50 只是「纵向不裁剪」的占位；但 3D 曲面的 xRange / yRange
+      // 就是采样定义域 —— 用 ±50 去采 sin(x)·cos(y)，曲面会被压成贴着坐标轴的一条细带。
+      // 曲面改用对称默认域 [-5, 5]，显式写法 plot3d(expr, a, b) 仍沿用 a..b。
+      const isSurface = result.plotType === 'surface3d';
+      const surfaceDomain: [number, number] = result.plotRange ?? DEFAULT_SURFACE_RANGE;
       const newPlot: Omit<PlotConfig, 'id'> = {
         expression: result.plotExpression,
-        xRange: result.plotRange ?? DEFAULT_CARTESIAN_RANGE,
-        yRange: [-50, 50],
+        xRange: isSurface ? surfaceDomain : (result.plotRange ?? DEFAULT_CARTESIAN_RANGE),
+        yRange: isSurface ? surfaceDomain : [-50, 50],
         color,
         plotType: result.plotType,
         visible: true,

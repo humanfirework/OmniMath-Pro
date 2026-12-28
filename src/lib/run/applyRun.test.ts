@@ -127,6 +127,26 @@ describe('applyRunToWorkbench', () => {
     expect(summary.runPlots).toEqual([]);
   });
 
+  it('3D 曲面默认定义域是 [-5, 5]²，而不是 2D 曲线的 ±50 占位', () => {
+    const compiled = compiledFixture();
+    applyRunToWorkbench(compiled, [
+      outcome(compiled, 2, { success: true, result: '', latex: '', type: 'plot', plotExpression: 'sin(x) * cos(y)', plotType: 'surface3d' }),
+    ]);
+    const surface = useWorkbenchStore.getState().plots.find((p) => p.plotType === 'surface3d');
+    expect(surface?.xRange).toEqual([-5, 5]);
+    expect(surface?.yRange).toEqual([-5, 5]);
+  });
+
+  it('plot3d(expr, a, b) 的显式范围同时用于 x 与 y', () => {
+    const compiled = compiledFixture();
+    applyRunToWorkbench(compiled, [
+      outcome(compiled, 2, { success: true, result: '', latex: '', type: 'plot', plotExpression: 'x*y', plotType: 'surface3d', plotRange: [-2, 2] }),
+    ]);
+    const surface = useWorkbenchStore.getState().plots.find((p) => p.plotType === 'surface3d');
+    expect(surface?.xRange).toEqual([-2, 2]);
+    expect(surface?.yRange).toEqual([-2, 2]);
+  });
+
   it('实时运行不写历史，但图形与变量照常更新，并带回每条图的 id 与行号', () => {
     const compiled = compiledFixture();
     const summary = applyRunToWorkbench(

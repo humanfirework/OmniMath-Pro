@@ -16,7 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
  */
 
 export const metadata: Metadata = {
-  title: "OmniMath — 数学工作台",
+  title: "OmniMath Pro — 数学工作台",
   description:
     "一行一条、输入即算的数学工作台：函数绘图、3D 曲面、方程求解、线性代数、统计与手写白板。",
   keywords: [
@@ -31,9 +31,21 @@ export const metadata: Metadata = {
     "白板",
   ],
   authors: [{ name: "OmniMath Team" }],
+  applicationName: "OmniMath Pro",
   icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "OmniMath Pro — 数学工作台",
+    description:
+      "一行一条、输入即算的数学工作台：2D/3D 绘图、方程求解、线性代数、统计与手写白板，本地离线。",
+    type: "website",
   },
 };
 

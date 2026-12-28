@@ -50,6 +50,18 @@ export function StatisticsWorkbench() {
   const active = NAV_ITEMS.find((n) => n.id === nav) ?? NAV_ITEMS[0];
   const ActiveIcon = active.icon;
 
+  // 切换模块时把主区滚回顶部：否则在「描述统计」里往下滚过再切到「概率分布」，
+  // 新模块会继承旧的滚动位置，一进来标题和第一行参数就被截掉。
+  const selectNav = (id: StatNavId) => {
+    setNav(id);
+    requestAnimationFrame(() => {
+      const viewport = contentRef.current?.closest(
+        '[data-radix-scroll-area-viewport], [data-slot="scroll-area-viewport"]',
+      ) as HTMLElement | null;
+      viewport?.scrollTo({ top: 0 });
+    });
+  };
+
   const figureButton = (
     <button
       type="button"
@@ -78,7 +90,7 @@ export function StatisticsWorkbench() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setNav(item.id)}
+              onClick={() => selectNav(item.id)}
               className={cn(
                 'shrink-0 whitespace-nowrap rounded-md px-2.5 h-7 text-xs transition-colors',
                 isActive
@@ -110,7 +122,7 @@ export function StatisticsWorkbench() {
                   <li key={item.id}>
                     <button
                       type="button"
-                      onClick={() => setNav(item.id)}
+                      onClick={() => selectNav(item.id)}
                       className={cn(
                         'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors text-left',
                         isActive

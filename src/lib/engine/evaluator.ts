@@ -32,6 +32,7 @@ import type {
 import {
   DEFAULT_CARTESIAN_RANGE,
   DEFAULT_POLAR_RANGE,
+  DEFAULT_SURFACE_RANGE,
 } from './types';
 import { normalizeSymbols } from './symbols';
 import { preprocessForMode } from './parser';
@@ -447,7 +448,9 @@ function handlePlot(
   let range: [number, number] =
     plotType === 'polar'
       ? [...DEFAULT_POLAR_RANGE]
-      : [...DEFAULT_CARTESIAN_RANGE];
+      : plotType === 'surface3d'
+        ? [...DEFAULT_SURFACE_RANGE]
+        : [...DEFAULT_CARTESIAN_RANGE];
 
   if (auto) {
     // Auto-plot: the whole `normalized` string IS the expression

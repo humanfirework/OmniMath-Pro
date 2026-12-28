@@ -10,9 +10,27 @@ import type { ResultView } from '@/components/workbench/runresults/runResultRend
 import { worldToScreen, niceStep } from '@/components/workbench/runresults/runResultRender';
 import type { HistBin, XYPoint, BoxStats, RegressionResult, GroupedHistogram } from './stats';
 
-const GRID = 'rgba(148,163,184,0.14)';
-const AXIS = 'rgba(148,163,184,0.55)';
-const INK = 'rgba(226,232,240,0.9)';
+export type StatsCanvasTheme = 'light' | 'dark';
+
+/**
+ * 画布墨色随主题切换。
+ * 之前这里写死的是深色主题的浅灰墨，在浅色纸面主题下刻度几乎看不清，
+ * 再加上 StatsChart 容器用了 bg-black/20，整块图变成一块灰底白字。现在：
+ *  - 深色：保留原来的浅灰墨；
+ *  - 浅色：暖墨 + 淡网格，与工作台纸面令牌一致。
+ */
+const CANVAS_INK: Record<StatsCanvasTheme, { grid: string; axis: string; ink: string }> = {
+  dark: { grid: 'rgba(148,163,184,0.14)', axis: 'rgba(148,163,184,0.55)', ink: 'rgba(226,232,240,0.9)' },
+  light: { grid: 'rgba(60,56,50,0.08)', axis: 'rgba(60,56,50,0.32)', ink: 'rgba(44,42,38,0.78)' },
+};
+let currentTheme: StatsCanvasTheme = 'dark';
+
+/** 由 StatsChart 在每帧绘制前按 `html.dark` 设置。 */
+export function setStatsCanvasTheme(theme: StatsCanvasTheme) {
+  currentTheme = theme;
+}
+const ink = () => CANVAS_INK[currentTheme];
+
 const ACCENT = '#38bdf8';
 const ACCENT2 = '#f472b6';
 const FILL = 'rgba(56,189,248,0.18)';
@@ -36,7 +54,7 @@ export function drawAxisGrid(
   ctx.textBaseline = 'alphabetic';
 
   // 网格纵线
-  ctx.strokeStyle = GRID;
+  ctx.strokeStyle = ink().grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = Math.ceil(view.xMin / stepX) * stepX; x <= view.xMax; x += stepX) {
@@ -52,7 +70,7 @@ export function drawAxisGrid(
   ctx.stroke();
 
   // 坐标轴
-  ctx.strokeStyle = AXIS;
+  ctx.strokeStyle = ink().axis;
   ctx.beginPath();
   if (view.yMin <= 0 && view.yMax >= 0) {
     const s = worldToScreen(0, 0, size, view);
@@ -67,7 +85,7 @@ export function drawAxisGrid(
   ctx.stroke();
 
   // 刻度标签（带碰撞检测：相邻标签过近时跳过，避免数字重叠）
-  ctx.fillStyle = INK;
+  ctx.fillStyle = ink().ink;
   ctx.textAlign = 'left';
   const labelGap = 8;
   // 兼容无 measureText 的测试 mock：按字符数粗估宽度
@@ -266,9 +284,9 @@ export function renderGroupedHistogram(
     const color = GROUPED_PALETTE[si % GROUPED_PALETTE.length];
     ctx.fillStyle = color;
     ctx.fillRect(lx, ly - 8, 8, 8);
-    ctx.strokeStyle = 'rgba(148,163,184,0.6)';
+    ctx.strokeStyle = ink().axis;
     ctx.strokeRect(lx, ly - 8, 8, 8);
-    ctx.fillStyle = INK;
+    ctx.fillStyle = ink().ink;
     const label = s.name.length > 12 ? s.name.slice(0, 11) + '…' : s.name;
     ctx.fillText(label, lx + 10, ly);
     lx += 10 + ctx.measureText(label).width + 14;
@@ -293,7 +311,7 @@ export function renderBoxPlot(
   const half = Math.min(40, h * 0.18);
   const notch = opts?.notch && Number.isFinite(b.notchLow) && Number.isFinite(b.notchHigh);
 
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = ink().ink;
   ctx.lineWidth = 2;
   // 须线
   ctx.beginPath();
@@ -394,7 +412,7 @@ export function renderViolin(
   ctx.lineTo(cx + Math.min(sx(kdeMaxAt(kdePts, b.median)), halfW), y(b.median));
   ctx.stroke();
   // 四分位短横线
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = ink().ink;
   ctx.lineWidth = 1;
   for (const q of [b.q1, b.q3]) {
     if (!Number.isFinite(q)) continue;

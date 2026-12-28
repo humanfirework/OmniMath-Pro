@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { OmniMark } from '@/components/BrandMark';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { inTauri } from '@/lib/tauri';
 import { t, useLocale, setLocale, type Locale } from '@/lib/i18n';
@@ -229,12 +230,7 @@ export function TitleBar() {
               boxShadow: '0 1px 3px oklch(0.7 0.15 165 / 18%)',
             }}
           >
-            <img
-              src="/logo.png"
-              alt="OmniMath Pro"
-              className="h-5 w-auto object-contain pointer-events-none select-none"
-              style={{ filter: 'brightness(1.25) contrast(1.4) saturate(1.2)' }}
-            />
+            <OmniMark className="h-5 w-5 text-primary" title="OmniMath Pro" />
           </motion.div>
         </motion.div>
 

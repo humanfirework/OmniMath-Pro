@@ -591,6 +591,11 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
+.omni-start-mark {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 14px;
+}
 .omni-start-title {
   margin: 0;
   font-size: 30px;

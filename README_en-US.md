@@ -1,25 +1,26 @@
-> [简体中文](README.md) | [繁體中文](README_zh-HK.md) | **English**
+[简体中文](README.md) | [繁體中文](README_zh-HK.md) | **English**
 
 <!-- markdownlint-disable -->
 
 <div align="center">
 
-<img src="./public/logo.png" width="120" alt="OmniMath Pro Logo">
+<img src="./public/icon.svg" width="96" alt="OmniMath Pro">
 
 # OmniMath Pro
 
-A **math workbench where one line is one statement — type it and it computes**<br>
-Built with Tauri 2 + Next.js 16 + React 19
+**A local-first math workbench — one expression per line, an answer as you type**<br>
+Start from a single expression in the sheet and plot it, solve it, read the steps, run statistics — works offline, data stays on your machine
 
-[Report Issue](https://github.com/humanfirework/OmniMath-Pro/issues) · [Download](https://github.com/humanfirework/OmniMath-Pro/releases)
+[Download](https://github.com/humanfirework/OmniMath-Pro/releases/latest) · [Report Issue](https://github.com/humanfirework/OmniMath-Pro/issues)
 
 [![Release](https://img.shields.io/github/v/release/humanfirework/OmniMath-Pro)](https://github.com/humanfirework/OmniMath-Pro/releases/latest)
 [![License](https://img.shields.io/github/license/humanfirework/OmniMath-Pro)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/humanfirework/OmniMath-Pro/release.yml?logo=github&label=release%20build)](https://github.com/humanfirework/OmniMath-Pro/actions)
 <br>
 ![Tauri](https://img.shields.io/badge/Tauri-v2-%2324C8D8?logo=tauri)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-blue?logo=react)
-![Rust](https://img.shields.io/badge/Rust-2021-%23000000?logo=rust)
+![Rust](https://img.shields.io/badge/Rust-stable-%23000000?logo=rust)
 
 </div>
 
@@ -29,173 +30,223 @@ Built with Tauri 2 + Next.js 16 + React 19
 
 ## Preview
 
-### Workbench (V0.2.0)
+> All screenshots below are real captures of the current version in the light "paper" theme (1600×1000).
 
-One statement per line in the sheet — type it and it computes. Any expression containing x is plotted automatically, and results are typeset in LaTeX right below the line.
+### Splash & Start page
 
-![Workbench](./public/screenshots/studio/workbench-light.png)
-
-### Splash Screen
-
-![Splash screen](./public/screenshots/studio/splash-light.png)
-
-### 2D / 3D Plotting
-
-| 2D Function Plotting | 3D Surface Plotting |
+| Splash screen | A blank worksheet |
 | :---: | :---: |
-| ![2D function plotting](./public/screenshots/features/plot2d.png) | ![3D surface plotting](./public/screenshots/features/plot3d.png) |
+| ![Splash screen](./assets/screenshots/studio/splash-light.png) | ![Start page](./assets/screenshots/studio/start-light.png) |
 
-### Linear Algebra · Solver · Blueprint
+The splash screen shares the same "paper" as the workbench and fades straight into a seeded workspace. Creating a new worksheet gives you a clean start page with a few examples you can click right away.
 
-| Linear Algebra | Solver | Node-based Blueprint |
-| :---: | :---: | :---: |
-| ![Linear algebra](./public/screenshots/features/linear-algebra.png) | ![Solver](./public/screenshots/features/solver.png) | ![Blueprint](./public/screenshots/features/pipeline.png) |
+### Workbench
+
+| Light · Paper | Dark · Warm ink |
+| :---: | :---: |
+| ![Workbench light](./assets/screenshots/studio/workbench-light.png) | ![Workbench dark](./assets/screenshots/studio/workbench-dark.png) |
+
+The sheet is on the left (one expression per line); the tool stage is on the right. The top bar switches tools (Plot / 3D / Solver / Matrix / Stats / Whiteboard / More), with Assistant, theme and settings on the right.
+
+### Plotting & Computing
+
+| 2D function plot | 3D surface plot |
+| :---: | :---: |
+| ![2D function plot](./assets/screenshots/features/plot2d.png) | ![3D surface plot](./assets/screenshots/features/plot3d.png) |
+
+`tan(x)` breaks cleanly at its asymptotes; `plot3d(sin(x)·cos(y))` lands on the ±5 default domain with the camera framing the surface automatically.
+
+| Equation solver | Linear algebra |
+| :---: | :---: |
+| ![Equation solver](./assets/screenshots/features/solver.png) | ![Linear algebra](./assets/screenshots/features/linear-algebra.png) |
+
+### Statistics & Whiteboard
+
+| Descriptive statistics | Probability distributions |
+| :---: | :---: |
+| ![Descriptive statistics](./assets/screenshots/features/stats.png) | ![Probability distributions](./assets/screenshots/features/distribution.png) |
+
+| Whiteboard |
+| :---: |
+| ![Whiteboard](./assets/screenshots/features/whiteboard.png) |
 
 ---
 
 ## Why OmniMath Pro?
 
-Ordinary calculators are limited; professional math software is heavy. OmniMath Pro sits in between:
+A calculator only computes; full-blown CAS software is heavy. OmniMath Pro sits in between:
 
-- **Fast and offline** — a local desktop app built on Tauri; the core works without a network
-- **Type it, get it** — one statement per line in the sheet; type it and it computes, anything with x is plotted, and results sit right below the expression
-- **Plots you can trust** — adaptive sampling and discontinuity detection: strokes break at asymptotes, domain edges are drawn all the way to the edge, and axis ranges follow the actual distribution of the curve
-- **One engine** — numeric, symbolic and plotting share a single evaluation instance, so the same expression gives the same answer everywhere
-- **Deeply customizable** — theme, layout, panel visibility and shortcuts are all remembered
+- **Type it, get it** — one expression per line in the sheet; anything with `x` plots automatically and results are typeset in LaTeX right under the line
+- **See the steps** — derivatives, integrals, limits and equation solving come with step-by-step working, and every result carries a provenance badge (Exact / Numerical / Verified)
+- **Plots that are right** — adaptive sampling and discontinuity detection: breaks at asymptotes, reaches domain edges, picks axis ranges from the actual data
+- **One engine** — numeric, symbolic and plotting share a single evaluator instance, so the same expression gives the same answer everywhere
+- **Local-first** — a Tauri desktop app; everything is computed on your machine, with no account and no network needed
+- **A calm interface** — paper-light and warm-ink-dark themes, no decorative gradients or glow, comfortable for long sessions
 
 ---
 
-## Core Features
+## Features
 
-### Sheet
+### Sheet: one expression per line
 
-- One statement per line; type it and it computes. `plot(...)`, `plot3d(...)`, or any expression containing `x` is plotted automatically
-- Results are typeset with KaTeX; solutions, derivatives and integrals can expand into **step-by-step** working
-- Results carry a **provenance badge** (exact / numeric approximation / verified) — hover for the full statement
-- The colour dot at the start of a line is its curve: a round dot for a 2D curve, a square for a 3D surface; click to show or hide
-- Keyboard: `Enter` starts a new line below, `Shift + Enter` breaks the line, `Ctrl/Cmd + Enter` runs explicitly and records history; `↑` `↓` move across lines at the start/end of a line; `Backspace` on an empty line deletes it
+- One statement per line; `plot(...)`, `plot3d(...)` or any expression with `x` plots automatically
+- Results are typeset with KaTeX; solving, derivatives and integrals can expand **step-by-step working**
+- Results carry a **provenance badge** (Exact / Numerical / Verified) with the full statement on hover
+- The colored dot at the start of a line marks its figure: circles for 2D curves, squares for 3D surfaces — click to toggle visibility
+- Keyboard-first: `Enter` adds a line below, `Shift + Enter` inserts a newline, `Ctrl/Cmd + Enter` runs explicitly and records history, `↑` `↓` jump between lines at line start/end, `Backspace` on an empty line deletes it
+- Export the sheet to Markdown / CSV; built-in examples ("Calculus starter", "Equations & matrices") are reachable any time from New worksheet
 
-### 2D / 3D Plotting
+### 2D / 3D plotting
 
-- Cartesian, polar and parametric coordinates; multiple curves overlay by default, with a facet toggle for side-by-side comparison
-- Adaptive sampling: dense where the curve bends, sparse where it is flat
-- **Asymptote handling**: `tan(x)`, `1/x`, `sec(x)` and the like break at poles instead of drawing a vertical line across the canvas
-- **Domain edges**: `sqrt(1-x^2)`, `ln(x)`, `sin(x)/x` are drawn all the way to the edge or right up to a removable singularity — they never stop halfway
-- **Smart axis ranges**: x-span based quantiles keep huge values near poles from stretching the y axis (`tan(x)` alone plots within about ±8)
-- Parameter sliders: letter parameters in an expression (like `a`, `b` in `a*x^2 + b`) get sliders automatically; drag to redraw in real time
-- Auto intersections: one click to compute and label every pairwise intersection of visible curves
-- 3D surfaces: the camera **frames the surface automatically**, and the z-axis scale follows the data; wireframe / grid / axes / auto-rotate toggles, height colouring or single colour, and isometric / top / front / side presets
-- Mouse-wheel zoom, drag to pan, hover readout, box zoom; export PNG / SVG / CSV, copy LaTeX
+- Cartesian, polar and parametric plots; multiple curves overlay by default and can switch to faceted comparison
+- Adaptive sampling: denser where curves bend, sparser where they are flat
+- **Asymptotes**: `tan(x)`, `1/x`, `sec(x)` break at their poles instead of drawing a vertical line across the canvas
+- **Domain edges**: `sqrt(1-x^2)`, `ln(x)`, `sin(x)/x` run to the edge or up to the removable singularity instead of stopping halfway
+- **Smart y-range**: quantiles over the x-span keep spikes near poles from blowing up the y-axis (`tan(x)` alone sits around ±8)
+- Parameter sliders: letter parameters such as `a`, `b` in `a*x^2 + b` become sliders that redraw live
+- Automatic intersections: find and label all pairwise intersections of visible curves
+- **3D surfaces**: `plot3d(expr)` shares the ±5 default domain with the 3D panel; `plot3d(expr, a, b)` sets it explicitly. The camera frames the surface automatically and the z scale follows the data
+- 3D appearance: wireframe / grid / axes / auto-rotate toggles, height colormap or single colour, isometric / top / front / side presets
+- Wheel zoom, drag to pan, hover readout, box zoom, pop out into a separate window; export PNG / SVG / CSV and copy LaTeX
 
-### Computation & Symbolic Math
+### Computing & symbolic math
 
-- **mathjs** numeric engine + **Algebrite** symbolic engine; `log` is base 10, matching textbooks
-- Variables, functions, matrices, complex numbers, calculus, equation solving, systems of equations
-- Multiple input styles: concise / Python-style / MATLAB-style
-- A variable panel for inspecting and managing the computation state in real time
-
-### Linear Algebra
-
-- Matrix input, editing and paste parsing (MATLAB / CSV / TSV)
-- Gaussian elimination, LU / QR decomposition, eigenvalue computation
-- Linear system solving with automatic detection of unique / no / infinite solutions
+- **mathjs** numeric engine + **Algebrite** symbolic engine; `log` is base-10, matching textbooks
+- Variables, functions, matrices, complex numbers, calculus, equation and system solving
+- Three input styles: Simple / Python / MATLAB (switch at the bottom-right)
+- Variables panel for inspecting and managing the current calculation state
 
 ### Solver
 
 - Equations / systems / derivatives / integrals / limits
-- **Step-by-step display**: derivative steps name the rule used; linear systems show elimination and back-substitution step by step; integrals show intermediate transformations
-- Send results to 2D plotting with one click for further visualization
+- **Step-by-step**: derivatives annotate the rule used, linear systems show elimination and back-substitution, integrals show intermediate transforms
+- Send a result to 2D plotting in one click
 
-### Statistics · Control Theory · Whiteboard · Blueprint
+### Linear algebra
 
-- **Probability & statistics**: data, distributions, fitting — results shown as tables
-- **Control theory**: transfer functions, block diagrams and stability analysis
-- **Handwriting whiteboard**: brushes, eraser, lasso multi-select; objects can be selected and dragged, with undo
-- **Node-based blueprint**: wire computations into a graph; values propagate between nodes in real time
+- Matrix input, editing and paste parsing (MATLAB / CSV / TSV)
+- Determinant, inverse, rank, eigenvalues, Gaussian elimination, LU / QR decompositions
+- Linear system solving with automatic unique / inconsistent / infinite detection
 
-### Assistant
+### Probability & statistics
+
+- **Descriptive statistics**: paste or import data (space / comma / newline / tab separated) to get mean, median, standard deviation, quantiles, confidence intervals, skewness and kurtosis, with a data preview table
+- **Probability distributions**: PDF / CDF / quantiles / random numbers for common distributions, plus an interactive explorer with live sliders
+- **Distribution fitting**: MLE fits for multiple candidate distributions ranked by AIC / BIC, overlaid on a histogram
+- **Hypothesis testing**: t-test and chi-square goodness-of-fit
+- **Regression**: least-squares linear regression with a scatter plot
+- Charts follow the paper / dark theme tokens, support pan, zoom, double-click reset, and can pop out into a standalone Figure window
+
+### Whiteboard (BETA)
+
+- Pen, eraser, lasso multi-select, shape tools (circle / rectangle / triangle / line); objects can be selected and moved
+- Undo / redo, dot / grid / blank backgrounds, zoom and PNG export
+- The "Recognize" toggle snaps rough sketches into clean circles, rectangles, triangles and lines
+
+### More (the "More" menu on the top bar)
+
+- **Control**: transfer functions, block diagrams and stability analysis
+- **Blueprint**: a node-based workflow that wires calculations together with live values
+- **Script**: the classic three-pane editor (sheet + results + variables/panels) for running line by line against history
+- **Classic layout**: the previous three-pane workbench (`/classic`), feature-complete
+
+### Assistant (optional)
 
 The assistant is an **action layer**, not a chat box: it writes straight into the sheet.
 
-- Plot 2D curves / 3D surfaces, compute exactly, solve equations, differentiate, solve linear systems — all appear as new lines in the sheet, with results identical to typing them yourself
+- Plot 2D curves / 3D surfaces, compute, solve equations, differentiate, solve linear systems — all appear as new lines in the sheet, identical to typing them yourself
 - Longer explanations can be saved as notes
-- Answers are grounded in real tool return values — no made-up numbers or steps
-- Works with any OpenAI-compatible API; enter endpoint, model and key in "Assistant settings" — stored on this device
+- Answers are grounded in real tool return values; numbers and steps are not invented
+- Works with any OpenAI-compatible endpoint; set the base URL, model and key in Assistant settings — stored only on this machine. Without configuration, nothing goes online
 
-### Floating Calculator
+### Floating calculator
 
 - `Ctrl/Cmd + Shift + C` to summon
-- Five modes: basic, scientific, programmer, linear algebra, unit conversion
-- Notepad panel and history recall; draggable and pinnable
+- Basic, scientific, programmer, linear algebra and unit conversion modes
+- Scratchpad and history recall; draggable and pinnable
 
-### UI & Experience
+### Interface & experience
 
-- **Paper feel**: warm-white paper / warm-ink token sets with decorative accent colours removed; the 2D canvas, facet grid and whiteboard share the same ground as the panels
-- **Splash screen**: the same "paper" as the workbench, fades out without jumps; click anywhere to skip
-- **Dark / Light theme** toggle; **Chinese / English UI** toggle
+- **Paper interface**: warm-paper / warm-ink token sets with decorative accent colours removed; the 2D canvas, statistics charts, whiteboard and panels share one surface colour
+- **Splash screen**: same "paper" as the workbench, fades with no jump, click anywhere to skip
+- **Vector petal mark**: one SVG source generates every platform icon (Windows / macOS / Linux / Web / mobile) and stays crisp at small sizes
+- One-click dark / light theme and Chinese / English UI
 - Command palette `Ctrl/Cmd + Shift + P`
-- **Classic layout**: the old three-pane workbench stays available under the "Classic layout" entry — nothing is lost
-- Self-hosted fonts (Inter / Noto Sans SC / STIX Two Math) — works fully offline
-- Supports `prefers-reduced-motion`
+- Self-hosted fonts (Inter / Noto Sans SC / STIX Two Math), fully offline
+- `prefers-reduced-motion` respected
 
 ---
 
-## Download & Install
+## Download & install
 
-Go to the [Releases](https://github.com/humanfirework/OmniMath-Pro/releases) page and choose the installer for your platform:
+Head to [Releases](https://github.com/humanfirework/OmniMath-Pro/releases/latest) and pick the package for your platform:
 
-| Platform | Recommended Installer |
+| Platform | Package |
 |---|---|
-| Windows | `OmniMath-Pro_xxx_x64-setup.exe` / `.msi` |
-| macOS (Apple Silicon / M series) | `OmniMath-Pro_xxx_aarch64.dmg` |
-| macOS (Intel) | `OmniMath-Pro_xxx_x64.dmg` |
-| Linux | `OmniMath-Pro_xxx_amd64.deb` / `.AppImage` |
+| Windows | `OmniMath-Pro_xxx_x64-setup.exe` / `OmniMath-Pro_xxx_x64_en-US.msi` |
+| Linux | `OmniMath-Pro_xxx_amd64.deb` / `.rpm` / `.AppImage` |
+| macOS (Apple Silicon / Intel) | Build targets are configured; if a release does not include a `.dmg`, build locally as described below |
 
-> `xxx` in the filename is the version number. Download the build matching your system architecture.
+> `xxx` is the version number. Every release also ships `SHA256SUMS` so you can verify file integrity.
 
 ---
 
-## Tech Stack
+## Privacy & offline
+
+- Computing, plotting, statistics and the whiteboard all run locally — nothing is uploaded
+- Documents, settings and theme live locally (WebView `localStorage`); clearing app data resets them
+- Only when you configure and invoke the **Assistant** does the app call the OpenAI-compatible endpoint you entered
+
+---
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Frontend framework | Next.js 16 (static export), React 19, TypeScript 5 |
-| Styling & components | Tailwind CSS v4, shadcn/ui, Framer Motion |
-| State management | Zustand |
-| Computation engine | mathjs (numeric) + Algebrite (symbolic), single shared instance |
-| Formula rendering | KaTeX |
+| Frontend | Next.js 16 (static export), React 19, TypeScript 5 |
+| Styling & UI | Tailwind CSS v4, shadcn/ui, Framer Motion |
+| State | Zustand |
+| Compute engines | mathjs (numeric) + Algebrite (symbolic), one shared instance |
+| Math typesetting | KaTeX |
 | 3D rendering | Three.js, react-three-fiber |
+| 2D / statistics charts | Custom Canvas renderer (adaptive sampling, discontinuity detection, theme-aware ink) |
 | Node graph | Custom Canvas + SVG node engine |
-| Desktop shell | Tauri 2 (Rust + wry/WebKit) |
-| Bundling | Tauri bundler (.msi / .exe / .dmg / .deb / .AppImage) |
+| Desktop shell | Tauri 2 (Rust + wry / WebView2 / WebKitGTK) |
+| Packaging | Tauri bundler (.msi / .exe / .dmg / .deb / .rpm / .AppImage) |
+| Icons | Single SVG source → `scripts/make-icons.mjs` (sharp) → all sizes and platform icons |
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
-omnimath-pro/
+OmniMath-Pro/
 ├── src/
 │   ├── app/                    # Next.js App Router
 │   │   ├── page.tsx            # Workbench (/)
 │   │   ├── classic/            # Classic layout (/classic)
-│   │   └── studio.css          # Studio paper tokens and semantic classes
+│   │   └── studio.css          # Paper tokens and semantic classes
 │   ├── components/
-│   │   ├── studio/             # Studio shell: top bar, sheet, tool stage, status bar, assistant drawer
-│   │   ├── workbench/          # Domain "organs": plots, solver, linear algebra, statistics, whiteboard, blueprint…
-│   │   └── ui/                 # shadcn/ui component library
-│   ├── lib/
-│   │   ├── engine/             # Shared evaluation instance, compile, evaluate, symbolic
-│   │   ├── model/              # Document compilation and line classification
-│   │   ├── plots/              # 2D/3D sampling, discontinuity detection, smart range, camera framing
-│   │   ├── run/                # The single mapping from run results → workbench state
-│   │   ├── assistant/          # Assistant: tool definitions, one conversation turn, session storage
-│   │   ├── store/              # Zustand state (with persistence)
-│   │   └── i18n/               # Chinese / English translation dictionaries
-│   └── hooks/                  # Custom React Hooks
-├── src-tauri/                  # Tauri desktop shell (Rust)
-├── public/                     # Static assets (logo, screenshots, self-hosted fonts)
-└── .github/workflows/          # CI and multi-platform auto release
+│   │   ├── studio/             # Shell: top bar, sheet, tool stage, status bar, assistant drawer
+│   │   ├── workbench/          # Domain organs: plots, solver, linalg, stats, whiteboard, blueprint…
+│   │   ├── BrandMark.tsx       # Vector petal mark (inherits currentColor)
+│   │   └── ui/                 # shadcn/ui components
+│   └── lib/
+│       ├── engine/             # Shared evaluator, compile, evaluate, symbolic
+│       ├── model/              # Document compile and line classification
+│       ├── plots/              # 2D/3D sampling, discontinuity detection, smart ranges, camera framing
+│       ├── probability/        # Distributions, fitting, tests and stat chart drawing
+│       ├── run/                # Single mapping from run results to workbench state
+│       ├── assistant/          # Assistant: tool definitions, a turn, session storage
+│       ├── store/              # Zustand state (with persistence)
+│       └── i18n/               # Chinese / English dictionaries
+├── src-tauri/                  # Tauri shell (Rust) and all platform icons
+├── public/                     # Vector icons, splash asset, self-hosted fonts
+├── assets/screenshots/         # README screenshots (generated by script)
+├── scripts/
+│   ├── make-icons.mjs          # Generate favicon / PWA / desktop icons from SVG
+│   └── capture-screenshots.mjs # Playwright captures of the real app for README
+└── .github/workflows/          # CI and multi-platform release
 ```
 
 ---
@@ -207,7 +258,7 @@ omnimath-pro/
 - [Node.js](https://nodejs.org/) 24 (or [bun](https://bun.sh/))
 - [Rust](https://rustup.rs/) stable
 
-#### Linux Extra Dependencies
+#### Linux extra dependencies
 
 ```bash
 sudo apt-get update
@@ -218,58 +269,72 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
 #### Windows
 
 - [Microsoft Visual C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
-- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (included in Windows 11)
+- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (bundled with Windows 11)
 
 #### macOS
 
 - Xcode Command Line Tools: `xcode-select --install`
 
-### Local Development
+### Local development
 
 ```bash
-# Install dependencies
-npm install
+npm install          # install dependencies
 
-# Pure web development (browser at http://localhost:3000)
-npm run dev
-
-# Tauri desktop development mode (opens the desktop window automatically)
-npm run tauri:dev
+npm run dev          # web only (http://localhost:3000)
+npm run tauri:dev    # Tauri desktop dev mode (opens a desktop window)
 ```
 
-### Build Desktop Installer (Current Platform)
+### Build a desktop installer (current platform)
 
 ```bash
-npm run build          # Static export to ./out/
-npm run tauri:build    # Output in src-tauri/target/release/bundle/
+npm run build          # static export to ./out/
+npm run tauri:build    # output in src-tauri/target/release/bundle/
+```
+
+### Regenerate icons / README screenshots
+
+```bash
+node scripts/make-icons.mjs
+npx tauri icon public/icon.svg -o src-tauri/icons
+
+npm run build
+node scripts/capture-screenshots.mjs   # needs a local Edge/Chrome (Playwright channel)
 ```
 
 ---
 
-## Automated Releases
+## Automated releases
 
-Pushing a `v*` tag triggers GitHub Actions: type check, lint and unit tests run first, and only after all pass are installers built and published to Releases for Windows, macOS (Intel + Apple Silicon) and Linux.
+Pushing a `v*` tag triggers GitHub Actions: type check, lint and unit tests first, then build and publish to Releases on Windows, macOS (Intel + Apple Silicon) and Linux.
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.2.2
+git push origin v0.2.2
 ```
 
-See [`.github/workflows/release.yml`](.github/workflows/release.yml) for details.
+See [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ---
 
-## Common Commands
+## Common commands
 
-| Command | Description |
+| Command | Purpose |
 |---|---|
 | `npm run dev` | Start the Next.js dev server |
 | `npm run build` | Static export to `out/` |
-| `npm run lint` | Run ESLint |
+| `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type check |
-| `npx vitest run` | Unit tests |
-| `npm run tauri:dev` | Tauri desktop development mode |
-| `npm run tauri:build` | Build the desktop installer for the current platform |
+| `npx vitest run` | Unit tests (90+ files, 1400+ cases) |
+| `npm run tauri:dev` | Tauri desktop dev mode |
+| `npm run tauri:build` | Build a desktop installer for this platform |
+
+---
+
+## Known limitations
+
+- The whiteboard is still marked BETA; sketch recognition has limited tolerance for very messy handwriting
+- The assistant requires your own OpenAI-compatible endpoint; no online model is bundled
+- The web build (`next dev` / static export) supports all core features; the desktop (Tauri) build is the reference experience
 
 ---
 

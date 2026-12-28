@@ -115,7 +115,7 @@ export function DistributionFitter({ data, className, minHeight = 260 }: Distrib
       <div className="mb-2 overflow-hidden rounded-md border border-border/60">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-border/60 bg-black/20 text-muted-foreground">
+            <tr className="border-b border-border/60 bg-muted/40 text-muted-foreground">
               <th className="px-2 py-1 text-left font-medium">分布</th>
               <th className="px-2 py-1 text-right font-medium">参数</th>
               <th className="px-2 py-1 text-right font-medium">log L</th>

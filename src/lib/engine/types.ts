@@ -123,5 +123,11 @@ export const DEFAULT_CARTESIAN_RANGE: [number, number] = [-10, 10];
 /** Default range for polar plots — a full revolution. */
 export const DEFAULT_POLAR_RANGE: [number, number] = [0, 2 * Math.PI];
 
+/** Default sampling domain for 3D surfaces (x and y share it).
+ *
+ *  Same [-5, 5] as the 3D panel's own default inputs, so a `plot3d(expr)`
+ *  typed in the sheet lands on the same domain as one added from the panel. */
+export const DEFAULT_SURFACE_RANGE: [number, number] = [-5, 5];
+
 /** Default range for parametric plots. */
 export const DEFAULT_PARAMETRIC_RANGE: [number, number] = [0, 2 * Math.PI];

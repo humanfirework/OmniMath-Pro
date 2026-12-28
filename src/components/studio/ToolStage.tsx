@@ -18,46 +18,31 @@ import { useStudioStore, type ToolId } from '@/lib/store/studioStore';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { StartPage } from './StartPage';
 
-const Plot2DPanel = lazy(() =>
-  import('@/components/workbench/plots/Plot2DPanel').then((m) => ({ default: m.Plot2DPanel })),
-);
-const Plot3DPanel = lazy(() =>
-  import('@/components/workbench/plots/Plot3DPanel').then((m) => ({ default: m.Plot3DPanel })),
-);
-const SolverWorkbench = lazy(() =>
-  import('@/components/workbench/panels/SolverWorkbench').then((m) => ({ default: m.SolverWorkbench })),
-);
-const LinalgStudio = lazy(() =>
-  import('@/components/workbench/studio/LinalgStudio').then((m) => ({ default: m.LinalgStudio })),
-);
-const StatisticsWorkbench = lazy(() =>
-  import('@/components/workbench/panels/StatisticsWorkbench').then((m) => ({ default: m.StatisticsWorkbench })),
-);
-const ControlTheoryWorkbench = lazy(() =>
-  import('@/components/workbench/panels/ControlTheoryWorkbench').then((m) => ({ default: m.ControlTheoryWorkbench })),
-);
-const WhiteboardCanvas = lazy(() =>
-  import('@/components/workbench/whiteboard/WhiteboardCanvas').then((m) => ({ default: m.WhiteboardCanvas })),
-);
-const NodePipeline = lazy(() =>
-  import('@/components/workbench/nodes/NodePipeline').then((m) => ({ default: m.NodePipeline })),
-);
-const EditorPanel = lazy(() =>
-  import('@/components/workbench/layout/EditorPanel').then((m) => ({ default: m.EditorPanel })),
-);
-
-/** 工具 → 组件。顺序即注册表，新增工具只在这里加一行。 */
-const REGISTRY: Record<ToolId, LazyExoticComponent<ComponentType<object>>> = {
-  plot2d: Plot2DPanel,
-  plot3d: Plot3DPanel,
-  solver: SolverWorkbench,
-  matrix: LinalgStudio,
-  stats: StatisticsWorkbench,
-  whiteboard: WhiteboardCanvas,
-  control: ControlTheoryWorkbench,
-  pipeline: NodePipeline,
-  script: EditorPanel,
+/**
+ * 工具 → 异步加载器。顺序即注册表，新增工具只在这里加一行。
+ * 注册表同时供 `lazy()` 与空闲预加载使用：同一份 import 请求，webpack 只切一个 chunk。
+ */
+const LOADERS: Record<ToolId, () => Promise<ComponentType<object>>> = {
+  plot2d: async () => (await import('@/components/workbench/plots/Plot2DPanel')).Plot2DPanel,
+  plot3d: async () => (await import('@/components/workbench/plots/Plot3DPanel')).Plot3DPanel,
+  solver: async () => (await import('@/components/workbench/panels/SolverWorkbench')).SolverWorkbench,
+  matrix: async () => (await import('@/components/workbench/studio/LinalgStudio')).LinalgStudio,
+  stats: async () => (await import('@/components/workbench/panels/StatisticsWorkbench')).StatisticsWorkbench,
+  whiteboard: async () => (await import('@/components/workbench/whiteboard/WhiteboardCanvas')).WhiteboardCanvas,
+  control: async () => (await import('@/components/workbench/panels/ControlTheoryWorkbench')).ControlTheoryWorkbench,
+  pipeline: async () => (await import('@/components/workbench/nodes/NodePipeline')).NodePipeline,
+  script: async () => (await import('@/components/workbench/layout/EditorPanel')).EditorPanel,
 };
+
+const REGISTRY = Object.fromEntries(
+  (Object.keys(LOADERS) as ToolId[]).map((id) => [
+    id,
+    lazy(async () => ({ default: await LOADERS[id]() })),
+  ]),
+) as Record<ToolId, LazyExoticComponent<ComponentType<object>>>;
+
+/** 预加载顺序：最常用的先来，让第一次切换工具不必等代码块加载。 */
+const PREFETCH_ORDER: ToolId[] = ['plot2d', 'plot3d', 'solver', 'matrix', 'stats', 'whiteboard', 'control', 'pipeline', 'script'];
 
 function ToolLoading() {
   const t = useT();
@@ -78,6 +63,35 @@ export function ToolStage() {
   // 工作台本身在启动画面期间就已挂载并隐藏，这里的延迟只是「等这一次 commit」。
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  // 空闲预加载：启动画面播放 / 首次空闲时逐个把工具的代码块取回，
+  // 之后第一次点「3D」「求解」「统计」不再停在「加载中」。
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+    const schedule = (fn: () => void) => {
+      const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+      if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(fn, { timeout: 2500 });
+      else timer = window.setTimeout(fn, 600);
+    };
+    const run = (i: number) => {
+      if (cancelled || i >= PREFETCH_ORDER.length) return;
+      const id = PREFETCH_ORDER[i];
+      // 已经访问过的工具本来就会挂载，不必重复拉取
+      if (useStudioStore.getState().visitedTools[id]) {
+        run(i + 1);
+        return;
+      }
+      LOADERS[id]()
+        .catch(() => undefined)
+        .then(() => schedule(() => run(i + 1)));
+    };
+    schedule(() => run(0));
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
 
   return (
     <div className="relative min-h-0 min-w-0 flex-1">

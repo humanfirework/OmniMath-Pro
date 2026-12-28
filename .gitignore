@@ -102,8 +102,10 @@ worklog.md
 # 宣传片工程（HyperFrames 生成，含 37 MB 中间帧与本机绝对路径）
 /video/
 
-# 开发测试脚本（不入库）
-/scripts/
+# 开发测试脚本（不入库；只保留两个可复现的生成脚本：图标与 README 截图）
+/scripts/*
+!/scripts/make-icons.mjs
+!/scripts/capture-screenshots.mjs
 
 # 参考文档与截图（不入库）
 /docs/

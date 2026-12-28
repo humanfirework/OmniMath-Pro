@@ -15,19 +15,10 @@ import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useStudioStore, type ToolId } from '@/lib/store/studioStore';
 import { WindowControls } from '@/components/ui/window-controls';
+import { OmniMark } from '@/components/BrandMark';
 
 const PRIMARY_TOOLS: ToolId[] = ['plot2d', 'plot3d', 'solver', 'matrix', 'stats', 'whiteboard'];
 const MORE_TOOLS: ToolId[] = ['control', 'pipeline', 'script'];
-
-/** 品牌标：方框里一个尖 —— 「坐标系里的一次起伏」。 */
-function BrandMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="shrink-0">
-      <rect x="2.5" y="2.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M5.5 12.5L9 5.5l3.5 7" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 export function TopBar() {
   const t = useT();
@@ -76,7 +67,7 @@ export function TopBar() {
       {/* 品牌 + 文档 */}
       <div className="flex min-w-0 items-center gap-2">
         <span className="omni-ink flex items-center gap-1.5 text-[13px] font-semibold tracking-tight">
-          <BrandMark />
+          <OmniMark className="size-[18px] omni-accent" title="OmniMath" />
           OmniMath
         </span>
         <span className="omni-hairline mx-1 h-4 w-px border-l" />

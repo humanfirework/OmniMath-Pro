@@ -34,7 +34,7 @@
     "publisher": "OmniMath",
     "category": "Education",
     "shortDescription": "OmniMath Pro — 全能数学工作台",
-    "longDescription": "OmniMath Pro 是一款 VSCode 风格的沉浸式数学工作台，集成符号计算、2D 绘图、公式渲染、方程求解、单位/进制转换与命令面板，基于 Tauri 2 + Next.js + React 19 构建，支持跨平台桌面运行。",
+    "longDescription": "OmniMath Pro 是一款纸感极简的本地离线数学工作台：草稿栏一行一条、输入即算，2D/3D 函数绘图、方程求解、线性代数、概率统计与手写白板共用同一套求值引擎。基于 Tauri 2 + Next.js + React 19 构建，支持 Windows / macOS / Linux。",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

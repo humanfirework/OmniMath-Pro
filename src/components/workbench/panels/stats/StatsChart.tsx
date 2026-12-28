@@ -17,6 +17,7 @@ import {
   screenToWorld,
   type ResultView,
 } from '@/components/workbench/runresults/runResultRender';
+import { setStatsCanvasTheme } from '@/lib/probability/statsCanvas';
 
 export interface StatsChartProps<S> {
   /** 计算图表数据（依赖 input 变化时重算）。 */
@@ -49,6 +50,8 @@ export function StatsChart<S>({ compute, draw, autoView, tooltip, className, min
     if (!canvas || w === 0 || h === 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    // 墨色跟随当前主题（浅色纸面用暖墨，深色用浅灰），避免浅色主题下灰底白字看不清
+    setStatsCanvasTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     draw(ctx, viewRef.current, { w, h }, data);
@@ -134,7 +137,7 @@ export function StatsChart<S>({ compute, draw, autoView, tooltip, className, min
   return (
     <div
       ref={boxRef}
-      className={'relative overflow-hidden rounded-md border border-border/60 bg-black/20 ' + (className ?? '')}
+      className={'relative overflow-hidden rounded-md border border-border/60 bg-card ' + (className ?? '')}
       style={{ minHeight, touchAction: 'none' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

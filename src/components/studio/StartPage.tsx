@@ -12,6 +12,7 @@
  */
 
 import { useCallback } from 'react';
+import { OmniMark } from '@/components/BrandMark';
 import { useT } from '@/lib/i18n';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useStudioStore } from '@/lib/store/studioStore';
@@ -83,6 +84,7 @@ export function StartPage() {
 
   return (
     <section className="omni-start" aria-label={t('studio.startEyebrow')}>
+      <OmniMark className="omni-start-mark omni-accent" />
       <p className="omni-start-eyebrow">{t('studio.startEyebrow')}</p>
       <h2 className="omni-start-title">{t('studio.startTitle')}</h2>
       <p className="omni-start-lead">{tool === 'plot3d' ? t('studio.startLead3d') : t('studio.startLead')}</p>
