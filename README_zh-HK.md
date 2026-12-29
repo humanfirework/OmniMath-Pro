@@ -32,6 +32,12 @@
 
 > 以下畫面均為目前版本在淺色紙面主題下的真實運行截圖（1600×1000）。
 
+### 48 秒宣傳片
+
+[![觀看 OmniMath Pro 宣傳片](./assets/promo-cover.jpg)](https://github.com/humanfirework/OmniMath-Pro/releases/download/v0.2.1/OmniMath-Promo-48s-16x9.mp4)
+
+[▶ 橫版 16:9](https://github.com/humanfirework/OmniMath-Pro/releases/download/v0.2.1/OmniMath-Promo-48s-16x9.mp4) · [▶ 直版 9:16（手機）](https://github.com/humanfirework/OmniMath-Pro/releases/download/v0.2.1/OmniMath-Promo-48s-9x16.mp4)
+
 ### 啟動與起始頁
 
 | 啟動畫面 | 開始一張空白工作表 |

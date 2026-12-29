@@ -32,6 +32,12 @@ Start from a single expression in the sheet and plot it, solve it, read the step
 
 > All screenshots below are real captures of the current version in the light "paper" theme (1600×1000).
 
+### 48-second promo
+
+[![Watch the OmniMath Pro promo](./assets/promo-cover.jpg)](https://github.com/humanfirework/OmniMath-Pro/releases/download/v0.2.1/OmniMath-Promo-48s-16x9.mp4)
+
+[▶ Landscape 16:9](https://github.com/humanfirework/OmniMath-Pro/releases/download/v0.2.1/OmniMath-Promo-48s-16x9.mp4) · [▶ Portrait 9:16 (mobile)](https://github.com/humanfirework/OmniMath-Pro/releases/download/v0.2.1/OmniMath-Promo-48s-9x16.mp4)
+
 ### Splash & Start page
 
 | Splash screen | A blank worksheet |
