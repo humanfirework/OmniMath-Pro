@@ -70,6 +70,14 @@ export function useSheetRun() {
           recordHistory: opts.recordHistory === true,
           colorFor: (i) => seriesColorFor(theme, i),
         });
+        // 草稿里只产出了 3D 曲面（例如输入 x+y+z=1）而当前停在 2D 时，
+        // 自动切到 3D 舞台，否则用户会觉得「输入了却没显示」；反过来同理。
+        const studio = useStudioStore.getState();
+        if (summary.surface3dAdded && !summary.plotAdded && studio.tool === 'plot2d') {
+          studio.setTool('plot3d');
+        } else if (summary.plotAdded && !summary.surface3dAdded && studio.tool === 'plot3d') {
+          studio.setTool('plot2d');
+        }
         const view = toLineView(outcomes, summary.plots);
         // 恢复显隐：同一行、同一序号的曲线沿用上一次的用户选择。
         for (const [line, list] of Object.entries(view.linePlots)) {

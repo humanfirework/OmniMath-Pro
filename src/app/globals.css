@@ -5112,3 +5112,43 @@ html[data-font-preset="system"] {
   --ai-quick-hover-bg: color-mix(in oklab, var(--primary) 16%, transparent);
   --ai-quick-hover-border: color-mix(in oklab, var(--primary) 42%, transparent);
 }
+
+/* ============================================================
+   Theme switch — circular reveal (View Transitions) + fallback
+   ------------------------------------------------------------
+   - ::view-transition-* 关闭默认整页交叉淡入，改由 JS 用 WAAPI
+     对 ::view-transition-new(root) 做 clip-path 圆形扩散。
+   - 不支持 View Transitions 时，runThemeChange 给 <html> 临时挂
+     .theme-switching，靠下面的过渡规则做 420ms 颜色渐变。
+   ============================================================ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching body *,
+html.theme-switching body *::before,
+html.theme-switching body *::after {
+  transition:
+    background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    fill 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 420ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-switching,
+  html.theme-switching body,
+  html.theme-switching body *,
+  html.theme-switching body *::before,
+  html.theme-switching body *::after {
+    transition: none !important;
+  }
+}

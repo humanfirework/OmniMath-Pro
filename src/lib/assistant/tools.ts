@@ -22,8 +22,8 @@ import {
 import { normalizeSymbols } from '@/lib/engine/symbols';
 import { preprocessForMode } from '@/lib/engine/parser';
 import type { AIToolDef } from '@/lib/ai-client';
-import { useFileSystemStore } from '@/lib/store/fileSystemStore';
-import { useStudioStore } from '@/lib/store/studioStore';
+import { useFileSystemStore, type FileNode } from '@/lib/store/fileSystemStore';
+import { useStudioStore, type ToolId } from '@/lib/store/studioStore';
 import type { Artifact } from './types';
 import { uid } from './types';
 
@@ -380,6 +380,380 @@ const writeNote: AssistantTool = {
   },
 };
 
+/* ------------------------------ 文件与草稿工具 ------------------------------ */
+
+/** 按 id / 文件名 / 路径 查找工作区里的文件节点。 */
+function findFileNode(key: string): FileNode | undefined {
+  const fs = useFileSystemStore.getState();
+  const k = key.trim();
+  if (!k) return undefined;
+  const files = Object.values(fs.nodes).filter((n) => n.type === 'file');
+  const pathOf = (n: FileNode) => fs.getPath(n.id).replace(/^\//, '');
+  return (
+    files.find((n) => n.id === k) ??
+    files.find((n) => n.name === k || pathOf(n) === k) ??
+    files.find((n) => n.name.toLowerCase() === k.toLowerCase() || pathOf(n).toLowerCase() === k.toLowerCase())
+  );
+}
+
+function activeOrDraftId(): string {
+  const fs = useFileSystemStore.getState();
+  return fs.activeFileId ?? fs.ensureDraft();
+}
+
+const listFiles: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'list_files',
+      description: '列出工作区中的所有文件和文件夹（含路径、行数、当前打开的是哪个）。用户问「我有哪些文件」或不知道文件名时先调用它。',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  async run() {
+    const fs = useFileSystemStore.getState();
+    const nodes = Object.values(fs.nodes).sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+      return fs.getPath(a.id).localeCompare(fs.getPath(b.id), 'zh-CN');
+    });
+    if (nodes.length === 0) {
+      return { ok: true, summary: '查看文件列表', content: '工作区目前没有文件或文件夹。' };
+    }
+    const rows = nodes.slice(0, 120).map((n) => {
+      const path = fs.getPath(n.id);
+      if (n.type === 'folder') return `📁 ${path}/`;
+      const lineCount = (fs.docs[n.id]?.text ?? '').split('\n').length;
+      return `📄 ${path}（id: ${n.id}，${lineCount} 行）${n.id === fs.activeFileId ? ' ← 当前打开' : ''}`;
+    });
+    return {
+      ok: true,
+      summary: `查看文件列表（${nodes.length} 项）`,
+      content: `工作区共有 ${nodes.length} 项：\n${rows.join('\n')}`,
+    };
+  },
+};
+
+const readFile: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'read_file',
+      description: '读取工作区中某个文件的完整内容（带行号）。不传 name 则读取当前打开的文件/草稿。',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '文件名、路径或 id，例如 "入门.omni"；留空表示当前文件' },
+        },
+        required: [],
+      },
+    },
+  },
+  async run(args) {
+    const fs = useFileSystemStore.getState();
+    const key = asString(args.name);
+    let node: FileNode | undefined;
+    if (key) {
+      node = findFileNode(key);
+      if (!node) {
+        return fail(`读取 ${key}（找不到）`, `找不到文件「${key}」。可先调用 list_files 查看工作区里有哪些文件。`);
+      }
+    } else if (fs.activeFileId && fs.nodes[fs.activeFileId]?.type === 'file') {
+      node = fs.nodes[fs.activeFileId];
+    }
+    if (!node) return fail('读取文件（无活动文件）', '当前没有打开的文件。');
+    const text = fs.docs[node.id]?.text ?? '';
+    const lines = text.split('\n');
+    const shown = lines.slice(0, 400).map((l, i) => `${i + 1} | ${l}`).join('\n');
+    return {
+      ok: true,
+      summary: `读取 ${fs.getPath(node.id)}`,
+      content: `文件 ${fs.getPath(node.id)}（${lines.length} 行${lines.length > 400 ? '，仅显示前 400 行' : ''}）：\n\`\`\`\n${clip(shown, 6000)}\n\`\`\``,
+    };
+  },
+};
+
+const openFile: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'open_file',
+      description: '在工作台打开（切换）到指定文件；草稿栏会立即显示该文件内容。',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '文件名、路径或 id（可先用 list_files 查）' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  async run(args) {
+    const key = asString(args.name);
+    if (!key) return fail('打开文件（参数缺失）', '错误：需要 name。');
+    const fs = useFileSystemStore.getState();
+    const node = findFileNode(key);
+    if (!node) return fail(`打开 ${key}（找不到）`, `找不到文件「${key}」。先用 list_files 看看有哪些文件。`);
+    useFileSystemStore.getState().openFile(node.id);
+    const lines = (useFileSystemStore.getState().docs[node.id]?.text ?? '').split('\n').length;
+    return {
+      ok: true,
+      summary: `打开 ${fs.getPath(node.id)}`,
+      content: `已切换到文件 ${fs.getPath(node.id)}（${lines} 行），草稿栏现在显示它。`,
+    };
+  },
+};
+
+const createFile: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'create_file',
+      description: '新建一个文件并写入内容（可同时打开它）。用户说「新建一个文件/另存为…」时使用。',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '新文件名，例如 "泰勒展开.omni"' },
+          content: { type: 'string', description: '文件初始内容（可多行，每行一条数学语句）' },
+          open: { type: 'boolean', description: '是否立即打开，默认 true' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  async run(args) {
+    const name = asString(args.name) || '未命名.omni';
+    const content = typeof args.content === 'string' ? args.content : '';
+    const fs = useFileSystemStore.getState();
+    const id = fs.createDocFromText(name, content, 'simple');
+    const shouldOpen = args.open !== false;
+    if (shouldOpen) useFileSystemStore.getState().openFile(id);
+    const path = useFileSystemStore.getState().getPath(id);
+    return {
+      ok: true,
+      summary: `新建文件 ${name}`,
+      content: `已新建文件 ${path}（id: ${id}，${content.split('\n').length} 行）${shouldOpen ? '并打开' : ''}。`,
+    };
+  },
+};
+
+const writeFile: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'write_file',
+      description:
+        '覆盖保存一个文件的完整内容。传 name 则写入指定文件（不存在时自动新建）；不传 name 则覆盖当前打开的文件。' +
+        '修改用户已有文件前建议先 read_file。',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: '目标文件名或 id；留空表示当前文件' },
+          content: { type: 'string', description: '写入的完整文本' },
+        },
+        required: ['content'],
+      },
+    },
+  },
+  async run(args) {
+    const content = asString(args.content);
+    if (!content) return fail('写入文件（内容为空）', '错误：content 为空。');
+    const key = asString(args.name);
+    const fs = useFileSystemStore.getState();
+    if (!key) {
+      const id = activeOrDraftId();
+      useFileSystemStore.getState().replaceDoc(id, content);
+      return {
+        ok: true,
+        summary: `写入当前文件`,
+        content: `已覆盖当前文件 ${useFileSystemStore.getState().getPath(id)}，共 ${content.split('\n').length} 行。`,
+      };
+    }
+    const existing = findFileNode(key);
+    if (existing) {
+      useFileSystemStore.getState().replaceDoc(existing.id, content);
+      return {
+        ok: true,
+        summary: `写入 ${key}`,
+        content: `已覆盖文件 ${useFileSystemStore.getState().getPath(existing.id)}，共 ${content.split('\n').length} 行。`,
+      };
+    }
+    const id = fs.createDocFromText(key, content, 'simple');
+    return {
+      ok: true,
+      summary: `新建并写入 ${key}`,
+      content: `文件「${key}」不存在，已新建并写入（id: ${id}，${content.split('\n').length} 行）。如需打开请调用 open_file。`,
+    };
+  },
+};
+
+const readSheet: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'read_sheet',
+      description: '读取当前草稿的每一行原文，并附带最近一次运行的行级结果或报错（适合排查「第几行为什么错了」）。',
+      parameters: { type: 'object', properties: {}, required: [] },
+    },
+  },
+  async run() {
+    const id = activeOrDraftId();
+    const fs = useFileSystemStore.getState();
+    const text = fs.docs[id]?.text ?? '';
+    const lines = text.split('\n');
+    const results = useStudioStore.getState().lineResults;
+    const rows = lines.slice(0, 200).map((line, i) => {
+      const r = results[i + 1];
+      let note = '';
+      if (r) {
+        if (!r.success) note = `   ← 错误：${clip(r.error ?? '未知错误', 140)}${r.hint ? `（提示：${clip(r.hint, 90)}）` : ''}`;
+        else if (r.plotExpression) note = `   ← 图形：${clip(r.plotExpression, 100)}`;
+        else note = `   ← 结果：${clip(r.result ?? '', 100)}`;
+      }
+      return `${i + 1} | ${line}${note}`;
+    });
+    return {
+      ok: true,
+      summary: `读取草稿（${lines.length} 行）`,
+      content: `当前文件 ${fs.getPath(id)}（${lines.length} 行）：\n\`\`\`\n${clip(rows.join('\n'), 6000) || '（空）'}\n\`\`\``,
+    };
+  },
+};
+
+const writeSheet: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'write_sheet',
+      description: '整体覆盖当前草稿/文件的内容（一行一条语句）。运行管线会自动重算。适合用户要求「重写草稿」「按这个思路整理成草稿」。',
+      parameters: {
+        type: 'object',
+        properties: {
+          content: { type: 'string', description: '完整的新草稿文本，多行用 \\n 分隔' },
+        },
+        required: ['content'],
+      },
+    },
+  },
+  async run(args) {
+    const content = asString(args.content);
+    if (!content) return fail('覆盖草稿（内容为空）', '错误：content 为空。');
+    const id = activeOrDraftId();
+    useFileSystemStore.getState().replaceDoc(id, content);
+    return {
+      ok: true,
+      summary: `重写草稿（${content.split('\n').length} 行）`,
+      content: `已覆盖当前文件 ${useFileSystemStore.getState().getPath(id)}，共 ${content.split('\n').length} 行。`,
+    };
+  },
+};
+
+const appendSheet: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'append_sheet',
+      description: '在当前草稿末尾追加一行或多行（不覆盖已有内容）。',
+      parameters: {
+        type: 'object',
+        properties: {
+          lines: { type: 'array', items: { type: 'string' }, description: '要追加的行，每行一条语句' },
+        },
+        required: ['lines'],
+      },
+    },
+  },
+  async run(args) {
+    const lines = asStringArray(args.lines ?? args.content);
+    if (lines.length === 0) return fail('追加草稿（参数缺失）', '错误：需要 lines。');
+    const { first, count } = appendSheetLines(lines);
+    return {
+      ok: true,
+      summary: `追加 ${count} 行到草稿`,
+      content: `已在草稿末尾追加 ${count} 行（第 ${first}–${first + count - 1} 行）。`,
+    };
+  },
+};
+
+const replaceSheetLine: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'replace_sheet_line',
+      description: '替换当前草稿的第 N 行（1-based 行号）为新内容，其余行保持不变。用户说「把第 3 行改成…」时使用。',
+      parameters: {
+        type: 'object',
+        properties: {
+          line: { type: 'integer', description: '1-based 行号' },
+          content: { type: 'string', description: '新的行内容' },
+        },
+        required: ['line', 'content'],
+      },
+    },
+  },
+  async run(args) {
+    const n = Number(args.line);
+    const content = typeof args.content === 'string' ? args.content : '';
+    if (!Number.isInteger(n) || n < 1) return fail('替换草稿行（行号无效）', '错误：line 必须是 ≥1 的整数。');
+    const id = activeOrDraftId();
+    const fs = useFileSystemStore.getState();
+    const lines = (fs.docs[id]?.text ?? '').split('\n');
+    if (n > lines.length) {
+      return fail(`替换第 ${n} 行（越界）`, `当前草稿只有 ${lines.length} 行，无法替换第 ${n} 行。可先用 read_sheet 查看行号。`);
+    }
+    lines[n - 1] = content;
+    useFileSystemStore.getState().replaceDoc(id, lines.join('\n'));
+    return {
+      ok: true,
+      summary: `替换第 ${n} 行`,
+      content: `已把当前文件第 ${n} 行替换为：${content}`,
+    };
+  },
+};
+
+const TOOL_ALIASES: Record<string, ToolId> = {
+  plot2d: 'plot2d', '2d': 'plot2d', plot: 'plot2d', 绘图: 'plot2d', 二维: 'plot2d', '2d绘图': 'plot2d',
+  plot3d: 'plot3d', '3d': 'plot3d', surface: 'plot3d', 曲面: 'plot3d', 三维: 'plot3d', '3d曲面': 'plot3d',
+  solver: 'solver', 求解: 'solver', 方程: 'solver', 解方程: 'solver',
+  matrix: 'matrix', 矩阵: 'matrix', 线代: 'matrix',
+  stats: 'stats', 统计: 'stats',
+  whiteboard: 'whiteboard', 白板: 'whiteboard',
+  control: 'control', 控制: 'control',
+  pipeline: 'pipeline', 流程: 'pipeline', 流程编排: 'pipeline', 编排: 'pipeline',
+  script: 'script', 脚本: 'script', sheet: 'script',
+};
+
+const switchTool: AssistantTool = {
+  def: {
+    type: 'function',
+    function: {
+      name: 'switch_tool',
+      description:
+        '切换工作台当前工具页面，可选：plot2d（2D 绘图）、plot3d（3D 曲面）、solver（求解）、matrix（矩阵）、' +
+        'stats（统计）、whiteboard（白板）、control（控制）、pipeline（流程编排）、script（脚本）。',
+      parameters: {
+        type: 'object',
+        properties: {
+          tool: { type: 'string', description: '工具名或中文名，如 plot3d / 3D / 矩阵' },
+        },
+        required: ['tool'],
+      },
+    },
+  },
+  async run(args) {
+    const key = asString(args.tool).toLowerCase();
+    const tool = TOOL_ALIASES[key];
+    if (!tool) {
+      return fail(`切换工具 ${key || '（空）'}（无法识别）`, `无法识别的工具「${key}」。可用：plot2d、plot3d、solver、matrix、stats、whiteboard、control、pipeline、script。`);
+    }
+    useStudioStore.getState().setTool(tool);
+    return {
+      ok: true,
+      summary: `切换到 ${tool}`,
+      content: `已把工作台切换到 ${tool} 工具页。`,
+    };
+  },
+};
+
 export const ASSISTANT_TOOLS: AssistantTool[] = [
   plotFunction,
   plotSurface,
@@ -388,6 +762,16 @@ export const ASSISTANT_TOOLS: AssistantTool[] = [
   differentiate,
   solveLinear,
   writeNote,
+  listFiles,
+  readFile,
+  openFile,
+  createFile,
+  writeFile,
+  readSheet,
+  writeSheet,
+  appendSheet,
+  replaceSheetLine,
+  switchTool,
 ];
 
 export const ASSISTANT_TOOL_DEFS: AIToolDef[] = ASSISTANT_TOOLS.map((t) => t.def);

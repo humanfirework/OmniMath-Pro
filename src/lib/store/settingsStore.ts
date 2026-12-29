@@ -12,6 +12,8 @@ interface SettingsState {
 
   /** 符号面板是否展开（编辑器下方可点击符号条） */
   symbolPaletteOpen: boolean;
+  /** 工作室草稿栏的本地数学键盘是否展开（默认展开，方便输入特殊符号） */
+  mathKeyboardOpen: boolean;
 
   /* 全局默认设置 */
   /** 默认导出 DPI 倍数（1/2/4），默认 2 */
@@ -55,6 +57,7 @@ interface SettingsState {
   setOpen: (v: boolean) => void;
   toggleOpen: () => void;
   setSymbolPaletteOpen: (v: boolean) => void;
+  setMathKeyboardOpen: (v: boolean) => void;
   setDefaultExportDpi: (dpi: 1 | 2 | 4) => void;
   setDefaultFormulaFontSize: (size: number) => void;
   setUseMathFont: (v: boolean) => void;
@@ -119,6 +122,7 @@ interface PersistedSettings {
   advancedExportPrefix?: string;
   slidersCollapsed?: boolean;
   symbolPaletteOpen?: boolean;
+  mathKeyboardOpen?: boolean;
   symbolCategoryOrder?: string[];
 }
 
@@ -158,6 +162,7 @@ function persistPayload(s: SettingsState): PersistedSettings {
     advancedExportPrefix: s.advancedExportPrefix,
     slidersCollapsed: s.slidersCollapsed,
     symbolPaletteOpen: s.symbolPaletteOpen,
+    mathKeyboardOpen: s.mathKeyboardOpen,
     symbolCategoryOrder: s.symbolCategoryOrder,
   };
 }
@@ -177,6 +182,7 @@ function getSettingsSaver(get: () => SettingsState): Saver {
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   open: false,
   symbolPaletteOpen: false,
+  mathKeyboardOpen: true,
   defaultExportDpi: 2,
   defaultFormulaFontSize: 28,
   useMathFont: true,
@@ -192,6 +198,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   toggleOpen: () => set((s) => ({ open: !s.open })),
   setSymbolPaletteOpen: (v) => {
     set({ symbolPaletteOpen: v });
+    get().saveToStorage();
+  },
+  setMathKeyboardOpen: (v) => {
+    set({ mathKeyboardOpen: v });
     get().saveToStorage();
   },
   setDefaultExportDpi: (dpi) => {
@@ -338,6 +348,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       if (typeof data.symbolPaletteOpen === 'boolean') {
         set({ symbolPaletteOpen: data.symbolPaletteOpen });
       }
+      if (typeof data.mathKeyboardOpen === 'boolean') {
+        set({ mathKeyboardOpen: data.mathKeyboardOpen });
+      }
       if (Array.isArray(data.symbolCategoryOrder)) {
         const valid = data.symbolCategoryOrder.filter(
           (id): id is string =>
@@ -364,6 +377,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       ...ADVANCED_DEFAULTS,
       slidersCollapsed: false,
       symbolPaletteOpen: false,
+      mathKeyboardOpen: true,
       symbolCategoryOrder: [...DEFAULT_SYMBOL_CATEGORY_ORDER],
     });
     get().saveToStorage();

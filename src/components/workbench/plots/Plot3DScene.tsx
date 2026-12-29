@@ -42,7 +42,7 @@
  *     trigger a WebGL error.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { Canvas, useThree, useFrame, invalidate } from '@react-three/fiber';
 import { OrbitControls, Grid, Text, Line, Billboard } from '@react-three/drei';
@@ -102,31 +102,30 @@ export interface Plot3DSceneProps {
 const THEME = {
   dark: {
     bg: '#1e1e1e',
-    gridColor: '#404040',
-    gridSection: '#303030',
-    axisLabel: '#b0b0b0',
-    tickLabel: '#808080',
+    gridColor: '#4a4a52',
+    gridSection: '#33333a',
+    axisLabel: '#e2e0dc',
+    tickLabel: '#a8a8b0',
     fogColor: '#1e1e1e',
     fogNear: 14,
     fogFar: 40,
+    axisX: '#60a5fa',
+    axisY: '#4ade80',
+    axisZ: '#f87171',
   },
   light: {
     bg: '#fafafa',
-    gridColor: '#c8c8c8',
-    gridSection: '#dcdcdc',
-    axisLabel: '#404040',
-    tickLabel: '#707070',
+    gridColor: '#b9b9c2',
+    gridSection: '#d7d7de',
+    axisLabel: '#2f2f36',
+    tickLabel: '#61616b',
     fogColor: '#fafafa',
     fogNear: 16,
     fogFar: 44,
+    axisX: '#2563eb',
+    axisY: '#16a34a',
+    axisZ: '#dc2626',
   },
-};
-
-// Axis colors — math software style (subtle, not neon bright)
-const AXIS_COLORS = {
-  x: '#1565c0', // blue
-  y: '#2e7d32', // green
-  z: '#c62828', // red
 };
 
 /* ------------------------------------------------------------------ */
@@ -140,6 +139,12 @@ interface SurfaceMeshProps {
   /** 在曲面之上叠加四边形网格线（数学软件的经典外观）。 */
   showMeshLines: boolean;
   meshLineColor: string;
+  /**
+   * z 轴视觉缩放：把数学上的 z 值压/拉到合适的显示高度（类似
+   * Mathematica 的自适应 BoxRatios），避免 z 范围远大于 x/y 时曲面被
+   * 拉成一根细柱、或 z 很小的时候被压成薄片。刻度标签仍显示真实 z 值。
+   */
+  zScale?: number;
 }
 
 /** Build an empty (non-rendering) geometry — used as a fallback. */
@@ -158,7 +163,7 @@ function emptyGeometry(): THREE.BufferGeometry {
  * 三角网；数学软件的经典外观是**四边形网格**（行线 + 列线）。这里按
  * 顶点排布（N×N）抽行/列，并按 stride 抽样把线数控制在 ~24 条/方向。
  */
-function buildMeshLineGeometry(data: Surface3DData): THREE.BufferGeometry | null {
+function buildMeshLineGeometry(data: Surface3DData, zScale = 1): THREE.BufferGeometry | null {
   const count = data.vertices.length / 3;
   const n = Math.round(Math.sqrt(count));
   if (n < 2 || n * n !== count) return null;
@@ -167,7 +172,7 @@ function buildMeshLineGeometry(data: Surface3DData): THREE.BufferGeometry | null
   const pts: number[] = [];
   const idx = (ix: number, iy: number) => (iy * n + ix) * 3;
   const push = (a: number, b: number) => {
-    pts.push(v[a], v[a + 1], v[a + 2], v[b], v[b + 1], v[b + 2]);
+    pts.push(v[a], v[a + 1], v[a + 2] * zScale, v[b], v[b + 1], v[b + 2] * zScale);
   };
   for (let iy = 0; iy < n; iy += stride) {
     for (let ix = 0; ix < n - 1; ix++) push(idx(ix, iy), idx(ix + 1, iy));
@@ -181,7 +186,7 @@ function buildMeshLineGeometry(data: Surface3DData): THREE.BufferGeometry | null
   return g;
 }
 
-function SurfaceMesh({ data, wireframe, colorMode, showMeshLines, meshLineColor }: SurfaceMeshProps) {
+function SurfaceMesh({ data, wireframe, colorMode, showMeshLines, meshLineColor, zScale = 1 }: SurfaceMeshProps) {
   // Build the BufferGeometry attributes. Memoized so we don't recreate
   // Float32Arrays / Uint32Arrays on every render — only when the surface
   // data or color mode actually changes.
@@ -199,8 +204,29 @@ function SurfaceMesh({ data, wireframe, colorMode, showMeshLines, meshLineColor 
         return emptyGeometry();
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(data.vertices, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
+      if (zScale !== 1) {
+        // 视觉缩放 z：位置 z × zScale；法线按逆转置变换 (nx, ny, nz/zScale)
+        // 再归一化，保证非均匀缩放后的光照方向仍然正确。
+        const scaledPos = new Float32Array(data.vertices.length);
+        const scaledNor = new Float32Array(data.normals.length);
+        for (let i = 0; i < data.vertices.length; i += 3) {
+          scaledPos[i] = data.vertices[i];
+          scaledPos[i + 1] = data.vertices[i + 1];
+          scaledPos[i + 2] = data.vertices[i + 2] * zScale;
+          const nx = data.normals[i];
+          const ny = data.normals[i + 1];
+          const nz = data.normals[i + 2] / zScale;
+          const len = Math.hypot(nx, ny, nz) || 1;
+          scaledNor[i] = nx / len;
+          scaledNor[i + 1] = ny / len;
+          scaledNor[i + 2] = nz / len;
+        }
+        g.setAttribute('position', new THREE.BufferAttribute(scaledPos, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(scaledNor, 3));
+      } else {
+        g.setAttribute('position', new THREE.BufferAttribute(data.vertices, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
+      }
       const colorAttr =
         colorMode === 'solid'
           ? solidColorArray(data.vertices.length / 3, data.color)
@@ -219,7 +245,7 @@ function SurfaceMesh({ data, wireframe, colorMode, showMeshLines, meshLineColor 
       console.error('[Plot3DScene] surface geometry build failed', err);
       return emptyGeometry();
     }
-  }, [data, colorMode]);
+  }, [data, colorMode, zScale]);
 
   // Dispose of the old geometry when it changes to avoid GPU memory leaks.
   useEffect(() => {
@@ -230,8 +256,8 @@ function SurfaceMesh({ data, wireframe, colorMode, showMeshLines, meshLineColor 
 
   // 网格线几何：只在「曲面」模式下叠加，线框模式本身已经是线。
   const meshLines = useMemo(
-    () => (showMeshLines && !wireframe ? buildMeshLineGeometry(data) : null),
-    [data, showMeshLines, wireframe],
+    () => (showMeshLines && !wireframe ? buildMeshLineGeometry(data, zScale) : null),
+    [data, showMeshLines, wireframe, zScale],
   );
   useEffect(() => {
     return () => {
@@ -370,12 +396,18 @@ function BillboardLabel({
     <Billboard position={position}>
       <Text
         ref={textRef}
+        font="/fonts/inter-latin-600-normal.ttf"
         fontSize={0.3}
         color={color}
         anchorX="center"
         anchorY="middle"
         outlineWidth={outlineWidth}
         outlineColor={outlineColor}
+        // 刻度/轴名永远画在曲面之上：否则曲面一大就把轴端文字挡住，
+        // 3D 图会变得难以判读。
+        material-depthTest={false}
+        material-depthWrite={false}
+        renderOrder={20}
       >
         {text}
       </Text>
@@ -392,15 +424,17 @@ interface Axes3DProps {
   sizeX: number;
   /** Half-extent of the Y axis. */
   sizeY: number;
-  /** T5: Half-extent of the Z axis — derived from actual surface zRange,
-   * so the Z axis fits the data instead of mirroring the X/Y extent. */
+  /** T5: Half-extent of the Z axis — derived from actual surface zRange. */
   sizeZ: number;
+  /** 视觉缩放系数：z 坐标 × zScale 后进入场景（刻度标签仍是真实值）。 */
+  zScale: number;
   theme: 'dark' | 'light';
 }
 
 /** Compute a "nice" tick step + tick values for a symmetric [-size, +size] axis. */
-function niceTicks(size: number): { step: number; values: number[] } {
-  const rawStep = (2 * size) / 8;
+function niceTicks(size: number, targetCount = 6): { step: number; values: number[] } {
+  const rawStep = (2 * size) / targetCount;
+  if (!Number.isFinite(rawStep) || rawStep <= 0) return { step: 1, values: [0] };
   const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
   const norm = rawStep / mag;
   const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
@@ -412,37 +446,39 @@ function niceTicks(size: number): { step: number; values: number[] } {
   return { step, values: out };
 }
 
-function Axes3D({ sizeX, sizeY, sizeZ, theme }: Axes3DProps) {
+function Axes3D({ sizeX, sizeY, sizeZ, zScale, theme }: Axes3DProps) {
   const palette = THEME[theme];
+  const zHalf = sizeZ * zScale;
 
-  // T5: 每个轴独立计算刻度，避免共用 size 导致 Z 轴刻度与数据脱节。
-  const tx = useMemo(() => niceTicks(sizeX), [sizeX]);
-  const ty = useMemo(() => niceTicks(sizeY), [sizeY]);
-  const tz = useMemo(() => niceTicks(sizeZ), [sizeZ]);
+  // 各轴独立计算刻度，避免共用 size 导致 Z 轴刻度与数据脱节。
+  const tx = useMemo(() => niceTicks(sizeX, 6), [sizeX]);
+  const ty = useMemo(() => niceTicks(sizeY, 6), [sizeY]);
+  const tz = useMemo(() => niceTicks(sizeZ, 3), [sizeZ]);
 
-  // Tick label offset — based on the largest axis so labels stay readable.
-  const tickOffset = Math.max(0.3, Math.max(sizeX, sizeY, sizeZ) * 0.04);
+  // Tick label offset — based on the largest visual axis so labels stay readable.
+  const tickOffset = Math.max(0.28, Math.max(sizeX, sizeY, zHalf) * 0.045);
+  const labelZ = tickOffset * 0.45;
 
   return (
     <group>
-      {/* X axis line (teal) */}
-      <AxisLine from={[-sizeX, 0, 0]} to={[sizeX, 0, 0]} color={AXIS_COLORS.x} lineWidth={2.5} />
-      {/* Y axis line (amber) */}
-      <AxisLine from={[0, -sizeY, 0]} to={[0, sizeY, 0]} color={AXIS_COLORS.y} lineWidth={2.5} />
-      {/* Z axis line (rose) */}
-      <AxisLine from={[0, 0, -sizeZ]} to={[0, 0, sizeZ]} color={AXIS_COLORS.z} lineWidth={2.5} />
+      {/* X axis line */}
+      <AxisLine from={[-sizeX, 0, 0]} to={[sizeX, 0, 0]} color={palette.axisX} lineWidth={2.4} />
+      {/* Y axis line */}
+      <AxisLine from={[0, -sizeY, 0]} to={[0, sizeY, 0]} color={palette.axisY} lineWidth={2.4} />
+      {/* Z axis line (visual length is zHalf; ticks show true z values) */}
+      <AxisLine from={[0, 0, -zHalf]} to={[0, 0, zHalf]} color={palette.axisZ} lineWidth={2.4} />
 
       {/* X ticks */}
       {tx.values.map((v, i) => (
         <group key={`tx-${i}`}>
-          <TickMark position={[v, 0, 0]} axis="x" color={AXIS_COLORS.x} />
+          <TickMark position={[v, 0, 0]} axis="x" color={palette.axisX} />
           {Math.abs(v) > 1e-9 && (
             <BillboardLabel
-              position={[v, -tickOffset, tickOffset]}
+              position={[v, -tickOffset, labelZ]}
               text={fmtTick(v, tx.step)}
               color={palette.tickLabel}
               outlineColor={palette.bg}
-              pixelSize={11}
+              pixelSize={10.5}
             />
           )}
         </group>
@@ -450,29 +486,29 @@ function Axes3D({ sizeX, sizeY, sizeZ, theme }: Axes3DProps) {
       {/* Y ticks */}
       {ty.values.map((v, i) => (
         <group key={`ty-${i}`}>
-          <TickMark position={[0, v, 0]} axis="y" color={AXIS_COLORS.y} />
+          <TickMark position={[0, v, 0]} axis="y" color={palette.axisY} />
           {Math.abs(v) > 1e-9 && (
             <BillboardLabel
-              position={[tickOffset, v, tickOffset]}
+              position={[tickOffset, v, labelZ]}
               text={fmtTick(v, ty.step)}
               color={palette.tickLabel}
               outlineColor={palette.bg}
-              pixelSize={11}
+              pixelSize={10.5}
             />
           )}
         </group>
       ))}
-      {/* Z ticks */}
+      {/* Z ticks — positions scaled visually, labels show true values */}
       {tz.values.map((v, i) => (
         <group key={`tz-${i}`}>
-          <TickMark position={[0, 0, v]} axis="z" color={AXIS_COLORS.z} />
+          <TickMark position={[0, 0, v * zScale]} axis="z" color={palette.axisZ} />
           {Math.abs(v) > 1e-9 && (
             <BillboardLabel
-              position={[tickOffset, 0, v]}
+              position={[tickOffset, 0, v * zScale]}
               text={fmtTick(v, tz.step)}
               color={palette.tickLabel}
               outlineColor={palette.bg}
-              pixelSize={11}
+              pixelSize={10.5}
             />
           )}
         </group>
@@ -480,38 +516,40 @@ function Axes3D({ sizeX, sizeY, sizeZ, theme }: Axes3DProps) {
 
       {/* Axis end labels — larger, bolder */}
       <BillboardLabel
-        position={[sizeX + tickOffset * 1.8, 0, 0]}
+        position={[sizeX + tickOffset * 1.5, 0, 0]}
         text="x"
         color={palette.axisLabel}
         outlineColor={palette.bg}
-        pixelSize={18}
+        pixelSize={15}
         outlineWidth={0.05}
       />
       <BillboardLabel
-        position={[0, sizeY + tickOffset * 1.8, 0]}
+        position={[0, sizeY + tickOffset * 1.5, 0]}
         text="y"
         color={palette.axisLabel}
         outlineColor={palette.bg}
-        pixelSize={18}
+        pixelSize={15}
         outlineWidth={0.05}
       />
       <BillboardLabel
-        position={[0, 0, sizeZ + tickOffset * 1.8]}
+        position={[0, 0, zHalf + tickOffset * 1.5]}
         text="z"
         color={palette.axisLabel}
         outlineColor={palette.bg}
-        pixelSize={18}
+        pixelSize={15}
         outlineWidth={0.05}
       />
 
-      {/* Origin label */}
-      <BillboardLabel
-        position={[-tickOffset, -tickOffset, -tickOffset * 0.4]}
-        text="0"
-        color={palette.tickLabel}
-        outlineColor={palette.bg}
-        pixelSize={11}
-      />
+      {/* Origin label (single, when no tick sits at 0) */}
+      {tx.values.every((v) => Math.abs(v) > 1e-9) && (
+        <BillboardLabel
+          position={[-tickOffset, -tickOffset, labelZ]}
+          text="0"
+          color={palette.tickLabel}
+          outlineColor={palette.bg}
+          pixelSize={10.5}
+        />
+      )}
     </group>
   );
 }
@@ -526,31 +564,35 @@ function Grid3D({
   theme,
   upAxis,
   floor = 0,
+  fadeDistance = 60,
 }: {
   sizeX: number;
   sizeY: number;
   theme: 'dark' | 'light';
   upAxis: 'y' | 'z';
-  /** 网格平面的高度（z-up 时是 z 值）。默认 0，落到底面后不再穿过曲面。 */
+  /** 网格平面的高度（z-up 时是场景 z 坐标）。默认 0，落到底面后不再穿过曲面。 */
   floor?: number;
+  /** 网格淡出距离：必须 ≥ 相机到场景的距离，否则整张网格会被雾化隐藏。 */
+  fadeDistance?: number;
 }) {
   const palette = THEME[theme];
   const maxXY = Math.max(sizeX, sizeY);
   return (
     <Grid
-      position={upAxis === 'z' ? [0, 0, floor] : [0, 0, 0]}
+      position={upAxis === 'z' ? [0, 0, floor] : [0, 0, floor]}
       rotation={upAxis === 'z' ? [-Math.PI / 2, 0, 0] : [0, 0, 0]}
       args={[2 * sizeX, 2 * sizeY]}
       cellSize={Math.max(0.25, maxXY / 10)}
-      cellThickness={0.6}
+      cellThickness={0.55}
       cellColor={palette.gridSection}
       sectionSize={Math.max(1, maxXY / 2)}
-      sectionThickness={1.1}
+      sectionThickness={1.0}
       sectionColor={palette.gridColor}
-      fadeDistance={40}
-      fadeStrength={1}
+      fadeDistance={fadeDistance}
+      fadeStrength={0.6}
       followCamera={false}
       infiniteGrid={false}
+      side={THREE.DoubleSide}
     />
   );
 }
@@ -782,10 +824,23 @@ function SceneContents({
   const controlsRef = useRef<{ update?: () => void } | null>(null);
   const viewSize = useThree((s) => s.size);
 
+  // 强制在场景内容/尺寸变化后至少请求一帧。
+  // `frameloop="demand"` 下，某些挂载时序（懒加载 + 首次 commit 早于
+  // 相机取景 / canvas 尺寸就绪）会让初始帧停在空画面，直到用户交互
+  // 才重绘。这里在每次相关依赖变化时显式 invalidate，并补一帧 rAF 与
+  // 延迟兜底，确保首屏一定画出来。
+  useEffect(() => {
+    invalidate();
+    const raf = requestAnimationFrame(() => invalidate());
+    const timer = window.setTimeout(() => invalidate(), 180);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [surfaces, theme, showAxes, showGrid, wireframe, colorMode, upAxis, resetSignal, showMeshLines, cameraPreset, viewSize.width, viewSize.height]);
+
   // T5: 各轴独立计算半轴长度。X/Y 来自曲面域，Z 来自实际采样到的 zRange，
   // 这样高曲率曲面（如 e^x）的 Z 轴不再被压扁成 X/Y 的尺度。
-  // Z 的下限是 1 而不是 5：sin(x)·cos(y) 的 z 只有 ±1，塞进 ±5 的立方体里
-  // 曲面就被压成一张薄纸，自动取景框的也是那个立方体而不是数据。
   const { sizeX, sizeY, sizeZ } = useMemo(() => {
     if (surfaces.length === 0) {
       return { sizeX: 5, sizeY: 5, sizeZ: 5 };
@@ -804,11 +859,23 @@ function SceneContents({
     return { sizeX: snap(mx), sizeY: snap(my), sizeZ: snap(mz) };
   }, [surfaces]);
 
-  // 网格托到曲面**下方**，而不是贴在原点。
-  //
-  // 之前网格是 z=0 的平面：只要曲面有一部分在 z<0（比如 z = x²−y²），
-  // 网格就会横穿曲面，看起来像「曲面插在一块玻璃里」。
-  const gridFloor = useMemo(() => {
+  /**
+   * z 轴视觉缩放（类似 Mathematica 的 BoxRatios → Automatic）。
+   *
+   * 之前 z 轴按真实数值范围直接当几何尺寸：x²−y² 在 [-5,5]² 上 z 达 ±25，
+   * 曲面被拉成两根细长叶子、几乎看不出鞍面；sin·cos 的 z 只有 ±1，
+   * 又被压成薄片。这里把 z 的视觉半高统一到 x/y 半轴的 62% 左右，
+   * 刻度标签仍显示真实 z 值（Axes3D 里用 sizeZ / zScale 计算文字）。
+   */
+  const zScale = useMemo(() => {
+    const xyHalf = Math.max(sizeX, sizeY);
+    const targetHalfZ = Math.max(1, xyHalf * 0.62);
+    return Math.max(0.02, Math.min(8, targetHalfZ / Math.max(sizeZ, 1e-6)));
+  }, [sizeX, sizeY, sizeZ]);
+  const zHalf = sizeZ * zScale;
+
+  // 网格托到曲面**下方**，而不是贴在原点（网格横穿曲面会像插在一块玻璃里）。
+  const gridFloorActual = useMemo(() => {
     if (upAxis !== 'z' || surfaces.length === 0) return 0;
     let lo = Number.POSITIVE_INFINITY;
     for (const s of surfaces) {
@@ -818,16 +885,24 @@ function SceneContents({
     // 留 2% 轴长的间隙，避免与曲面共面产生 z-fighting。
     return lo - Math.max(0.2, sizeZ * 0.02);
   }, [surfaces, upAxis, sizeZ]);
+  const gridFloor = gridFloorActual * zScale;
 
   // 取景相关的量。包围盒半轴按场景坐标给：曲面数据里的 z 轴在 Y 向上时
   // 映射到场景的 y。默认距离用来看雾平面与最远视距该放多远。
-  const sceneKey = useMemo(() => surfaces.map((s) => s.expression).join('\u0000'), [surfaces]);
+  const sceneKey = useMemo(
+    () => `${surfaces.map((s) => s.expression).join('\u0000')}|z${zScale.toFixed(4)}`,
+    [surfaces, zScale],
+  );
   const upVec = useMemo<Vec3>(() => (upAxis === 'z' ? [0, 0, 1] : [0, 1, 0]), [upAxis]);
   const viewDir = useMemo<Vec3>(() => unit(DEFAULT_VIEW_DIR[upAxis]), [upAxis]);
-  const halfExtents = useMemo<Vec3>(
-    () => (upAxis === 'z' ? [sizeX, sizeY, sizeZ] : [sizeX, sizeZ, sizeY]),
-    [upAxis, sizeX, sizeY, sizeZ],
-  );
+  // 额外留 ~15% 余量：刻度标签、轴端 x/y/z 字样都在包围盒外一点，
+// 贴边取景会把它们裁到画布外。
+  const halfExtents = useMemo<Vec3>(() => {
+    const mx = sizeX * 1.15;
+    const my = sizeY * 1.15;
+    const mz = zHalf * 1.15 + 0.3;
+    return upAxis === 'z' ? [mx, my, mz] : [mx, mz, my];
+  }, [upAxis, sizeX, sizeY, zHalf]);
   const aspect = viewSize.width / Math.max(1, viewSize.height);
   const fitD = fitDistance(viewDir, halfExtents, CAMERA_FOV, aspect, upVec);
   const presetDir = useMemo<Vec3 | null>(() => {
@@ -873,7 +948,8 @@ function SceneContents({
           wireframe={wireframe}
           colorMode={colorMode}
           showMeshLines={showMeshLines}
-          meshLineColor={theme === 'dark' ? '#0b3a33' : '#334155'}
+          meshLineColor={theme === 'dark' ? '#12332e' : '#334155'}
+          zScale={zScale}
         />
       ))}
 
@@ -887,11 +963,18 @@ function SceneContents({
       )}
 
       {/* Axes */}
-      {showAxes && <Axes3D sizeX={sizeX} sizeY={sizeY} sizeZ={sizeZ} theme={theme} />}
+      {showAxes && <Axes3D sizeX={sizeX} sizeY={sizeY} sizeZ={sizeZ} zScale={zScale} theme={theme} />}
 
       {/* Grid */}
       {showGrid && (
-        <Grid3D sizeX={sizeX} sizeY={sizeY} theme={theme} upAxis={upAxis} floor={gridFloor} />
+        <Grid3D
+          sizeX={sizeX}
+          sizeY={sizeY}
+          theme={theme}
+          upAxis={upAxis}
+          floor={gridFloor}
+          fadeDistance={Math.max(80, fitD * 2.4)}
+        />
       )}
 
       {/* Camera controls — fully orbit / zoom / pan enabled */}
@@ -945,15 +1028,20 @@ export function Plot3DScene({
   cameraPreset = null,
   captureRef,
 }: Plot3DSceneProps) {
-  // `frameloop="demand"` saves GPU cycles when the scene is static. When
-  // auto-rotating we switch to `always` so the rotation animates smoothly.
+  // 静态渲染时用 `demand` 省电；自动旋转时切到 `always`。
+  // SceneContents 在场景/尺寸变化后会显式 invalidate（见 SceneInvalidator）。
   const frameloop = autoRotate ? 'always' : 'demand';
 
-  // Probe WebGL once on the client; if unavailable, render a fallback
-  // instead of mounting <Canvas> (which would synchronously throw).
-  const [webglOk] = useState<boolean>(() => isWebGLAvailable());
+  // Probe WebGL after mount (SSR 与首次客户端渲染输出同一占位，避免
+// hydration mismatch；服务端不会创建 WebGL 上下文)。
+  const [webglOk, setWebglOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    setWebglOk(isWebGLAvailable());
+  }, []);
 
-
+  if (webglOk === null) {
+    return <div className="h-full w-full bg-background/40" aria-hidden />;
+  }
 
   if (!webglOk) {
     return (
@@ -983,20 +1071,25 @@ export function Plot3DScene({
         gl={{ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
         style={{ width: '100%', height: '100%', touchAction: 'none' }}
       >
-        <SceneContents
-          surfaces={surfaces}
-          theme={theme}
-          showAxes={showAxes}
-          showGrid={showGrid}
-          wireframe={wireframe}
-          autoRotate={autoRotate}
-          colorMode={colorMode}
-          upAxis={upAxis}
-          resetSignal={resetSignal}
-          showMeshLines={showMeshLines}
-          cameraPreset={cameraPreset}
-          captureRef={captureRef}
-        />
+        {/* 文字标签会 suspend 等待字体加载；必须就在 Canvas 内兜住，
+            否则 Suspense 会冒泡到外层把整个 3D 面板替换成「加载中」，
+            再重挂 Canvas（导致 WebGL 上下文重建/丢失）。 */}
+        <Suspense fallback={null}>
+          <SceneContents
+            surfaces={surfaces}
+            theme={theme}
+            showAxes={showAxes}
+            showGrid={showGrid}
+            wireframe={wireframe}
+            autoRotate={autoRotate}
+            colorMode={colorMode}
+            upAxis={upAxis}
+            resetSignal={resetSignal}
+            showMeshLines={showMeshLines}
+            cameraPreset={cameraPreset}
+            captureRef={captureRef}
+          />
+        </Suspense>
       </Canvas>
     </div>
   );

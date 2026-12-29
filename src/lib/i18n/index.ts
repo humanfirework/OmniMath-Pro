@@ -39,6 +39,7 @@ export interface TranslationDict {
   menuTheme: string;
   menuLight: string;
   menuDark: string;
+  menuStudio: string;
   menuShortcuts: string;
   menuAbout: string;
 
@@ -948,6 +949,7 @@ export interface TranslationDict {
 
   /* ---------------- 3D plot panel — example groups ---------------- */
   plot3dGroupBasic: string;
+  plot3dGroupImplicit: string;
   plot3dGroupAdvanced: string;
   plot3dExWave: string;
   plot3dExSaddle: string;
@@ -955,6 +957,9 @@ export interface TranslationDict {
   plot3dExGaussian: string;
   plot3dExSombrero: string;
   plot3dExTiltedWave: string;
+  plot3dExPlane: string;
+  plot3dExSphere: string;
+  plot3dExCone: string;
 
   /* ---------------- 3D plot panel — errors & toasts ---------------- */
   plot3dErrNoGeometry: string;
@@ -1379,6 +1384,7 @@ export interface TranslationDict {
     examplePlot: string;
     exampleSolve: string;
     exampleNote: string;
+    exampleExplain: string;
     classic: string;
     theme: string;
     settings: string;
@@ -1405,6 +1411,13 @@ export interface TranslationDict {
     copied: string;
     exportMd: string;
     exportCsv: string;
+    mathKeyboard: string;
+    kbCommon: string;
+    kbFunctions: string;
+    kbGreek: string;
+    kbCalculus: string;
+    kbMatrix: string;
+    kbHint: string;
     startDocs: string;
     startDocCalculus: string;
     startDocAlgebra: string;
@@ -1468,6 +1481,7 @@ const zhCN: TranslationDict = {
   menuTheme: "主题",
   menuLight: "浅色",
   menuDark: "深色",
+  menuStudio: "工作台",
   menuShortcuts: "快捷键",
   menuAbout: "关于",
 
@@ -2375,6 +2389,7 @@ const zhCN: TranslationDict = {
 
   /* 3D plot panel — example groups */
   plot3dGroupBasic: "基础",
+  plot3dGroupImplicit: "隐式曲面",
   plot3dGroupAdvanced: "进阶",
   plot3dExWave: "波纹",
   plot3dExSaddle: "鞍面",
@@ -2382,6 +2397,9 @@ const zhCN: TranslationDict = {
   plot3dExGaussian: "高斯钟形",
   plot3dExSombrero: "墨西哥帽",
   plot3dExTiltedWave: "倾斜波纹",
+  plot3dExPlane: "斜面（隐式方程）",
+  plot3dExSphere: "球面（半径 3）",
+  plot3dExCone: "圆锥面",
 
   /* 3D plot panel — errors & toasts */
   plot3dErrNoGeometry: "表达式未生成可绘制的几何（请确认变量为 x 和 y）",
@@ -2394,7 +2412,7 @@ const zhCN: TranslationDict = {
   plot3dExampleAdded: "已添加示例曲面",
 
   /* 3D plot panel — input bar */
-  plot3dInputPlaceholder: "输入 f(x, y)，例如 sin(x)*cos(y)",
+  plot3dInputPlaceholder: "输入 f(x, y) 或方程，例如 sin(x)*cos(y)、x + y + z = 1",
   plot3dExprInputAria: "3D 函数表达式输入",
   plot3dAdd: "添加",
   plot3dAddSurface: "添加曲面 (Enter)",
@@ -2482,7 +2500,7 @@ const zhCN: TranslationDict = {
   plot3dWorkspaceTitle: "3D 曲面工作区",
   plot3dWorkspaceHintPre: "输入",
   plot3dWorkspaceHintPost: "表达式或点击下方示例，添加可自由旋转 / 缩放 / 平移的 3D 曲面。",
-  plot3dWorkspaceSupported: "支持 sin / cos / exp / sqrt 等函数，变量必须为 x 和 y。",
+  plot3dWorkspaceSupported: "支持 z = f(x, y) 显式曲面与 x + y + z = 1 这类隐式方程；可用 sin / cos / exp / sqrt 等函数。",
   aiContextToggle: "附带工作台上下文",
   aiContextAttached: "已附加上下文",
   aiContextAttachedHint: "发送时会附带当前文件、绘图与变量信息",
@@ -2764,7 +2782,7 @@ const zhCN: TranslationDict = {
   studio: {
     sheetTitle: "草稿",
     addLine: "添加一行",
-    placeholder: "输入表达式，如 sin(x) 或 x^2 - 4 = 0",
+    placeholder: "输入表达式，如 sin(x)、x^2 - 4 = 0 或 x + y + z = 1",
     clearSheet: "清空草稿",
     variables: "变量",
     noVariables: "暂无变量",
@@ -2782,7 +2800,7 @@ const zhCN: TranslationDict = {
     emptyCanvas3d: "在草稿里输入 z = f(x, y) 形式的曲面，例如 plot3d(x^2 - y^2)。",
     loadingTool: "正在加载…",
     assistant: "助手",
-    assistantHint: "可以解释结果、把表达式写进草稿，或把讲解整理成笔记。数学结果由本地引擎计算，不靠猜。",
+    assistantHint: "它能讲解知识点、读写工作区文件与当前草稿、画图解方程，或把讲解整理成笔记。每轮对话会自动读取当前草稿、文件列表和行级结果；数学计算由本地引擎完成，不靠猜。",
     assistantSettings: "助手设置",
     modelHint: "支持 tool calling 的模型都可以，例如 gpt-4o-mini、deepseek-chat。",
     save: "保存",
@@ -2799,6 +2817,7 @@ const zhCN: TranslationDict = {
     examplePlot: "画 sin(x) 和它的导数",
     exampleSolve: "解 x^3 - 6x^2 + 11x - 6 = 0，写出步骤",
     exampleNote: "整理一篇导数几何意义的笔记",
+    exampleExplain: "解释当前草稿里每一行在做什么",
     classic: "经典界面",
     theme: "切换主题",
     settings: "设置",
@@ -2815,7 +2834,7 @@ const zhCN: TranslationDict = {
     startEyebrow: "空白工作表",
     startTitle: "从一个式子开始",
     startLead: "在左侧草稿写一行：含 x 的表达式自动成图，结果以 LaTeX 排在行下。也可以先点一条试试。",
-    startLead3d: "在左侧草稿写一行 plot3d(...)：z = f(x, y) 的曲面会自动摆好相机，拖拽即可旋转。",
+    startLead3d: "在左侧草稿写一行 plot3d(x^2 - y^2) 或隐式方程 x + y + z = 1：曲面会自动摆好相机，拖拽即可旋转。",
     startTry: "从这里开始",
     startHint: "Enter 换行并自动运行 · Shift+Enter 多行 · Ctrl+Enter 记入历史",
     clearedUndo: "草稿已清空。",
@@ -2825,6 +2844,13 @@ const zhCN: TranslationDict = {
     copied: "已复制",
     exportMd: "导出 Markdown",
     exportCsv: "导出 CSV",
+    mathKeyboard: "数学键盘",
+    kbCommon: "常用",
+    kbFunctions: "函数",
+    kbGreek: "希腊",
+    kbCalculus: "微积分",
+    kbMatrix: "矩阵",
+    kbHint: "点按插入到光标处；分类会随当前行内容自动切换",
     startDocs: "或者，直接打开一份示例文档：",
     startDocCalculus: "微积分初探",
     startDocAlgebra: "方程与矩阵",
@@ -2885,6 +2911,7 @@ const en: TranslationDict = {
   menuTheme: "Theme",
   menuLight: "Light",
   menuDark: "Dark",
+  menuStudio: "Studio",
   menuShortcuts: "Shortcuts",
   menuAbout: "About",
 
@@ -3793,6 +3820,7 @@ const en: TranslationDict = {
 
   /* 3D plot panel — example groups */
   plot3dGroupBasic: "Basic",
+  plot3dGroupImplicit: "Implicit",
   plot3dGroupAdvanced: "Advanced",
   plot3dExWave: "Ripple",
   plot3dExSaddle: "Saddle",
@@ -3800,6 +3828,9 @@ const en: TranslationDict = {
   plot3dExGaussian: "Gaussian bell",
   plot3dExSombrero: "Sombrero",
   plot3dExTiltedWave: "Tilted ripple",
+  plot3dExPlane: "Plane (implicit equation)",
+  plot3dExSphere: "Sphere (radius 3)",
+  plot3dExCone: "Cone",
 
   /* 3D plot panel — errors & toasts */
   plot3dErrNoGeometry: "Expression produced no drawable geometry (confirm variables are x and y)",
@@ -3812,7 +3843,7 @@ const en: TranslationDict = {
   plot3dExampleAdded: "Example surface added",
 
   /* 3D plot panel — input bar */
-  plot3dInputPlaceholder: "Enter f(x, y), e.g. sin(x)*cos(y)",
+  plot3dInputPlaceholder: "Enter f(x, y) or an equation, e.g. sin(x)*cos(y), x + y + z = 1",
   plot3dExprInputAria: "3D function expression input",
   plot3dAdd: "Add",
   plot3dAddSurface: "Add surface (Enter)",
@@ -3900,7 +3931,7 @@ const en: TranslationDict = {
   plot3dWorkspaceTitle: "3D Surface Workspace",
   plot3dWorkspaceHintPre: "Enter",
   plot3dWorkspaceHintPost: "an expression or click an example below to add a freely rotatable / zoomable / pannable 3D surface.",
-  plot3dWorkspaceSupported: "Supports sin / cos / exp / sqrt and more; variables must be x and y.",
+  plot3dWorkspaceSupported: "Supports explicit surfaces z = f(x, y) and implicit equations such as x + y + z = 1, with sin / cos / exp / sqrt and more.",
   aiContextToggle: "Attach workbench context",
   aiContextAttached: "Context attached",
   aiContextAttachedHint: "The current file, plots and variables are sent with each message",
@@ -4182,7 +4213,7 @@ const en: TranslationDict = {
   studio: {
     sheetTitle: "Sheet",
     addLine: "Add a line",
-    placeholder: "Type an expression, e.g. sin(x) or x^2 - 4 = 0",
+    placeholder: "Type an expression, e.g. sin(x), x^2 - 4 = 0 or x + y + z = 1",
     clearSheet: "Clear sheet",
     variables: "Variables",
     noVariables: "No variables yet",
@@ -4200,7 +4231,7 @@ const en: TranslationDict = {
     emptyCanvas3d: "Type a surface z = f(x, y) in the sheet — for example plot3d(x^2 - y^2) — and it appears here.",
     loadingTool: "Loading…",
     assistant: "Assistant",
-    assistantHint: "It can explain results, write expressions into the sheet, or turn an explanation into a note. All math is computed by the local engine.",
+    assistantHint: "It can teach concepts, read and write workspace files and the current sheet, plot and solve, or turn explanations into notes. Each turn it reads the current sheet, file list and per-line results; all math is computed by the local engine.",
     assistantSettings: "Assistant settings",
     modelHint: "Any model with tool calling works, e.g. gpt-4o-mini, deepseek-chat.",
     save: "Save",
@@ -4217,6 +4248,7 @@ const en: TranslationDict = {
     examplePlot: "Plot sin(x) and its derivative",
     exampleSolve: "Solve x^3 - 6x^2 + 11x - 6 = 0 and show the steps",
     exampleNote: "Write a note on the geometric meaning of the derivative",
+    exampleExplain: "Explain what each line in the current sheet does",
     classic: "Classic layout",
     theme: "Toggle theme",
     settings: "Settings",
@@ -4233,7 +4265,7 @@ const en: TranslationDict = {
     startEyebrow: "Blank sheet",
     startTitle: "Start with one line",
     startLead: "Type a line in the sheet: anything with x is plotted, and results are typeset below the line. Or pick one to try.",
-    startLead3d: "Type a plot3d(...) line in the sheet: the camera frames the surface for z = f(x, y), and drag to rotate.",
+    startLead3d: "Type plot3d(x^2 - y^2) or an implicit equation like x + y + z = 1 in the sheet: the camera frames the surface, and drag to rotate.",
     startTry: "Start from one of these",
     startHint: "Enter: new line & run · Shift+Enter: line break · Ctrl+Enter: run into history",
     clearedUndo: "Sheet cleared.",
@@ -4243,6 +4275,13 @@ const en: TranslationDict = {
     copied: "Copied",
     exportMd: "Export Markdown",
     exportCsv: "Export CSV",
+    mathKeyboard: "Math keyboard",
+    kbCommon: "Common",
+    kbFunctions: "Functions",
+    kbGreek: "Greek",
+    kbCalculus: "Calculus",
+    kbMatrix: "Matrix",
+    kbHint: "Tap to insert at the caret; the category follows the current line",
     startDocs: "Or open a sample document:",
     startDocCalculus: "First steps in calculus",
     startDocAlgebra: "Equations and matrices",

@@ -26,6 +26,7 @@ import {
   Minimize2,
   FileCode2,
   SquareFunction,
+  LayoutDashboard,
 } from 'lucide-react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
@@ -312,6 +313,24 @@ export function TitleBar() {
 
       {/* ── Right: actions ────────────────────────────────────────── */}
       <div className="relative flex items-center gap-1.5">
+        {/* 返回新版工作台（新模式）：经典模式里唯一的「回程入口」，
+            做成带底色的小胶囊，避免用户切到经典后找不到路回去。 */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <a
+              href="/"
+              aria-label={t('menuStudio')}
+              className="flex items-center gap-1 h-7 px-2 rounded-md border border-primary/30 bg-primary/10 text-foreground hover:bg-primary/20 transition-colors text-xs font-medium"
+            >
+              <LayoutDashboard className="size-3.5" />
+              <span className="hidden sm:inline">{t('menuStudio')}</span>
+            </a>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {t('menuStudio')} · 新版工作台
+          </TooltipContent>
+        </Tooltip>
+
         {/* Language switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

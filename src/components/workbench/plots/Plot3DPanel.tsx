@@ -20,7 +20,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
 import {
   Box,
   Eye,
@@ -36,7 +35,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { useWorkbenchStore } from '@/lib/store/workbench';
-import { sampleSurface, trySampleSurface, heightColorGradient, type Surface3DData } from '@/lib/plots/plot3d';
+import { sampleSurface, trySampleSurface, heightColorGradient, parseSurfaceExpression, type Surface3DData } from '@/lib/plots/plot3d';
 import { cn } from '@/lib/utils';
 import { useScopeVersion } from '@/lib/hooks/useScopeVersion';
 import { useAnimVersion } from '@/lib/hooks/useAnimVersion';
@@ -64,23 +63,22 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { usePlot3DExport } from './Plot3DExport';
+import { Plot3DScene } from './Plot3DScene';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { inputToLatex } from '@/lib/engine/latex';
 import { toast } from 'sonner';
 import { useT, tf } from '@/lib/i18n';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 
-/* ----------------------- Dynamic load (no SSR) ------------------------ */
-/* three.js / WebGL must not run on the server — load the Canvas only in
- * the browser. The empty-state fallback is rendered while loading. */
-
-const Plot3DScene = dynamic(
-  () => import('./Plot3DScene').then((m) => m.Plot3DScene),
-  {
-    ssr: false,
-    loading: () => <div className="h-full w-full bg-background/40" />,
-  },
-);
+/* ----------------------- Scene import --------------------------------- */
+/*
+ * Plot3DScene 直接静态导入，不再用 next/dynamic({ ssr: false })：
+ * 在 Next 16 里，嵌套的 ssr:false 动态组件若随父面板在同一帧首次挂载，
+ * 会被 React 的 Offscreen 隐藏状态卡住（宿主 div 被内联
+ * `display: none !important` 盖住，画布一直空白）。
+ * Plot3DPanel 自身在 ToolStage / PreviewPanel 中已是按需加载；
+ * Plot3DScene 内部对 WebGL 可用性做了挂载后探测，服务端渲染时只输出占位。
+ */
 
 /* ----------------------- Constants ----------------------------------- */
 
@@ -100,6 +98,14 @@ const EXAMPLE_GROUPS = [
       { expr: 'sin(x)*cos(y)', label: 'sin(x)·cos(y)', hintKey: 'plot3dExWave' as const },
       { expr: 'x^2 - y^2', label: 'x² − y²', hintKey: 'plot3dExSaddle' as const },
       { expr: 'x^2 + y^2', label: 'x² + y²', hintKey: 'plot3dExParaboloid' as const },
+    ],
+  },
+  {
+    titleKey: 'plot3dGroupImplicit' as const,
+    items: [
+      { expr: 'x + y + z = 1', label: 'x + y + z = 1', hintKey: 'plot3dExPlane' as const },
+      { expr: 'x^2 + y^2 + z^2 = 9', label: 'x² + y² + z² = 9', hintKey: 'plot3dExSphere' as const },
+      { expr: 'z^2 = x^2 + y^2', label: 'z² = x² + y²', hintKey: 'plot3dExCone' as const },
     ],
   },
   {
@@ -162,10 +168,16 @@ export function Plot3DPanel() {
   // user sees the normalized math form (e.g. `2x` → `2 x`, `sqrt(x^2+y^2)`
   // → `√(x²+y²)`) as they type. Empty input yields an empty string, which
   // the preview row replaces with a placeholder.
-  const exprLatex = useMemo(
-    () => (exprInput.trim() ? inputToLatex(exprInput) : ''),
+  const parsedInput = useMemo(
+    () => (exprInput.trim() ? parseSurfaceExpression(exprInput) : null),
     [exprInput],
   );
+  const exprLatex = useMemo(() => {
+    if (!parsedInput) return '';
+    if (parsedInput.kind === 'implicit') return inputToLatex(exprInput, 'simple');
+    return inputToLatex(parsedInput.expr, 'simple');
+  }, [exprInput, parsedInput]);
+  const previewPrefix = parsedInput?.kind === 'implicit' ? '' : 'z = ';
 
   /* --------------------- Surfaces from store ----------------------- */
   // Filter for 3D-relevant plots only.
@@ -268,12 +280,14 @@ export function Plot3DPanel() {
       toast.error(t('plot3dErrEmpty'));
       return;
     }
+    const parsed = parseSurfaceExpression(expr);
+    const plotExpr = parsed.kind === 'implicit' ? expr : parsed.expr;
     // Quick sanity check before adding — sample at low resolution.
     const { data: probe, error: probeError } = trySampleSurface(
-      expr,
+      plotExpr,
       xRange,
       yRange,
-      8,
+      12,
       '#2dd4bf',
     );
     if (probeError) {
@@ -287,7 +301,7 @@ export function Plot3DPanel() {
     }
     const colorIdx = surface3dPlots.length % PLOT_COLORS.length;
     addPlot({
-      expression: expr,
+      expression: plotExpr,
       xRange,
       yRange,
       color: PLOT_COLORS[colorIdx],
@@ -302,11 +316,13 @@ export function Plot3DPanel() {
 
   const handleAddExample = useCallback(
     (expr: string) => {
+      const parsed = parseSurfaceExpression(expr);
+      const plotExpr = parsed.kind === 'implicit' ? expr : parsed.expr;
       const { data: probe, error: probeError } = trySampleSurface(
-        expr,
+        plotExpr,
         xRange,
         yRange,
-        8,
+        12,
         '#2dd4bf',
       );
       if (probeError) {
@@ -319,7 +335,7 @@ export function Plot3DPanel() {
       }
       const colorIdx = surface3dPlots.length % PLOT_COLORS.length;
       addPlot({
-        expression: expr,
+        expression: plotExpr,
         xRange,
         yRange,
         color: PLOT_COLORS[colorIdx],
@@ -452,12 +468,12 @@ export function Plot3DPanel() {
               adding the surface. The container is horizontally scrollable
               for long expressions and shows a placeholder when empty. */}
           <div className="flex min-h-6 items-center gap-1.5 overflow-x-auto rounded-md border border-border/60 bg-background/40 px-2 py-0.5">
-            <span className="shrink-0 font-mono text-2xs text-muted-foreground">
-              {t('plot3dPreview')}
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              {previewPrefix ? `z =` : t('plot3dPreview')}
             </span>
             {exprLatex ? (
               <FormulaRenderer
-                latex={`z = ${exprLatex}`}
+                latex={`${previewPrefix}${exprLatex}`}
                 displayMode={false}
                 className="min-w-0 flex-1"
               />

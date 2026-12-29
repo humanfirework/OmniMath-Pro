@@ -19,6 +19,8 @@
 
 import { getEvalScope } from '@/lib/engine/mathInstance';
 import { compileCached } from '@/lib/engine/compileCache';
+import { normalizeSymbols } from '@/lib/engine/symbols';
+import { preprocessForMode } from '@/lib/engine/parser';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                             */
@@ -169,6 +171,354 @@ export function solidColorArray(vertexCount: number, hexColor: string): Float32A
 }
 
 /* ------------------------------------------------------------------ */
+/*  Input parsing — explicit z = f(x, y) vs implicit F(x, y, z) = 0   */
+/* ------------------------------------------------------------------ */
+
+export interface ParsedSurfaceInput {
+  kind: 'explicit' | 'implicit';
+  /** explicit：等号右侧（或裸表达式）f(x, y)；implicit 时为空串。 */
+  expr: string;
+  lhs: string;
+  rhs: string;
+}
+
+/** 找单个等号（排除 == / <= / >= / != / ===），找不到返回 -1。 */
+function findSingleEq(text: string): number {
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== '=') continue;
+    const prev = text[i - 1];
+    const next = text[i + 1];
+    if (next === '=' || prev === '=' || prev === '<' || prev === '>' || prev === '!') continue;
+    return i;
+  }
+  return -1;
+}
+
+/** 拆顶层逗号参数（跳过嵌套括号）。 */
+function splitTopLevelArgs(input: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < input.length; i++) {
+    const c = input[i];
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    else if (c === ',' && depth === 0) {
+      out.push(input.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  const tail = input.slice(start).trim();
+  if (tail) out.push(tail);
+  return out;
+}
+
+/**
+ * 解析 3D 输入，支持四种写法：
+ *   - `sin(x)*cos(y)`            → 显式曲面 z = f(x, y)
+ *   - `z = sin(x)*cos(y)`        → 显式曲面
+ *   - `x + y + z = 1`            → 隐式曲面 F(x, y, z) = 0
+ *   - `plot3d(sin(x)*cos(y))`    → 显式曲面（去掉外壳）
+ */
+export function parseSurfaceExpression(input: string): ParsedSurfaceInput {
+  let text = input.trim();
+  const wrap = /^(?:plot3d|surface|surf)\s*\(([\s\S]*)\)\s*$/i.exec(text);
+  if (wrap) {
+    const args = splitTopLevelArgs(wrap[1]);
+    if (args.length > 0) text = args[0].trim();
+  }
+  const eqIdx = findSingleEq(text);
+  if (eqIdx > 0) {
+    const lhs = text.slice(0, eqIdx).trim();
+    const rhs = text.slice(eqIdx + 1).trim();
+    if (lhs && rhs) {
+      const compactLhs = lhs.replace(/\s+/g, '');
+      const rhsHasZ = /(?<![A-Za-z0-9_])z(?![A-Za-z0-9_])/.test(rhs);
+      if (/^z$/i.test(compactLhs) && !rhsHasZ) {
+        return { kind: 'explicit', expr: rhs, lhs: 'z', rhs };
+      }
+      return { kind: 'implicit', expr: '', lhs, rhs };
+    }
+  }
+  return { kind: 'explicit', expr: text, lhs: 'z', rhs: text };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Implicit surface sampling — marching tetrahedra                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 采样隐式曲面 F(x, y, z) = lhs - rhs = 0（在 xRange × yRange × [-R, R] 的
+ * 立方体上）。用 marching tetrahedra：每个立方体切成 6 个四面体，逐四面体
+ * 按顶点符号求交，无需 256 项查找表，拓扑也不会出现裂缝。
+ */
+function sampleImplicitSurface(
+  lhs: string,
+  rhs: string,
+  xRange: [number, number],
+  yRange: [number, number],
+  resolution: number,
+  color: string,
+  originalExpr: string,
+): Surface3DData {
+  const lhsNorm = preprocessForMode(normalizeSymbols(lhs), 'simple');
+  const rhsNorm = preprocessForMode(normalizeSymbols(rhs), 'simple');
+  const compiled = compileCached(`(${lhsNorm}) - (${rhsNorm})`);
+
+  // 隐式采样比显式贵（N³ 次求值），网格比显式略稀一档，默认 60 → 37。
+  const N = Math.max(12, Math.min(48, Math.round(resolution * 0.62)));
+  const [xMin, xMax] = xRange;
+  const [yMin, yMax] = yRange;
+  const R = Math.max(Math.abs(xMin), Math.abs(xMax), Math.abs(yMin), Math.abs(yMax), 1);
+  const zMin = -R;
+  const zMax = R;
+  const dx = (xMax - xMin) / (N - 1);
+  const dy = (yMax - yMin) / (N - 1);
+  const dz = (zMax - zMin) / (N - 1);
+
+  // 1) 在 N³ 网格上求 F 的值（NaN 标记求值失败/定义域外）
+  const field = new Float32Array(N * N * N);
+  const scope = getEvalScope();
+  const at = (i: number, j: number, k: number) => (k * N + j) * N + i;
+  for (let k = 0; k < N; k++) {
+    const z = zMin + k * dz;
+    scope.z = z;
+    for (let j = 0; j < N; j++) {
+      const y = yMin + j * dy;
+      scope.y = y;
+      for (let i = 0; i < N; i++) {
+        scope.x = xMin + i * dx;
+        let v: number;
+        try {
+          v = toNumber(compiled.evaluate(scope));
+        } catch {
+          v = NaN;
+        }
+        field[at(i, j, k)] = v;
+      }
+    }
+  }
+
+  // 2) marching tetrahedra：顶点去重 + 法线按三角面累加
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const vertexMap = new Map<string, number>();
+  const addVertex = (x: number, y: number, z: number): number => {
+    const key = `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
+    const hit = vertexMap.get(key);
+    if (hit !== undefined) return hit;
+    const idx = positions.length / 3;
+    positions.push(x, y, z);
+    vertexMap.set(key, idx);
+    return idx;
+  };
+
+  const tmpP: Array<[number, number, number]> = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const tmpV = [0, 0, 0, 0];
+
+  // 立方体 6 个四面体（共享对角线 000–111，保证相邻立方体一致）
+  const TETS: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0, 1, 3, 7],
+    [0, 3, 2, 7],
+    [0, 2, 6, 7],
+    [0, 6, 4, 7],
+    [0, 4, 5, 7],
+    [0, 5, 1, 7],
+  ];
+  // 立方体局部角点偏移（bit0=x, bit1=y, bit2=z）
+  const CORNER_OFF: ReadonlyArray<readonly [number, number, number]> = [
+    [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
+    [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
+  ];
+
+  const tri = (
+    a: [number, number, number], b: [number, number, number], c: [number, number, number],
+  ) => {
+    const ia = addVertex(a[0], a[1], a[2]);
+    const ib = addVertex(b[0], b[1], b[2]);
+    const ic = addVertex(c[0], c[1], c[2]);
+    if (ia === ib || ib === ic || ia === ic) return;
+    indices.push(ia, ib, ic);
+  };
+
+  for (let k = 0; k < N - 1; k++) {
+    for (let j = 0; j < N - 1; j++) {
+      for (let i = 0; i < N - 1; i++) {
+        // 读取 8 个角点值；含 NaN 的立方体跳过（定义域边界不生成破面）
+        let hasNaN = false;
+        for (let c = 0; c < 8; c++) {
+          const off = CORNER_OFF[c];
+          const v = field[at(i + off[0], j + off[1], k + off[2])];
+          if (!Number.isFinite(v)) { hasNaN = true; break; }
+          tmpV[c] = v;
+        }
+        if (hasNaN) continue;
+        // 整格同号：快速跳过（绝大多数单元格）
+        let anyNeg = false;
+        let anyPos = false;
+        for (let c = 0; c < 8; c++) {
+          if (tmpV[c] < 0) anyNeg = true;
+          else anyPos = true;
+        }
+        if (!anyNeg || !anyPos) continue;
+
+        for (const tet of TETS) {
+          for (let q = 0; q < 4; q++) {
+            const c = tet[q];
+            tmpP[q] = [
+              xMin + (i + CORNER_OFF[c][0]) * dx,
+              yMin + (j + CORNER_OFF[c][1]) * dy,
+              zMin + (k + CORNER_OFF[c][2]) * dz,
+            ];
+          }
+          const v = [tmpV[tet[0]], tmpV[tet[1]], tmpV[tet[2]], tmpV[tet[3]]];
+
+          const inside: number[] = [];
+          const outside: number[] = [];
+          for (let q = 0; q < 4; q++) (v[q] < 0 ? inside : outside).push(q);
+          if (inside.length === 0 || outside.length === 0) continue;
+
+          const interp = (a: number, b: number): [number, number, number] => {
+            const va = v[a];
+            const vb = v[b];
+            const denom = va - vb;
+            const t = Math.abs(denom) < 1e-12 ? 0.5 : va / denom;
+            const pa = tmpP[a];
+            const pb = tmpP[b];
+            return [
+              pa[0] + t * (pb[0] - pa[0]),
+              pa[1] + t * (pb[1] - pa[1]),
+              pa[2] + t * (pb[2] - pa[2]),
+            ];
+          };
+
+          // 朝向：法线从「内部」指向「外部」（F 增大方向），避免相邻面翻转
+          const mid = (arr: number[]): [number, number, number] => {
+            let sx = 0, sy = 0, sz = 0;
+            for (const q of arr) {
+              sx += tmpP[q][0]; sy += tmpP[q][1]; sz += tmpP[q][2];
+            }
+            const n = arr.length || 1;
+            return [sx / n, sy / n, sz / n];
+          };
+          const dirOut = (): [number, number, number] => {
+            const a = mid(inside);
+            const b = mid(outside);
+            return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          };
+          const orient = (
+            a: [number, number, number], b: [number, number, number], c: [number, number, number],
+          ): [[number, number, number], [number, number, number], [number, number, number]] => {
+            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+            const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            const nx = uy * vz - uz * vy;
+            const ny = uz * vx - ux * vz;
+            const nz = ux * vy - uy * vx;
+            const d = dirOut();
+            return nx * d[0] + ny * d[1] + nz * d[2] < 0 ? [a, c, b] : [a, b, c];
+          };
+
+          if (inside.length === 1) {
+            const a = inside[0];
+            const [a1, b1, c1] = orient(
+              interp(a, outside[0]),
+              interp(a, outside[1]),
+              interp(a, outside[2]),
+            );
+            tri(a1, b1, c1);
+          } else if (inside.length === 3) {
+            const o = outside[0];
+            const [a1, b1, c1] = orient(
+              interp(inside[0], o),
+              interp(inside[1], o),
+              interp(inside[2], o),
+            );
+            tri(a1, b1, c1);
+          } else {
+            // 2 内 2 外 → 四边形 → 两个三角形
+            const [i0, i1] = inside;
+            const [o0, o1] = outside;
+            const p1 = interp(i0, o0);
+            const p2 = interp(i0, o1);
+            const p3 = interp(i1, o1);
+            const p4 = interp(i1, o0);
+            const [a1, b1, c1] = orient(p1, p2, p3);
+            tri(a1, b1, c1);
+            const [a2, b2, c2] = orient(p1, p3, p4);
+            tri(a2, b2, c2);
+          }
+        }
+      }
+    }
+  }
+
+  const vertexCount = positions.length / 3;
+  const vertices = new Float32Array(positions);
+  const indicesArr = new Uint32Array(indices);
+  const normals = new Float32Array(vertexCount * 3);
+  const colors = new Float32Array(vertexCount * 3);
+
+  let zMinSeen = Infinity;
+  let zMaxSeen = -Infinity;
+  for (let i = 0; i < vertexCount; i++) {
+    const z = vertices[i * 3 + 2];
+    if (z < zMinSeen) zMinSeen = z;
+    if (z > zMaxSeen) zMaxSeen = z;
+  }
+  if (!Number.isFinite(zMinSeen)) {
+    zMinSeen = 0;
+    zMaxSeen = 0;
+  }
+  const zSpan = zMaxSeen - zMinSeen;
+
+  for (let k = 0; k < indicesArr.length; k += 3) {
+    const a = indicesArr[k];
+    const b = indicesArr[k + 1];
+    const c = indicesArr[k + 2];
+    const ax = vertices[a * 3], ay = vertices[a * 3 + 1], az = vertices[a * 3 + 2];
+    const bx = vertices[b * 3], by = vertices[b * 3 + 1], bz = vertices[b * 3 + 2];
+    const cx = vertices[c * 3], cy = vertices[c * 3 + 1], cz = vertices[c * 3 + 2];
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    const nx = e1y * e2z - e1z * e2y;
+    const ny = e1z * e2x - e1x * e2z;
+    const nz = e1x * e2y - e1y * e2x;
+    normals[a * 3] += nx; normals[a * 3 + 1] += ny; normals[a * 3 + 2] += nz;
+    normals[b * 3] += nx; normals[b * 3 + 1] += ny; normals[b * 3 + 2] += nz;
+    normals[c * 3] += nx; normals[c * 3 + 1] += ny; normals[c * 3 + 2] += nz;
+  }
+  for (let i = 0; i < vertexCount; i++) {
+    const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
+    const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len > 1e-12) {
+      normals[i * 3] = nx / len;
+      normals[i * 3 + 1] = ny / len;
+      normals[i * 3 + 2] = nz / len;
+    } else {
+      normals[i * 3 + 2] = 1;
+    }
+    const t = zSpan > 1e-12 ? (vertices[i * 3 + 2] - zMinSeen) / zSpan : 0.5;
+    const [r, g, b] = heightColor(t);
+    colors[i * 3] = r;
+    colors[i * 3 + 1] = g;
+    colors[i * 3 + 2] = b;
+  }
+
+  return {
+    vertices,
+    normals,
+    colors,
+    indices: indicesArr,
+    color,
+    xRange,
+    yRange,
+    zRange: [zMinSeen, zMaxSeen],
+    expression: originalExpr,
+    validTriangleCount: Math.floor(indicesArr.length / 3),
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /*  Sampling                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -205,10 +555,25 @@ export function sampleSurface(
     throw new Error('Invalid sampling range');
   }
 
+  // Parse & route: `z = f(x,y)` / `f(x,y)` → explicit; `x + y + z = 1` → implicit.
+  const parsed = parseSurfaceExpression(expr);
+  if (parsed.kind === 'implicit') {
+    return sampleImplicitSurface(
+      parsed.lhs,
+      parsed.rhs,
+      xRange,
+      yRange,
+      resolution,
+      color,
+      expr,
+    );
+  }
+
   // Compile via the LRU cache so re-sampling the same surface (slider
   // drags, resolution changes) reuses the parsed expression.
   // Throws on a parse error — let trySampleSurface catch it.
-  const compiled = compileCached(expr);
+  const normalizedExpr = preprocessForMode(normalizeSymbols(parsed.expr), 'simple');
+  const compiled = compileCached(normalizedExpr);
 
   const N = Math.max(2, Math.min(200, Math.floor(resolution)));
   const [xMin, xMax] = xRange;
@@ -360,9 +725,12 @@ export function trySampleSurface(
   try {
     const data = sampleSurface(expr, xRange, yRange, resolution, color);
     if (data.validTriangleCount === 0) {
+      const isImplicit = parseSurfaceExpression(expr).kind === 'implicit';
       return {
         data,
-        error: '表达式未生成可绘制几何：请确认使用 x、y 作为自变量',
+        error: isImplicit
+          ? '方程在当前范围内没有找到曲面：可以换一种写法（如 z = f(x, y)）或调整 x / y 范围、分辨率'
+          : '表达式未生成可绘制几何：请确认使用 x、y 作为自变量',
       };
     }
     return { data, error: null };

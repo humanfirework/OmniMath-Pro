@@ -174,6 +174,41 @@ export function evaluateExpression(
       return handlePlot(polarEq[1], mode, 'polar', /* auto */ true);
     }
 
+    // ── Implicit 3D equation: `x + y + z = 1`, `x^2 + y^2 + z^2 = 9` ──
+    // 左侧不是单个变量或 f(...) 调用、且等号两侧含 x/y/z 的关系式，
+    // 是三维隐式曲面而不是赋值语句。交给 3D 隐式采样器（marching
+    // tetrahedra）绘制。必须在 isAssignment 之前判断：否则会被当成
+    // 赋值语句抛 "Invalid left hand side of assignment operator"。
+    const isCallCommand =
+      /^\s*(?:solve|plot3d|plot2d|plot|polarplot|polar|surface|surf|diff|integrate|limit|taylor|simplify|factor|expand|det|inv|transpose)\s*\(/i.test(
+        normalized,
+      );
+    const relation = isCallCommand ? null : splitImplicitRelation(normalized);
+    if (relation) {
+      const scope = getScope();
+      const hasX = hasFreeSymbol(relation.lhs, 'x', scope) || hasFreeSymbol(relation.rhs, 'x', scope);
+      const hasY = hasFreeSymbol(relation.lhs, 'y', scope) || hasFreeSymbol(relation.rhs, 'y', scope);
+      const hasZ = hasFreeSymbol(relation.lhs, 'z', scope) || hasFreeSymbol(relation.rhs, 'z', scope);
+      if (hasZ && (hasX || hasY)) {
+        return implicitSurfaceResult(normalized);
+      }
+      if (!hasZ && hasX && hasY) {
+        return fail(
+          `二维隐式方程「${normalized}」暂不能直接绘制`,
+          '可改写成 y = …（如 y = sqrt(4 - x^2) 与 y = -sqrt(4 - x^2)），或极坐标方程 r = 2；含 z 的等式会作为 3D 曲面绘制。',
+        );
+      }
+      // 单变量方程（如 x^2 - 4 = 0、2x = 6）：不是绘图表达式，直接走求解器。
+      if (!hasZ) {
+        const vars = (['x', 'y', 't'] as const).filter(
+          (v) => hasFreeSymbol(relation.lhs, v, scope) || hasFreeSymbol(relation.rhs, v, scope),
+        );
+        if (vars.length === 1 && (hasX || hasY)) {
+          return handleSolve(`solve(${normalized}, ${vars[0]})`, mode);
+        }
+      }
+    }
+
     // ── Assignment: `a = …`, `M = […]`, `f(x) = …` ───────────────
     if (isAssignment(input)) {
       return handleAssignment(normalized, input, mode);
@@ -258,20 +293,53 @@ function isAssignment(input: string): boolean {
   return /^\s*[a-zA-Z_][a-zA-Z0-9_]*(?:\s*\([^)]*\))?\s*=/.test(input);
 }
 
-/** Does the expression contain `x` as a free (undefined) variable? */
+/** Does the expression contain `name` as a free (undefined) variable? */
 function hasFreeVariableX(expr: string, scope: Scope): boolean {
+  return hasFreeSymbol(expr, 'x', scope);
+}
+
+/** Does `expr` reference `name` as a free symbol (not already bound in scope)? */
+function hasFreeSymbol(expr: string, name: string, scope: Scope): boolean {
+  if (name in scope) return false;
   try {
     const node = math.parse(expr);
     let found = false;
     node.traverse((n: any) => {
-      if (n.isSymbolNode && n.name === 'x' && !(n.name in scope)) {
-        found = true;
-      }
+      if (n.isSymbolNode && n.name === name) found = true;
     });
     return found;
   } catch {
-    return false;
+    return new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`).test(expr);
   }
+}
+
+/**
+ * 拆出「隐式关系式」（如 `x + y + z = 1`、`x^2 + y^2 = 4`）。
+ * 返回 null 的情况：没有单个 `=`、比较运算符（==/<=/>=/!=）、
+ * 或左侧本来就是单个变量 / 函数调用（那是赋值语句）。
+ */
+function splitImplicitRelation(text: string): { lhs: string; rhs: string } | null {
+  if (/===|==|<=|>=|!=/.test(text)) return null;
+  const eqIdx = findAssignmentEq(text);
+  if (eqIdx <= 0) return null;
+  const lhs = text.slice(0, eqIdx).trim();
+  const rhs = text.slice(eqIdx + 1).trim();
+  if (!lhs || !rhs) return null;
+  if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(lhs)) return null;
+  if (/^[a-zA-Z_][a-zA-Z0-9_]*\s*\([^)]*\)$/.test(lhs)) return null;
+  return { lhs, rhs };
+}
+
+/** 三维隐式曲面方程 → 绘图结果。 */
+function implicitSurfaceResult(eq: string): EvalResult {
+  return ok({
+    result: eq,
+    latex: inputToLatex(eq, 'simple'),
+    type: 'surface3d' as CalcType,
+    plotExpression: eq,
+    plotRange: [...DEFAULT_SURFACE_RANGE],
+    plotType: 'surface3d',
+  });
 }
 
 /** Extract balanced parenthesised arguments from `name(arg1, arg2, …)`. */
@@ -389,6 +457,22 @@ function handleAssignment(
   // Plain variable assignment.
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(lhs)) {
     return fail(`Invalid variable name: "${lhs}".`, 'Use letters, digits and underscores only.');
+  }
+
+  // 显式函数式 `y = f(x)` / `z = f(x, y)` 是绘图，不是赋值。
+  // 此前它们落进普通赋值后在 math.evaluate 里报「Undefined symbol x」，
+  // 与 classify 层「y = … 推断为笛卡尔图」的承诺不一致。
+  // 只在右侧含自由自变量时才绘图：`y = 3`、`z = 5` 仍是普通赋值。
+  const currentScope = getScope();
+  if (lhs === 'y' && hasFreeSymbol(rhs, 'x', currentScope)) {
+    return handlePlot(`plot(${rhs})`, mode, 'cartesian');
+  }
+  if (
+    lhs === 'z' &&
+    hasFreeSymbol(rhs, 'x', currentScope) &&
+    hasFreeSymbol(rhs, 'y', currentScope)
+  ) {
+    return handlePlot(`plot3d(${rhs})`, mode, 'surface3d');
   }
 
   try {
@@ -1166,6 +1250,13 @@ function failWithHint(err: Error, original: string): EvalResult {
   }
   if (/parenthes/i.test(msg)) {
     return fail(msg, 'Check that every "(" has a matching ")".');
+  }
+  // 隐式方程写错（例如只含 x、y 却带等号）：给出可执行的写法提示。
+  if (/left hand side of assignment operator/i.test(msg)) {
+    return fail(
+      msg,
+      '如果是隐式方程，请写成含 x、y、z 的等式（如 x + y + z = 1）；二维曲线写成 y = f(x) 或 plot(...)。',
+    );
   }
 
   return fail(msg);

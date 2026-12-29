@@ -2057,7 +2057,15 @@ export function Plot2DCanvas({
   /* ----------------------- Cleanup rAF ------------------------------ */
   useEffect(() => {
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      // 取消未执行的 rAF 时必须一并清掉「已排队」标记：否则在
+      // StrictMode 双挂载 / 热更新等「取消后重新调度」的路径里，
+      // redrawScheduledRef 会永远卡在 true，之后所有重绘请求都被吞掉，
+      // 画布停在默认 300×150 的空白状态。
+      redrawScheduledRef.current = false;
     };
   }, []);
 

@@ -558,11 +558,138 @@
   color: var(--destructive-foreground);
 }
 
+/* ── 本地数学键盘（草稿栏底部） ─────────────────────────────── */
+.omni-keypad {
+  border-top: 1px solid var(--border);
+  background: var(--surface-1);
+  padding: 6px 8px 8px;
+}
+.omni-kb-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.omni-kb-tabs::-webkit-scrollbar { display: none; }
+.omni-kb-tab {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+.omni-kb-tab:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.omni-kb-tab[aria-selected='true'] {
+  background: var(--primary-bg-soft);
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+  font-weight: 600;
+}
+.omni-kb-grid {
+  display: grid;
+  /* 自适应列数：窄面板 5 列，拉宽后自动变 6–7 列，键帽始终 ≥56px 好点 */
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.omni-kb-key {
+  height: 30px;
+  min-width: 0;
+  padding: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--foreground);
+  font-family: var(--omni-mono);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 90ms ease, border-color 90ms ease, transform 60ms ease;
+}
+.omni-kb-key:hover {
+  background: var(--accent);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.omni-kb-key:active {
+  transform: translateY(1px);
+}
+.omni-kb-key:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
 /* ── 抽屉 ───────────────────────────────────────────────────── */
+.omni-thread-item[data-active='true'] {
+  background: var(--primary-bg-soft);
+}
 .omni-drawer {
   background: var(--surface-1);
   border-left: 1px solid var(--border);
   box-shadow: var(--omni-shadow);
+}
+@media (max-width: 767px) {
+  /* 手机上抽屉铺满，不被拖拽保存的像素宽度卡住 */
+  .omni-drawer { width: 100% !important; }
+}
+
+/* ── 面板拖拽调宽手柄（草稿栏右侧 / 助手抽屉左侧） ───────────── */
+.omni-resize-handle {
+  position: relative;
+  flex: none;
+  width: 6px;
+  margin: 0 -3px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  outline: none;
+}
+.omni-resize-grip {
+  width: 2px;
+  height: 36px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    height var(--motion-fast) var(--motion-ease);
+}
+.omni-resize-handle:hover .omni-resize-grip,
+.omni-resize-handle:focus-visible .omni-resize-grip,
+.omni-resize-handle[data-dragging] .omni-resize-grip {
+  background: var(--primary);
+  height: 56px;
+}
+.omni-resize-handle:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.omni-resize-handle[data-dragging] {
+  cursor: col-resize;
+}
+@media (max-width: 767px) {
+  .omni-resize-handle { display: none; }
 }
 
 /* ── KaTeX 排版微调：结果里的公式略大于正文 ────────────────── */

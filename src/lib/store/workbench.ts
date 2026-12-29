@@ -6,6 +6,7 @@ import type { CurveSetData } from '@/components/workbench/plots/Plot2DCanvas';
 import { deleteScopeVar, resetScope, syncScope, math } from '@/lib/engine/mathInstance';
 import { useSettingsStore } from './settingsStore';
 import { createSaver, type Saver } from './persistence';
+import { runThemeChange } from '@/lib/theme/transition';
 
 export interface CalculationResult {
   id: string;
@@ -667,7 +668,11 @@ export const useWorkbenchStore = create<WorkbenchState>((set, get) => ({
     }
     get().saveToStorage();
   },
-  toggleTheme: () => get().setTheme(get().theme === 'dark' ? 'light' : 'dark'),
+  toggleTheme: () => {
+    // 通过 View Transitions 圆形渐变揭示切换日/夜；不支持的浏览器自动降级为颜色过渡。
+    const next = get().theme === 'dark' ? 'light' : 'dark';
+    runThemeChange(() => get().setTheme(next));
+  },
   setLocale: (locale) => { set({ locale }); setI18nLocale(locale); get().saveToStorage(); },
   setActiveSidePanel: (tab) => { set({ activeSidePanel: tab, sidePanelCollapsed: false }); get().saveToStorage(); },
   toggleSidePanel: () => { set((s) => ({ sidePanelCollapsed: !s.sidePanelCollapsed })); get().saveToStorage(); },

@@ -16,12 +16,18 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useWorkbenchBoot } from '@/lib/hooks/useWorkbenchBoot';
 import { useSheetRun } from '@/lib/hooks/useSheetRun';
 import { useStudioStore } from '@/lib/store/studioStore';
+import {
+  useLayoutStore,
+  SHEET_WIDTH_MIN,
+  SHEET_WIDTH_MAX,
+} from '@/lib/store/layoutStore';
 import { SheetPanel } from './SheetPanel';
 import { ToolStage } from './ToolStage';
 import { TopBar } from './TopBar';
 import { StudioStatusBar } from './StudioStatusBar';
 import { AssistantDrawer } from './AssistantDrawer';
 import { AssistantSettingsDialog } from './SettingsDialog';
+import { DragHandle } from './DragHandle';
 
 const RunResultsHost = lazy(() =>
   import('@/components/workbench/runresults/RunResultsHost').then((m) => ({ default: m.RunResultsHost })),
@@ -37,6 +43,9 @@ export function StudioShell({ hidden = false }: { hidden?: boolean }) {
   const assistantOpen = useStudioStore((s) => s.assistantOpen);
   const settingsOpen = useStudioStore((s) => s.settingsOpen);
   const setSettingsOpen = useStudioStore((s) => s.setSettingsOpen);
+  const sheetWidth = useLayoutStore((s) => s.sheetWidth);
+  const setSheetWidth = useLayoutStore((s) => s.setSheetWidth);
+  const resetSheetWidth = useLayoutStore((s) => s.resetSheetWidth);
 
   // 全局快捷键。用 ref 拿最新的 runNow，监听只装一次。
   const runNowRef = useRef(runNow);
@@ -67,14 +76,25 @@ export function StudioShell({ hidden = false }: { hidden?: boolean }) {
         <TopBar />
         <main className="flex min-h-0 min-w-0 flex-1">
           {!sheetCollapsed && (
-            // 窗口很窄（<768px）时草稿栏让位给舞台：否则 340px 只给主区留 264px，
-            // 统计 / 求解这类工作台就没法看了。宽屏下依旧固定 340px。
-            <aside
-              className="omni-pane w-[340px] shrink-0 border-r omni-hairline max-md:hidden"
-              aria-label="sheet"
-            >
-              <SheetPanel runNow={runNow} />
-            </aside>
+            <>
+              {/* 草稿栏宽度可拖拽（240–680px），双击手柄恢复默认 340px */}
+              <aside
+                className="omni-pane shrink-0 border-r omni-hairline max-md:hidden"
+                style={{ width: sheetWidth }}
+                aria-label="sheet"
+              >
+                <SheetPanel runNow={runNow} />
+              </aside>
+              <DragHandle
+                side="right"
+                width={sheetWidth}
+                min={SHEET_WIDTH_MIN}
+                max={SHEET_WIDTH_MAX}
+                onResize={setSheetWidth}
+                onReset={resetSheetWidth}
+                label="调整草稿栏宽度"
+              />
+            </>
           )}
           <ToolStage />
         </main>

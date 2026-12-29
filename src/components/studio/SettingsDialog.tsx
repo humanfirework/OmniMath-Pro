@@ -5,12 +5,37 @@
  *
  * 只在用户主动打开时出现 —— 不配置也完全不影响工作台本身的使用，
  * 所以绝不弹窗打断。凭据由用户输入并保存在本机，源码里没有任何字面量。
+ * 内置几个常见 OpenAI 兼容服务商的预设（只改地址与模型名，不填 Key），
+ * 并提供「测试连接」在保存前验证配置是否可用。
  */
 
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { CheckCircle2, Loader2, X, XCircle } from 'lucide-react';
 import { useT } from '@/lib/i18n';
-import { loadAIConfig, saveAIConfig, DEFAULT_BASE_URL, DEFAULT_MODEL } from '@/lib/ai-client';
+import {
+  loadAIConfig,
+  saveAIConfig,
+  testAIConfig,
+  DEFAULT_BASE_URL,
+  DEFAULT_MODEL,
+  type AITestResult,
+} from '@/lib/ai-client';
+
+interface ProviderPreset {
+  id: string;
+  label: string;
+  baseURL: string;
+  model: string;
+}
+
+const PROVIDER_PRESETS: ProviderPreset[] = [
+  { id: 'openai', label: 'OpenAI', baseURL: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { id: 'deepseek', label: 'DeepSeek', baseURL: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  { id: 'qwen', label: '通义千问（兼容模式）', baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
+  { id: 'zhipu', label: '智谱 GLM', baseURL: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
+  { id: 'siliconflow', label: '硅基流动 SiliconFlow', baseURL: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' },
+  { id: 'custom', label: '自定义（OpenAI 兼容）', baseURL: '', model: '' },
+];
 
 export function AssistantSettingsDialog({
   open,
@@ -23,6 +48,9 @@ export function AssistantSettingsDialog({
   const [credential, setCredential] = useState('');
   const [baseURL, setBaseURL] = useState(DEFAULT_BASE_URL);
   const [model, setModel] = useState(DEFAULT_MODEL);
+  const [provider, setProvider] = useState('openai');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<AITestResult | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -30,6 +58,13 @@ export function AssistantSettingsDialog({
     setCredential(cfg.apiKey);
     setBaseURL(cfg.baseURL || DEFAULT_BASE_URL);
     setModel(cfg.model || DEFAULT_MODEL);
+    setTestResult(null);
+    setTesting(false);
+    // 根据已填写的地址反推服务商，方便用户看到当前用的是哪家
+    const matched = PROVIDER_PRESETS.find(
+      (p) => p.id !== 'custom' && p.baseURL.replace(/\/+$/, '') === (cfg.baseURL || '').replace(/\/+$/, ''),
+    );
+    setProvider(matched?.id ?? 'custom');
   }, [open]);
 
   useEffect(() => {
@@ -43,6 +78,16 @@ export function AssistantSettingsDialog({
 
   if (!open) return null;
 
+  const applyPreset = (id: string) => {
+    setProvider(id);
+    setTestResult(null);
+    const preset = PROVIDER_PRESETS.find((p) => p.id === id);
+    if (preset && preset.id !== 'custom') {
+      setBaseURL(preset.baseURL);
+      setModel(preset.model);
+    }
+  };
+
   const save = () => {
     saveAIConfig({
       apiKey: credential.trim(),
@@ -50,6 +95,21 @@ export function AssistantSettingsDialog({
       model: model.trim() || DEFAULT_MODEL,
     });
     onClose();
+  };
+
+  const runTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await testAIConfig({
+        apiKey: credential.trim(),
+        baseURL: baseURL.trim() || DEFAULT_BASE_URL,
+        model: model.trim() || DEFAULT_MODEL,
+      });
+      setTestResult(res);
+    } finally {
+      setTesting(false);
+    }
   };
 
   return (
@@ -61,7 +121,7 @@ export function AssistantSettingsDialog({
       }}
     >
       <div
-        className="omni-pane w-full max-w-[420px] rounded-xl border p-5"
+        className="omni-pane w-full max-w-[440px] rounded-xl border p-5"
         style={{ boxShadow: 'var(--omni-shadow)' }}
         role="dialog"
         aria-modal="true"
@@ -76,14 +136,33 @@ export function AssistantSettingsDialog({
 
         <div className="space-y-4">
           <label className="block">
-            <span className="omni-ink-muted mb-1.5 block text-xs">API Key</span>
+            <span className="omni-ink-muted mb-1.5 block text-xs">服务商预设</span>
+            <select
+              value={provider}
+              onChange={(e) => applyPreset(e.target.value)}
+              className="omni-input"
+            >
+              {PROVIDER_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="omni-ink-muted mb-1.5 block text-xs">API Key（只保存在本机）</span>
             <input
               type="password"
               value={credential}
-              onChange={(e) => setCredential(e.target.value)}
+              onChange={(e) => {
+                setCredential(e.target.value);
+                setTestResult(null);
+              }}
               className="omni-input"
               autoComplete="off"
               spellCheck={false}
+              placeholder="sk-…"
             />
           </label>
 
@@ -92,7 +171,10 @@ export function AssistantSettingsDialog({
             <input
               type="text"
               value={baseURL}
-              onChange={(e) => setBaseURL(e.target.value)}
+              onChange={(e) => {
+                setBaseURL(e.target.value);
+                setTestResult(null);
+              }}
               placeholder={DEFAULT_BASE_URL}
               className="omni-input"
               spellCheck={false}
@@ -104,16 +186,48 @@ export function AssistantSettingsDialog({
             <input
               type="text"
               value={model}
-              onChange={(e) => setModel(e.target.value)}
+              onChange={(e) => {
+                setModel(e.target.value);
+                setTestResult(null);
+              }}
               placeholder={DEFAULT_MODEL}
               className="omni-input"
               spellCheck={false}
             />
             <span className="omni-ink-muted mt-1 block text-2xs">{t('studio.modelHint')}</span>
           </label>
+
+          {testResult && (
+            <div
+              className="flex items-start gap-1.5 rounded-md border px-2.5 py-2 text-xs"
+              style={{
+                borderColor: testResult.ok ? 'var(--success)' : 'var(--destructive)',
+                color: testResult.ok ? 'var(--success)' : 'var(--destructive)',
+              }}
+              role="status"
+            >
+              {testResult.ok ? (
+                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
+              ) : (
+                <XCircle className="mt-0.5 size-3.5 shrink-0" />
+              )}
+              <span className="min-w-0 break-words">{testResult.message}</span>
+            </div>
+          )}
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void runTest()}
+            disabled={testing || !credential.trim()}
+            className="omni-btn omni-btn-outline"
+            title="用当前填写的内容发一条最小请求，验证是否可用"
+          >
+            {testing ? <Loader2 className="size-3.5 animate-spin" /> : null}
+            {testing ? '正在测试…' : '测试连接'}
+          </button>
+          <span className="flex-1" />
           <button type="button" onClick={onClose} className="omni-btn omni-btn-outline">
             {t('studio.close')}
           </button>

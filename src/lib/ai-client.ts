@@ -128,22 +128,16 @@ export interface AIChatOptions {
  * Tells the model to: answer math questions, format math with LaTeX,
  * and emit executable scripts inside ```omnimath code fences.
  */
-export const SYSTEM_PROMPT = `你是 OmniMath Pro 的内置 AI 数学助手。你的职责是帮助用户理解数学概念、推导公式、求解方程、生成可执行的数学脚本。
+export const SYSTEM_PROMPT = `你是 OmniMath Pro 的内置 AI 数学助手。你的职责是帮助用户理解数学概念、推导公式、求解方程、绘图计算，并通过工具直接操作当前工作台。
 
 回答规范：
 1. 用中文回答，语气简洁、专业、友好。
 2. 所有数学公式必须用 LaTeX 包裹：
-   - 行内公式用 $...$，例如 $\\\\alpha^2 + \\\\beta^2$。
-   - 独立公式块用 $$...$$，例如 $$\\\\int_0^1 x^2 \\\\, dx = \\\\frac{1}{3}$$。
+   - 行内公式用 $...$，例如 $\\alpha^2 + \\beta^2$。
+   - 独立公式块用 $$...$$，例如 $$\\int_0^1 x^2 \\, dx = \\frac{1}{3}$$。
 3. 推导过程要分步骤清晰呈现，每一步给出关键变形。
-4. 当用户需要绘图、计算、矩阵运算等可执行操作时，把脚本放在 \`\`\`omnimath 代码块中。脚本使用 OmniMath 脚本语法（类似 mathjs/Python 风格），例如：
-\`\`\`omnimath
-# 绘制 sin(x)*cos(x)
-plot(sin(x) * cos(x), x, [-2*pi, 2*pi])
-\`\`\`
-5. 不要伪造数据或结果；如果不确定，明确说明并给出求解思路。
-6. 避免无关闲聊，专注数学问题本身。
-7. 你可以通过提供的工具直接操作工作台：evaluate_expression（用数学引擎求值）、solve_equation（解方程并给出分步说明）、plot_function（把表达式加入 2D 绘图）、get_workspace_state（获取当前工作台状态）。当用户要求实际计算、解方程或绘图时，优先调用工具获取真实结果，而不是凭记忆编造数值。`;
+4. 当用户需要绘图、计算、解方程、读写文件/草稿、绘图或切换工具时，优先调用系统提供的工具获取真实结果，再把结论讲清楚；不要凭记忆编造数值，也不要伪造工具结果。
+5. 如果当前没有对应工具或不确定，明确说明并给出思路。`;
 
 /* ----------------------------- Config helpers ----------------------------- */
 
@@ -797,4 +791,62 @@ function sanitizeToolCalls(raw: unknown): AIToolCall[] {
     });
   }
   return out;
+}
+
+/* ----------------------------- Connection test ----------------------------- */
+
+export interface AITestResult {
+  ok: boolean;
+  message: string;
+}
+
+/**
+ * 用当前表单里的配置发一次最小请求，验证 API Key / Base URL / Model 是否可用。
+ * 不读 localStorage，方便设置面板在「保存前」先测。
+ */
+export async function testAIConfig(cfg: AIConfig): Promise<AITestResult> {
+  const apiKey = cfg.apiKey.trim();
+  if (!apiKey) return { ok: false, message: '请先填写 API Key' };
+  const baseURL = (cfg.baseURL.trim() || DEFAULT_BASE_URL).replace(/\/+$/, '');
+  const model = cfg.model.trim() || DEFAULT_MODEL;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const res = await fetch(`${baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: 'ping' }],
+        max_tokens: 8,
+        stream: false,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      return {
+        ok: false,
+        message: `HTTP ${res.status}${text ? ` · ${text.replace(/\s+/g, ' ').slice(0, 140)}` : ''}`,
+      };
+    }
+    const data = (await res.json().catch(() => null)) as { choices?: unknown } | null;
+    if (!data || !Array.isArray(data.choices)) {
+      return { ok: false, message: '接口返回格式不像 OpenAI 兼容的 /chat/completions' };
+    }
+    return { ok: true, message: `连接成功 · ${model}` };
+  } catch (err) {
+    const message =
+      err instanceof Error && err.name === 'AbortError'
+        ? '请求超时（20 秒）'
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    return { ok: false, message: `连接失败：${message}（也可能是浏览器跨域 CORS 被拦截）` };
+  } finally {
+    clearTimeout(timer);
+  }
 }

@@ -12,13 +12,15 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, Play, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, Keyboard, Play, Plus, Trash2, X } from 'lucide-react';
 import { tf, useT } from '@/lib/i18n';
 import { describeProvenance } from '@/lib/engine/provenance';
 import { useWorkbenchStore } from '@/lib/store/workbench';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useStudioStore } from '@/lib/store/studioStore';
+import { useSettingsStore } from '@/lib/store/settingsStore';
 import { Tex } from './Markdown';
+import { MathKeypad } from './MathKeypad';
 import { downloadText, resultsToCsv, resultsToMarkdown } from '@/lib/export/sheetExport';
 import type { EvalResult } from '@/lib/engine/types';
 
@@ -135,6 +137,10 @@ interface LineProps {
   onNavigate: (delta: 1 | -1, pos: 'start' | 'end') => void;
   onTogglePlot: (id: string) => void;
   onRunNow: () => void;
+  /** 行获得焦点：记录当前活跃行，数学键盘据此插入与推断分类 */
+  onFocusLine: (index: number, el: HTMLInputElement) => void;
+  /** 光标/选区变化：记录插入位置 */
+  onCaret: (index: number, start: number, end: number) => void;
 }
 
 function SheetLine({
@@ -151,6 +157,8 @@ function SheetLine({
   onNavigate,
   onTogglePlot,
   onRunNow,
+  onFocusLine,
+  onCaret,
 }: LineProps) {
   const t = useT();
   const [focused, setFocused] = useState(false);
@@ -185,8 +193,15 @@ function SheetLine({
         autoCapitalize="off"
         list="omni-fn-list"
         onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocusLine(index, e.currentTarget);
+        }}
         onBlur={() => setFocused(false)}
+        onSelect={(e) => {
+          const el = e.currentTarget;
+          onCaret(index, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length);
+        }}
         onKeyDown={(e) => {
           const el = e.currentTarget;
           if (e.nativeEvent.isComposing) return;
@@ -287,7 +302,11 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
   const lineResults = useStudioStore((s) => s.lineResults);
   const linePlots = useStudioStore((s) => s.linePlots);
   const runState = useStudioStore((s) => s.runState);
+  const mathKeyboardOpen = useSettingsStore((s) => s.mathKeyboardOpen);
+  const setMathKeyboardOpen = useSettingsStore((s) => s.setMathKeyboardOpen);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const caretRef = useRef<{ index: number; start: number; end: number }>({ index: 0, start: 0, end: 0 });
   const [confirmClear, setConfirmClear] = useState(false);
   // 清空之后留一条「撤销」：草稿是用户敲出来的，误触清空不能没有回头路。
   const [undoText, setUndoText] = useState<string | null>(null);
@@ -354,6 +373,46 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
     focusLine(target, pos);
   };
 
+  /* ── 本地数学键盘：记录活跃行与光标位置，点按插入 ─────────── */
+  const handleFocusLine = (i: number, el: HTMLInputElement) => {
+    const len = el.value.length;
+    caretRef.current = {
+      index: i,
+      start: el.selectionStart ?? len,
+      end: el.selectionEnd ?? len,
+    };
+    setActiveIndex(i);
+  };
+
+  const handleCaret = (i: number, start: number, end: number) => {
+    caretRef.current = { index: i, start, end };
+  };
+
+  const insertAtCaret = (insert: string, caretFromStart?: number) => {
+    const cur = caretRef.current;
+    const i = Math.max(0, Math.min(cur.index, lines.length));
+    const base = withVirtual(i).slice();
+    const current = base[i] ?? '';
+    const start = Math.max(0, Math.min(cur.start, current.length));
+    const end = Math.max(start, Math.min(cur.end, current.length));
+    const nextValue = current.slice(0, start) + insert + current.slice(end);
+    base[i] = nextValue;
+    commit(base);
+    const caret =
+      start + (caretFromStart != null ? Math.min(Math.max(caretFromStart, 0), insert.length) : insert.length);
+    caretRef.current = { index: i, start: caret, end: caret };
+    setActiveIndex(i);
+    window.setTimeout(() => {
+      const el = inputs.current[i];
+      if (!el) return;
+      el.focus();
+      const pos = Math.min(caret, el.value.length);
+      el.setSelectionRange(pos, pos);
+    }, 0);
+  };
+
+  const activeRow = Math.min(activeIndex, rows.length - 1);
+
   const clear = () => {
     if (!confirmClear) {
       setConfirmClear(true);
@@ -383,6 +442,16 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
       <header className="flex h-10 shrink-0 items-center gap-1 border-b px-2 omni-hairline">
         <h2 className="px-1 text-sm font-semibold">{t('studio.sheetTitle')}</h2>
         <span className="flex-1" />
+        <button
+          type="button"
+          className="omni-btn"
+          aria-pressed={mathKeyboardOpen}
+          onClick={() => setMathKeyboardOpen(!mathKeyboardOpen)}
+          title={t('studio.mathKeyboard')}
+          aria-label={t('studio.mathKeyboard')}
+        >
+          <Keyboard className="size-3.5" />
+        </button>
         <button
           type="button"
           className="omni-btn"
@@ -466,12 +535,22 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
             onNavigate={(d, pos) => navigate(i, d, pos)}
             onTogglePlot={togglePlotVisibility}
             onRunNow={runNow}
+            onFocusLine={handleFocusLine}
+            onCaret={handleCaret}
           />
         ))}
         {rows.length === 1 && rows[0] === '' && (
           <p className="omni-ink-muted px-3 pt-6 pb-2 text-xs">{t('studio.emptySheet')}</p>
         )}
       </div>
+
+      {mathKeyboardOpen && (
+        <MathKeypad
+          activeKey={activeRow}
+          activeText={rows[activeRow] ?? ''}
+          onInsert={insertAtCaret}
+        />
+      )}
 
       <VariablesSection />
 

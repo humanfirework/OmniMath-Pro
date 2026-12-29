@@ -53,10 +53,61 @@ export const DEFAULT_X_DOMAIN: [number, number] = [-10, 10];
 export const DEFAULT_THETA_DOMAIN: [number, number] = [0, Math.PI * 2];
 export const DEFAULT_YZ_DOMAIN: [number, number] = [-5, 5];
 
-/** 变量是否作为自由变量出现（不做 AST 分析：这里只服务于分类）。 */
+/** 是否引用 `name` 作为自由变量（忽略函数名/标识符内部）。 */
 function hasFreeVar(expr: string, name: string): boolean {
   const re = new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`);
   return re.test(expr);
+}
+
+/**
+ * 三维隐式方程：`x + y + z = 1`、`x^2 + y^2 + z^2 = 9`。
+ * 左侧不是普通变量或 `f(...)` 调用、且同时含 x、y、z 的单个等号关系式。
+ */
+function isImplicit3DEquation(text: string): boolean {
+  if (/===|==|<=|>=|!=/.test(text)) return false;
+  const m = /^([^=]+)=([^=]+)$/.exec(text);
+  if (!m) return false;
+  const lhs = m[1].trim();
+  const rhs = m[2].trim();
+  if (!lhs || !rhs) return false;
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(lhs)) return false;
+  if (/^[A-Za-z_][A-Za-z0-9_]*\s*\([^)]*\)$/.test(lhs)) return false;
+  const all = `${lhs} ${rhs}`;
+  return hasFreeVar(all, 'x') && hasFreeVar(all, 'y') && hasFreeVar(all, 'z');
+}
+
+/**
+ * 二维隐式方程：`x^2 + y^2 = 4`、`sin(x) + y = 0`。
+ * 单个等号、两侧都是表达式、同时含 x 与 y、不含 z。
+ */
+function isImplicit2DEquation(text: string): boolean {
+  if (/===|==|<=|>=|!=/.test(text)) return false;
+  const m = /^([^=]+)=([^=]+)$/.exec(text);
+  if (!m) return false;
+  const lhs = m[1].trim();
+  const rhs = m[2].trim();
+  if (!lhs || !rhs) return false;
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(lhs)) return false;
+  if (/^[A-Za-z_][A-Za-z0-9_]*\s*\([^)]*\)$/.test(lhs)) return false;
+  const all = `${lhs} ${rhs}`;
+  return hasFreeVar(all, 'x') && hasFreeVar(all, 'y') && !hasFreeVar(all, 'z');
+}
+
+/** 单变量方程：单个等号、左侧不是单变量或 f(...)，只含 x 或只含 y/t。 */
+function isSingleVariableEquation(text: string): boolean {
+  if (/===|==|<=|>=|!=/.test(text)) return false;
+  const m = /^([^=]+)=([^=]+)$/.exec(text);
+  if (!m) return false;
+  const lhs = m[1].trim();
+  const rhs = m[2].trim();
+  if (!lhs || !rhs) return false;
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(lhs)) return false;
+  if (/^[A-Za-z_][A-Za-z0-9_]*\s*\([^)]*\)$/.test(lhs)) return false;
+  const all = `${lhs} ${rhs}`;
+  const hasX = hasFreeVar(all, 'x');
+  const hasY = hasFreeVar(all, 'y');
+  const hasZ = hasFreeVar(all, 'z');
+  return !hasZ && hasX !== hasY;
 }
 
 /** 拆出顶层逗号分隔的参数（跳过嵌套括号与字符串）。 */
@@ -211,6 +262,34 @@ export function classifyLine(
   // 函数定义：`f(x) = …` / `f(x, y) = …` 永远是 statement。
   if (/^[A-Za-z_][A-Za-z0-9_]*\s*\([^)]*\)\s*=(?!=)/.test(text)) {
     return { intent: 'statement', text };
+  }
+
+  // 二维隐式方程（如 x^2 + y^2 = 4）：两侧都不是单变量、同时含 x 与 y、不含 z。
+  // 它不是一个「含 x 的表达式」，不能当作 y = f(x) 去采样 —— 明确归为 statement，
+  // 由引擎给出「可改写成 y = … / 极坐标 r = 2」的中文提示，避免画布上出现残影空曲线。
+  if (isImplicit2DEquation(text)) {
+    return { intent: 'statement', text };
+  }
+
+  // 单变量方程（x^2 - 4 = 0、2x = 6）：走求解器，不是曲线，避免生成空的 2D 图。
+  if (isSingleVariableEquation(text)) {
+    return { intent: 'statement', text };
+  }
+
+  // 三维隐式方程（含 x、y、z 的等式）：声明式 3D 曲面。
+  if (isImplicit3DEquation(text)) {
+    return {
+      intent: 'figure',
+      inferred: true,
+      spec: {
+        kind: 'surface3d',
+        expr: text,
+        domain: {
+          x: axis('x', ...DEFAULT_YZ_DOMAIN),
+          y: axis('y', ...DEFAULT_YZ_DOMAIN),
+        },
+      },
+    };
   }
 
   const assign = /^([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)\s*([\s\S]+)$/.exec(text);
