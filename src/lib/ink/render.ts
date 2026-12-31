@@ -107,9 +107,9 @@ export function buildInkOutline(points: InkPoint[], baseWidth: number): Path2D {
   const path = new Path2D();
   if (points.length === 0) return path;
 
-  // 原始点保留给识别；这里只为渲染做简化。
-  if (points.length > 64) {
-    points = simplifyInkPoints(points, Math.max(0.3, baseWidth * 0.12));
+  // 原始点保留给识别；仅在长笔画时轻度简化，减少抬笔瞬间的形状跳变。
+  if (points.length > 120) {
+    points = simplifyInkPoints(points, Math.max(0.2, baseWidth * 0.08));
   }
 
   if (points.length === 1) {
@@ -143,9 +143,30 @@ export function buildInkOutline(points: InkPoint[], baseWidth: number): Path2D {
     right[i] = { x: points[i].x - nx * half, y: points[i].y - ny * half };
   }
 
+  // 使用中点二次贝塞尔曲线平滑连接左右轮廓，消除快速书写时的折角与锯齿。
   path.moveTo(left[0].x, left[0].y);
-  for (let i = 1; i < n; i++) path.lineTo(left[i].x, left[i].y);
-  for (let i = n - 1; i >= 0; i--) path.lineTo(right[i].x, right[i].y);
+  if (n === 2) {
+    path.lineTo(left[1].x, left[1].y);
+  } else {
+    for (let i = 1; i < n - 1; i++) {
+      const mx = (left[i].x + left[i + 1].x) * 0.5;
+      const my = (left[i].y + left[i + 1].y) * 0.5;
+      path.quadraticCurveTo(left[i].x, left[i].y, mx, my);
+    }
+    path.lineTo(left[n - 1].x, left[n - 1].y);
+  }
+
+  path.lineTo(right[n - 1].x, right[n - 1].y);
+  if (n === 2) {
+    path.lineTo(right[0].x, right[0].y);
+  } else {
+    for (let i = n - 2; i >= 1; i--) {
+      const mx = (right[i].x + right[i - 1].x) * 0.5;
+      const my = (right[i].y + right[i - 1].y) * 0.5;
+      path.quadraticCurveTo(right[i].x, right[i].y, mx, my);
+    }
+    path.lineTo(right[0].x, right[0].y);
+  }
   path.closePath();
 
   // 圆头：两端补圆，避免变宽轮廓出现方角。

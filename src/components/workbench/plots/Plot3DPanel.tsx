@@ -63,7 +63,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { usePlot3DExport } from './Plot3DExport';
-import { Plot3DScene } from './Plot3DScene';
+import { Plot3DScene, type SliceAxis } from './Plot3DScene';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
 import { inputToLatex } from '@/lib/engine/latex';
 import { toast } from 'sonner';
@@ -155,9 +155,20 @@ export function Plot3DPanel() {
   // 之前的 'y' 让「函数值」落在 three.js 的 Z 轴上，屏幕上朝斜后方，
   // 于是曲面第一眼是「躺着的一块皮」，高度方向看不出来。
   const [upAxis, setUpAxis] = useState<'y' | 'z'>('z');
-  const [showControls, setShowControls] = useState(true);
+  // 默认折叠高级设置面板，把最大空间留给 3D 画布（此前 4-5 行控件挤占了 ~35% 高度）
+  const [showControls, setShowControls] = useState(false);
   /** 曲面之上叠加四边形网格线（数学软件经典外观）。 */
   const [showMeshLines, setShowMeshLines] = useState(true);
+  /** Desmos 3D 风格外包围盒边框与外边缘刻度。 */
+  const [showBox, setShowBox] = useState(true);
+  /** 若用户手动调整了 X/Y 范围，立即重采样当前所有 3D 曲面（修复“改范围无效”）。 */
+  const [domainCustomized, setDomainCustomized] = useState(false);
+  /** 可选的手动 Z 轴裁剪范围（null = 自动智能裁剪）。 */
+  const [zClipEnabled, setZClipEnabled] = useState(false);
+  const [zClipRange, setZClipRange] = useState<[number, number]>([-5, 5]);
+  /** 交互式切面演示（无 / X / Y / Z 切面及截平面位置）。 */
+  const [sliceAxis, setSliceAxis] = useState<SliceAxis>('none');
+  const [sliceValue, setSliceValue] = useState(0);
   /** 视角预设；null = 用户自由旋转，不强制相机。 */
   const [cameraPreset, setCameraPreset] = useState<'iso' | 'top' | 'front' | 'side' | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
@@ -228,17 +239,20 @@ export function Plot3DPanel() {
     for (let i = 0; i < surface3dPlots.length; i++) {
       const p = surface3dPlots[i];
       if (!p.visible) continue;
+      // 用户在 3D 面板调整过 X/Y 范围时，所有可见曲面同步按新范围重采样
+      const effectiveX = domainCustomized ? xRange : p.xRange;
+      const effectiveY = domainCustomized ? yRange : p.yRange;
       const { data, error } = trySampleSurface(
         p.expression,
-        p.xRange,
-        p.yRange,
+        effectiveX,
+        effectiveY,
         resolution,
         p.color || PLOT_COLORS[i % PLOT_COLORS.length],
       );
       out.push({ plotId: p.id, expression: p.expression, data, error });
     }
     return out;
-  }, [surface3dPlots, resolution, scopeVersion, animTick]);
+  }, [surface3dPlots, resolution, scopeVersion, animTick, domainCustomized, xRange, yRange]);
 
   // Valid meshes handed to Plot3DScene. Sampling failures are excluded so
   // the renderer never sees null geometry.
@@ -362,20 +376,56 @@ export function Plot3DPanel() {
   const exportPNG = usePlot3DExport(canvasWrapperRef, captureRef);
 
   /* --------------------- Range change handlers --------------------- */
-  // Clamp xMin < xMax at the onChange site instead of in an effect, so we
-  // don't trigger cascading renders.
+  // Clamp xMin < xMax at the onChange site and mark domain as customized
+  // so existing surfaces immediately re-sample to the new viewing box.
   const setXMin = useCallback((v: number) => {
-    setXRange(([mx]) => (v >= mx ? [v, v + 1] : [v, mx]));
+    setDomainCustomized(true);
+    setXRange(([, mx]) => (v >= mx ? [v, v + 1] : [v, mx]));
   }, []);
   const setXMax = useCallback((v: number) => {
+    setDomainCustomized(true);
     setXRange(([mn]) => (v <= mn ? [mn, mn + 1] : [mn, v]));
   }, []);
   const setYMin = useCallback((v: number) => {
-    setYRange(([mx]) => (v >= mx ? [v, v + 1] : [v, mx]));
+    setDomainCustomized(true);
+    setYRange(([, mx]) => (v >= mx ? [v, v + 1] : [v, mx]));
   }, []);
   const setYMax = useCallback((v: number) => {
+    setDomainCustomized(true);
     setYRange(([mn]) => (v <= mn ? [mn, mn + 1] : [mn, v]));
   }, []);
+  const setZMin = useCallback((v: number) => {
+    setZClipEnabled(true);
+    setZClipRange(([, mx]) => (v >= mx ? [v, v + 1] : [v, mx]));
+  }, []);
+  const setZMax = useCallback((v: number) => {
+    setZClipEnabled(true);
+    setZClipRange(([mn]) => (v <= mn ? [mn, mn + 1] : [mn, v]));
+  }, []);
+
+  /** 当前有效 Z 范围（供切面滑块与图例显示）。 */
+  const activeZBounds = useMemo<[number, number]>(() => {
+    if (zClipEnabled && zClipRange[1] > zClipRange[0]) return zClipRange;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const s of surfaces) {
+      if (s.validTriangleCount > 0) {
+        const zr = s.zDisplayRange ?? s.zRange;
+        lo = Math.min(lo, zr[0]);
+        hi = Math.max(hi, zr[1]);
+      }
+    }
+    if (!Number.isFinite(lo) || hi <= lo) return [-1, 1];
+    return [lo, hi];
+  }, [surfaces, zClipEnabled, zClipRange]);
+
+  /** 当前切面滑块对应的范围。 */
+  const sliceRange = useMemo<[number, number]>(() => {
+    if (sliceAxis === 'x') return xRange;
+    if (sliceAxis === 'y') return yRange;
+    if (sliceAxis === 'z') return activeZBounds;
+    return [-5, 5];
+  }, [sliceAxis, xRange, yRange, activeZBounds]);
 
   /* --------------------- Render ------------------------------------ */
   return (
@@ -417,15 +467,15 @@ export function Plot3DPanel() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  className={cn(
+                    'h-8 w-8 text-muted-foreground hover:text-foreground',
+                    showControls && 'bg-accent text-foreground',
+                  )}
                   onClick={() => setShowControls((v) => !v)}
                   aria-label={t('plot3dToggleControlsAria')}
+                  aria-expanded={showControls}
                 >
-                  {showControls ? (
-                    <ChevronDown className="h-4 w-4" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4" />
-                  )}
+                  <Settings2 className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
@@ -462,62 +512,35 @@ export function Plot3DPanel() {
             </Tooltip>
           </div>
 
-          {/* ---------- Live LaTeX preview of the z = input ----------
-              Renders the normalized math form of whatever the user typed
-              (via inputToLatex) so they can confirm the parsing before
-              adding the surface. The container is horizontally scrollable
-              for long expressions and shows a placeholder when empty. */}
-          <div className="flex min-h-6 items-center gap-1.5 overflow-x-auto rounded-md border border-border/60 bg-background/40 px-2 py-0.5">
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {previewPrefix ? `z =` : t('plot3dPreview')}
-            </span>
-            {exprLatex ? (
+          {/* ---------- Live LaTeX preview (only shown while typing) ---------- */}
+          {exprLatex && (
+            <div className="flex min-h-6 items-center gap-1.5 overflow-x-auto rounded-md border border-border/60 bg-background/40 px-2 py-0.5">
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                {previewPrefix ? 'z =' : t('plot3dPreview')}
+              </span>
               <FormulaRenderer
                 latex={`${previewPrefix}${exprLatex}`}
                 displayMode={false}
                 className="min-w-0 flex-1"
               />
-            ) : (
-              <span className="shrink-0 text-xs italic text-muted-foreground/60">
-                {t('plot3dPreviewHint')}
-              </span>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* ---------- Collapsible controls panel ---------- */}
           {showControls && (
-            <div className="glass mt-0.5 grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border/60 p-2 text-xs sm:grid-cols-3 lg:grid-cols-4">
-              {/* Wireframe toggle */}
-              <ToggleRow
-                label={t('plot3dWireframe')}
-                checked={wireframe}
-                onCheckedChange={setWireframe}
-              />
-              <ToggleRow
-                label={t('plot3dAxes')}
-                checked={showAxes}
-                onCheckedChange={setShowAxes}
-              />
-              <ToggleRow
-                label={t('plot3dGrid')}
-                checked={showGrid}
-                onCheckedChange={setShowGrid}
-              />
-              <ToggleRow
-                label={t('plot3dAutoRotate')}
-                checked={autoRotate}
-                onCheckedChange={setAutoRotate}
-              />
+            <div className="glass mt-0.5 grid grid-cols-2 gap-x-3 gap-y-2 rounded-md border border-border/60 p-2.5 text-xs sm:grid-cols-3 lg:grid-cols-4">
+              {/* Display toggles */}
+              <ToggleRow label={t('plot3dWireframe')} checked={wireframe} onCheckedChange={setWireframe} />
+              <ToggleRow label={t('plot3dAxes')} checked={showAxes} onCheckedChange={setShowAxes} />
+              <ToggleRow label={t('plot3dGrid')} checked={showGrid} onCheckedChange={setShowGrid} />
+              <ToggleRow label="包围盒" checked={showBox} onCheckedChange={setShowBox} />
+              <ToggleRow label={t('plot3dAutoRotate')} checked={autoRotate} onCheckedChange={setAutoRotate} />
 
               {/* Resolution slider */}
               <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs text-muted-foreground">
-                    {t('plot3dResolution')}
-                  </Label>
-                  <span className="font-mono text-xs tabular-nums text-foreground/80">
-                    {resolution}
-                  </span>
+                  <Label className="text-xs text-muted-foreground">{t('plot3dResolution')}</Label>
+                  <span className="font-mono text-xs tabular-nums text-foreground/80">{resolution}</span>
                 </div>
                 <Slider
                   value={[resolution]}
@@ -530,43 +553,9 @@ export function Plot3DPanel() {
                 />
               </div>
 
-              {/* X range */}
-              <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
-                <Label className="text-xs text-muted-foreground">x</Label>
-                <CompactNumberInput
-                  value={xRange[0]}
-                  onChange={setXMin}
-                  ariaLabel="x min"
-                />
-                <span className="text-muted-foreground/60">,</span>
-                <CompactNumberInput
-                  value={xRange[1]}
-                  onChange={setXMax}
-                  ariaLabel="x max"
-                />
-              </div>
-
-              {/* Y range */}
-              <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
-                <Label className="text-xs text-muted-foreground">y</Label>
-                <CompactNumberInput
-                  value={yRange[0]}
-                  onChange={setYMin}
-                  ariaLabel="y min"
-                />
-                <span className="text-muted-foreground/60">,</span>
-                <CompactNumberInput
-                  value={yRange[1]}
-                  onChange={setYMax}
-                  ariaLabel="y max"
-                />
-              </div>
-
               {/* Color mode */}
-              <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-                <Label className="text-xs text-muted-foreground">
-                  {t('plot3dColorScheme')}
-                </Label>
+              <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
+                <Label className="shrink-0 text-xs text-muted-foreground">{t('plot3dColorScheme')}</Label>
                 <ToggleGroup
                   type="single"
                   value={colorMode}
@@ -576,28 +565,18 @@ export function Plot3DPanel() {
                   className="h-6"
                   size="sm"
                 >
-                  <ToggleGroupItem
-                    value="height"
-                    className="h-6 px-2 text-xs"
-                    aria-label={t('plot3dSchemeHeightAria')}
-                  >
+                  <ToggleGroupItem value="height" className="h-6 px-2 text-xs" aria-label={t('plot3dSchemeHeightAria')}>
                     {t('plot3dSchemeHeight')}
                   </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="solid"
-                    className="h-6 px-2 text-xs"
-                    aria-label={t('plot3dSchemeMonoAria')}
-                  >
+                  <ToggleGroupItem value="solid" className="h-6 px-2 text-xs" aria-label={t('plot3dSchemeMonoAria')}>
                     {t('plot3dSchemeMono')}
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
 
               {/* Up-axis mode */}
-              <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-                <Label className="text-xs text-muted-foreground">
-                  {t('plot3dUpAxis')}
-                </Label>
+              <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
+                <Label className="shrink-0 text-xs text-muted-foreground">{t('plot3dUpAxis')}</Label>
                 <ToggleGroup
                   type="single"
                   value={upAxis}
@@ -607,34 +586,108 @@ export function Plot3DPanel() {
                   className="h-6"
                   size="sm"
                 >
-                  <ToggleGroupItem
-                    value="y"
-                    className="h-6 px-2 text-xs"
-                    aria-label={t('plot3dYUpAria')}
-                  >
-                    {t('plot3dYUp')}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="z"
-                    className="h-6 px-2 text-xs"
-                    aria-label={t('plot3dZUpAria')}
-                  >
+                  <ToggleGroupItem value="z" className="h-6 px-2 text-xs" aria-label={t('plot3dZUpAria')}>
                     {t('plot3dZUp')}
                   </ToggleGroupItem>
+                  <ToggleGroupItem value="y" className="h-6 px-2 text-xs" aria-label={t('plot3dYUpAria')}>
+                    {t('plot3dYUp')}
+                  </ToggleGroupItem>
                 </ToggleGroup>
+              </div>
+
+              {/* X / Y / Z Domain bounds */}
+              <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
+                <Label className="text-xs text-muted-foreground">x</Label>
+                <CompactNumberInput value={xRange[0]} onChange={setXMin} ariaLabel="x min" />
+                <span className="text-muted-foreground/60">,</span>
+                <CompactNumberInput value={xRange[1]} onChange={setXMax} ariaLabel="x max" />
+              </div>
+
+              <div className="col-span-2 flex items-center gap-1 sm:col-span-1">
+                <Label className="text-xs text-muted-foreground">y</Label>
+                <CompactNumberInput value={yRange[0]} onChange={setYMin} ariaLabel="y min" />
+                <span className="text-muted-foreground/60">,</span>
+                <CompactNumberInput value={yRange[1]} onChange={setYMax} ariaLabel="y max" />
+              </div>
+
+              <div className="col-span-2 flex items-center gap-1 sm:col-span-2">
+                <Switch
+                  checked={zClipEnabled}
+                  onCheckedChange={(checked) => {
+                    setZClipEnabled(checked);
+                    if (checked) {
+                      setZClipRange([Number(activeZBounds[0].toFixed(2)), Number(activeZBounds[1].toFixed(2))]);
+                    }
+                  }}
+                  className="h-4 w-7 scale-90"
+                  aria-label="Z 范围裁剪"
+                  id="toggle-z-clip"
+                />
+                <Label htmlFor="toggle-z-clip" className="shrink-0 cursor-pointer text-xs text-muted-foreground">
+                  z 裁剪
+                </Label>
+                <CompactNumberInput
+                  value={zClipEnabled ? zClipRange[0] : activeZBounds[0]}
+                  onChange={setZMin}
+                  ariaLabel="z min"
+                />
+                <span className="text-muted-foreground/60">,</span>
+                <CompactNumberInput
+                  value={zClipEnabled ? zClipRange[1] : activeZBounds[1]}
+                  onChange={setZMax}
+                  ariaLabel="z max"
+                />
+              </div>
+
+              {/* Cross-section slice control (teaching demo) */}
+              <div className="col-span-2 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2 sm:col-span-3 lg:col-span-4">
+                <Label className="shrink-0 text-xs text-muted-foreground">切面</Label>
+                <ToggleGroup
+                  type="single"
+                  value={sliceAxis}
+                  onValueChange={(v) => {
+                    if (v === 'none' || v === 'x' || v === 'y' || v === 'z') {
+                      setSliceAxis(v);
+                      if (v === 'x') setSliceValue((xRange[0] + xRange[1]) / 2);
+                      else if (v === 'y') setSliceValue((yRange[0] + yRange[1]) / 2);
+                      else if (v === 'z') setSliceValue((activeZBounds[0] + activeZBounds[1]) / 2);
+                    }
+                  }}
+                  className="h-6"
+                  size="sm"
+                >
+                  <ToggleGroupItem value="none" className="h-6 px-2 text-xs">关</ToggleGroupItem>
+                  <ToggleGroupItem value="x" className="h-6 px-2 text-xs">x</ToggleGroupItem>
+                  <ToggleGroupItem value="y" className="h-6 px-2 text-xs">y</ToggleGroupItem>
+                  <ToggleGroupItem value="z" className="h-6 px-2 text-xs">z</ToggleGroupItem>
+                </ToggleGroup>
+                {sliceAxis !== 'none' && (
+                  <div className="flex min-w-[160px] flex-1 items-center gap-2">
+                    <Slider
+                      value={[Math.max(sliceRange[0], Math.min(sliceRange[1], sliceValue))]}
+                      min={sliceRange[0]}
+                      max={sliceRange[1]}
+                      step={Math.max(0.01, (sliceRange[1] - sliceRange[0]) / 200)}
+                      onValueChange={(v) => setSliceValue(v[0])}
+                      className="h-1.5 flex-1"
+                      aria-label="切面位置"
+                    />
+                    <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums text-foreground/80">
+                      {sliceAxis} = {sliceValue.toFixed(2)}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           )}
 
-          {/* Example dropdown — collapsed by default to avoid clutter.
-              Previously 6 chips spread across the top bar; now a single
-              "示例" button that opens a grouped dropdown menu. */}
-          <div className="flex items-center gap-1.5 pt-0.5">
+          {/* Examples + Surface chips on a single compact strip */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-1 rounded-md border border-border/60 bg-background/40 px-2 py-0.5 text-2xs text-foreground/80 transition-theme hover:border-primary/60 hover:text-primary"
+                  className="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-background/40 px-2 py-0.5 text-2xs text-foreground/80 transition-theme hover:border-primary/60"
                   aria-label={t('plot3dOpenExamplesAria')}
                 >
                   <Sparkles className="h-3 w-3" />
@@ -664,62 +717,52 @@ export function Plot3DPanel() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
 
-          {/* Surface list */}
-          {surface3dPlots.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              {surface3dPlots.map((p, i) => (
-                <div
-                  key={p.id}
-                  className="group flex items-center gap-1.5 rounded-md border border-border/60 bg-background/40 px-1.5 py-0.5 transition-theme hover:border-border"
-                >
-                  <span
-                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{
-                      backgroundColor: p.color || PLOT_COLORS[i % PLOT_COLORS.length],
-                      boxShadow: `0 0 6px ${p.color || PLOT_COLORS[i % PLOT_COLORS.length]}80`,
-                    }}
-                  />
-                  <span className="max-w-[200px] truncate font-mono text-xs text-foreground/90">
-                    {p.expression}
-                  </span>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => togglePlotVisibility(p.id)}
-                        className="text-muted-foreground transition-theme hover:text-foreground"
-                        aria-label={p.visible ? t('plot3dHide') : t('plot3dShow')}
-                      >
-                        {p.visible ? (
-                          <Eye className="h-3 w-3" />
-                        ) : (
-                          <EyeOff className="h-3 w-3" />
-                        )}
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      {p.visible ? t('plot3dHideSurface') : t('plot3dShowSurface')}
-                    </TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => removePlot(p.id)}
-                        className="text-muted-foreground transition-theme hover:text-rose-400"
-                        aria-label={t('plot3dRemoveAria')}
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">{t('plot3dRemoveSurface')}</TooltipContent>
-                  </Tooltip>
-                </div>
-              ))}
-            </div>
-          )}
+            {surface3dPlots.map((p, i) => (
+              <div
+                key={p.id}
+                className="group flex items-center gap-1.5 rounded-md border border-border/60 bg-background/40 px-1.5 py-0.5 transition-theme hover:border-border"
+              >
+                <span
+                  className="inline-block h-2 w-2 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: p.color || PLOT_COLORS[i % PLOT_COLORS.length],
+                  }}
+                />
+                <span className="max-w-[180px] truncate font-mono text-xs text-foreground/90">
+                  {p.expression}
+                </span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => togglePlotVisibility(p.id)}
+                      className="text-muted-foreground transition-theme hover:text-foreground"
+                      aria-label={p.visible ? t('plot3dHide') : t('plot3dShow')}
+                    >
+                      {p.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    {p.visible ? t('plot3dHideSurface') : t('plot3dShowSurface')}
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => removePlot(p.id)}
+                      className="text-muted-foreground transition-theme hover:text-rose-400"
+                      aria-label={t('plot3dRemoveAria')}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{t('plot3dRemoveSurface')}</TooltipContent>
+                </Tooltip>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* ---------- 3D Canvas (or empty state) ---------- */}
@@ -760,6 +803,10 @@ export function Plot3DPanel() {
               upAxis={upAxis}
               resetSignal={resetSignal}
               showMeshLines={showMeshLines}
+              showBox={showBox}
+              zBounds={zClipEnabled ? zClipRange : null}
+              sliceAxis={sliceAxis}
+              sliceValue={sliceValue}
               cameraPreset={cameraPreset}
               captureRef={captureRef}
             />
@@ -786,84 +833,93 @@ export function Plot3DPanel() {
             <SurfaceErrorOverlay errors={surfaceErrors} />
           )}
 
-          {/* 色标图例（左下）：颜色到底对应哪个 z，必须能读回来。
-              色标与曲面同源（heightColorGradient 用 HEIGHT_COLOR_STOPS），
-              不再各写一套。 */}
-          {surfaces.length > 0 && colorMode === 'height' && (() => {
-            const s = surfaces[0];
-            const [lo, hi] = s.zRange;
-            if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi - lo < 1e-12) return null;
-            return (
-              <div className="pointer-events-none absolute bottom-8 left-2 z-10 flex items-center gap-2 rounded-md border border-border/60 bg-background/75 px-2 py-1 backdrop-blur-sm">
-                <span className="font-mono text-2xs tabular-nums text-foreground/70">
-                  {lo.toFixed(2)}
-                </span>
-                <span
-                  className="h-1.5 w-24 rounded-full ring-1 ring-inset ring-black/20"
-                  style={{ background: heightColorGradient() }}
-                  aria-hidden
-                />
-                <span className="font-mono text-2xs tabular-nums text-foreground/70">
-                  {hi.toFixed(2)}
-                </span>
-                <span className="ml-0.5 text-2xs text-muted-foreground">z</span>
-              </div>
-            );
-          })()}
-
-          {/* 视角预设（底部居中）：等轴测 / 俯视 / 正视 / 侧视 + 网格线开关。
-              参考的数学软件把视角当成一等公民 —— 一张 3D 图从哪个方向看，
-              决定了它能不能讲清楚。 */}
+          {/* 底部统一状态与视角栏（不再重叠挤压） */}
           {surfaces.length > 0 && !expandOpen && (
-            <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md border border-border/60 bg-background/85 p-0.5 backdrop-blur-sm">
-              {([
-                ['iso', 'plot3dViewIso'],
-                ['top', 'plot3dViewTop'],
-                ['front', 'plot3dViewFront'],
-                ['side', 'plot3dViewSide'],
-              ] as const).map(([preset, key]) => (
+            <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex flex-wrap items-center justify-between gap-2">
+              {/* 左侧：高度色标（或简洁提示） */}
+              {colorMode === 'height' && activeZBounds[1] - activeZBounds[0] > 1e-12 ? (
+                <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-border/60 bg-background/80 px-2 py-1 backdrop-blur-sm">
+                  <span className="font-mono text-2xs tabular-nums text-foreground/70">
+                    {activeZBounds[0].toFixed(2)}
+                  </span>
+                  <span
+                    className="h-1.5 w-20 rounded-full ring-1 ring-inset ring-black/20"
+                    style={{ background: heightColorGradient() }}
+                    aria-hidden
+                  />
+                  <span className="font-mono text-2xs tabular-nums text-foreground/70">
+                    {activeZBounds[1].toFixed(2)}
+                  </span>
+                  <span className="text-2xs text-muted-foreground">z</span>
+                </div>
+              ) : (
+                <div className="hidden select-none rounded-md border border-border/60 bg-background/70 px-2 py-1 text-2xs text-foreground/70 backdrop-blur-sm sm:flex sm:items-center sm:gap-1">
+                  <Settings2 className="h-2.5 w-2.5" />
+                  {t('plot3dControlsHint')}
+                </div>
+              )}
+
+              {/* 右侧：视角预设 + 网格线 + 切面快捷切换 */}
+              <div className="pointer-events-auto flex items-center gap-0.5 rounded-md border border-border/60 bg-background/85 p-0.5 backdrop-blur-sm">
+                {([
+                  ['iso', 'plot3dViewIso'],
+                  ['top', 'plot3dViewTop'],
+                  ['front', 'plot3dViewFront'],
+                  ['side', 'plot3dViewSide'],
+                ] as const).map(([preset, key]) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setCameraPreset(preset);
+                      setResetSignal((v) => v + 1);
+                    }}
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-2xs transition-colors',
+                      cameraPreset === preset
+                        ? 'bg-primary/15 text-primary'
+                        : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                    )}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+                <span className="mx-0.5 h-3 w-px bg-border/60" aria-hidden />
                 <button
-                  key={preset}
                   type="button"
-                  onClick={() => {
-                    setCameraPreset(preset);
-                    // 再点一次同一个预设也要能复位，所以用计数器强制触发
-                    setResetSignal((v) => v + 1);
-                  }}
+                  onClick={() => setShowMeshLines((v) => !v)}
                   className={cn(
                     'rounded px-1.5 py-0.5 text-2xs transition-colors',
-                    cameraPreset === preset
+                    showMeshLines
                       ? 'bg-primary/15 text-primary'
                       : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
                   )}
+                  aria-pressed={showMeshLines}
                 >
-                  {t(key)}
+                  {t('plot3dMeshLines')}
                 </button>
-              ))}
-              <span className="mx-0.5 h-3 w-px bg-border/60" aria-hidden />
-              <button
-                type="button"
-                onClick={() => setShowMeshLines((v) => !v)}
-                className={cn(
-                  'rounded px-1.5 py-0.5 text-2xs transition-colors',
-                  showMeshLines
-                    ? 'bg-primary/15 text-primary'
-                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
-                )}
-                aria-pressed={showMeshLines}
-              >
-                {t('plot3dMeshLines')}
-              </button>
-            </div>
-          )}
-
-          {/* Hint overlay (bottom-left) when surfaces exist */}
-          {surfaces.length > 0 && (
-            <div className="pointer-events-none absolute bottom-2 left-2 z-10 select-none rounded-md border border-border/60 bg-background/70 px-2 py-1 text-2xs text-foreground/70 backdrop-blur-sm">
-              <span className="flex items-center gap-1">
-                <Settings2 className="h-2.5 w-2.5" />
-                {t('plot3dControlsHint')}
-              </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sliceAxis === 'none') {
+                      setSliceAxis('z');
+                      setSliceValue((activeZBounds[0] + activeZBounds[1]) / 2);
+                      setShowControls(true);
+                    } else {
+                      setSliceAxis('none');
+                    }
+                  }}
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-2xs transition-colors',
+                    sliceAxis !== 'none'
+                      ? 'bg-primary/15 text-primary'
+                      : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                  )}
+                  aria-pressed={sliceAxis !== 'none'}
+                >
+                  切面
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -932,8 +988,11 @@ export function Plot3DPanel() {
                 colorMode={colorMode}
                 upAxis={upAxis}
                 resetSignal={resetSignal}
-                // 展开态也要能调网格线与视角，否则全屏后这两个开关就"消失"了。
                 showMeshLines={showMeshLines}
+                showBox={showBox}
+                zBounds={zClipEnabled ? zClipRange : null}
+                sliceAxis={sliceAxis}
+                sliceValue={sliceValue}
                 cameraPreset={cameraPreset}
                 captureRef={captureRef}
               />

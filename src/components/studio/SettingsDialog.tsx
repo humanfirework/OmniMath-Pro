@@ -15,6 +15,8 @@ import { useT } from '@/lib/i18n';
 import {
   loadAIConfig,
   saveAIConfig,
+  loadCustomAgentPrompt,
+  saveCustomAgentPrompt,
   testAIConfig,
   DEFAULT_BASE_URL,
   DEFAULT_MODEL,
@@ -34,7 +36,8 @@ const PROVIDER_PRESETS: ProviderPreset[] = [
   { id: 'qwen', label: '通义千问（兼容模式）', baseURL: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' },
   { id: 'zhipu', label: '智谱 GLM', baseURL: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
   { id: 'siliconflow', label: '硅基流动 SiliconFlow', baseURL: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V3' },
-  { id: 'custom', label: '自定义（OpenAI 兼容）', baseURL: '', model: '' },
+  { id: 'ollama', label: 'Ollama（本机模型）', baseURL: 'http://localhost:11434/v1', model: 'qwen2.5:7b' },
+  { id: 'custom', label: '自定义 AI 智能体（OpenAI 兼容）', baseURL: '', model: '' },
 ];
 
 export function AssistantSettingsDialog({
@@ -48,6 +51,7 @@ export function AssistantSettingsDialog({
   const [credential, setCredential] = useState('');
   const [baseURL, setBaseURL] = useState(DEFAULT_BASE_URL);
   const [model, setModel] = useState(DEFAULT_MODEL);
+  const [agentPrompt, setAgentPrompt] = useState('');
   const [provider, setProvider] = useState('openai');
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<AITestResult | null>(null);
@@ -58,6 +62,7 @@ export function AssistantSettingsDialog({
     setCredential(cfg.apiKey);
     setBaseURL(cfg.baseURL || DEFAULT_BASE_URL);
     setModel(cfg.model || DEFAULT_MODEL);
+    setAgentPrompt(loadCustomAgentPrompt());
     setTestResult(null);
     setTesting(false);
     // 根据已填写的地址反推服务商，方便用户看到当前用的是哪家
@@ -94,6 +99,7 @@ export function AssistantSettingsDialog({
       baseURL: baseURL.trim() || DEFAULT_BASE_URL,
       model: model.trim() || DEFAULT_MODEL,
     });
+    saveCustomAgentPrompt(agentPrompt);
     onClose();
   };
 
@@ -121,7 +127,7 @@ export function AssistantSettingsDialog({
       }}
     >
       <div
-        className="omni-pane w-full max-w-[440px] rounded-xl border p-5"
+        className="omni-pane max-h-[90vh] w-full max-w-[440px] overflow-y-auto rounded-xl border p-5"
         style={{ boxShadow: 'var(--omni-shadow)' }}
         role="dialog"
         aria-modal="true"
@@ -195,6 +201,24 @@ export function AssistantSettingsDialog({
               spellCheck={false}
             />
             <span className="omni-ink-muted mt-1 block text-2xs">{t('studio.modelHint')}</span>
+          </label>
+
+          <label className="block">
+            <span className="omni-ink-muted mb-1.5 block text-xs">
+              自定义智能体指令（可选）
+            </span>
+            <textarea
+              value={agentPrompt}
+              onChange={(e) => setAgentPrompt(e.target.value)}
+              rows={3}
+              className="omni-input resize-y font-mono text-xs leading-relaxed"
+              placeholder="例如：你是我配置的「考研数学助教」，回答时先给思路再给答案，多结合当前草稿举例…"
+              spellCheck={false}
+            />
+            <span className="omni-ink-muted mt-1 block text-2xs">
+              如果你接的是自己搭建的 AI 智能体 / 自建网关（OpenAI 兼容的 /chat/completions 接口），
+              这里写的角色与规则会附加在工作台上下文里一起发送。
+            </span>
           </label>
 
           {testResult && (

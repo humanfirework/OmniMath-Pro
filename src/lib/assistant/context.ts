@@ -10,6 +10,7 @@
 
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useBoardStore } from '@/lib/store/boardStore';
 import { useStudioStore, type ToolId } from '@/lib/store/studioStore';
 
 const TOOL_LABELS: Record<ToolId, string> = {
@@ -97,6 +98,11 @@ export function buildWorkspaceContext(): string {
   const plots2d = wb.plots.filter((p) => p.plotType !== 'surface3d').length;
   const plots3d = wb.plots.filter((p) => p.plotType === 'surface3d').length;
   parts.push(`- 图形池：2D ${plots2d} 个，3D ${plots3d} 个`);
+
+  const boardCount = useBoardStore.getState().doc.objects.length;
+  parts.push(
+    `- 手写白板：${boardCount} 个对象${boardCount > 0 ? '（用户可在白板里用「智能拟合」把手绘曲线转成函数）' : ''}`,
+  );
 
   return clip(parts.join('\n'), MAX_CONTEXT_CHARS);
 }

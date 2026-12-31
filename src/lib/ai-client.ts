@@ -20,6 +20,30 @@ export const AI_STORAGE_KEYS = {
   model: 'omnimath:ai:model',
 } as const;
 
+/** 用户自定义 AI 智能体的附加系统指令（例如自建 agent / Dify / 扣子网关的角色设定）。 */
+const CUSTOM_AGENT_PROMPT_KEY = 'omnimath:ai:agentPrompt';
+
+export function loadCustomAgentPrompt(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(CUSTOM_AGENT_PROMPT_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveCustomAgentPrompt(prompt: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const clean = prompt.trim();
+    if (clean) window.localStorage.setItem(CUSTOM_AGENT_PROMPT_KEY, clean.slice(0, 4000));
+    else window.localStorage.removeItem(CUSTOM_AGENT_PROMPT_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_MODEL = 'gpt-4o-mini';
 

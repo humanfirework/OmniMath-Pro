@@ -30,6 +30,9 @@ import { PenDock } from './PenDock';
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { PEN_COLORS, PEN_ERASER_SIZES, PEN_WIDTHS } from '@/lib/ink/presets';
 import type { InkStroke, InkView } from '@/lib/ink/types';
+import { fitBestCurve, pixelsToMathPoints, type CurveFitResult } from '@/lib/whiteboard/curveFit';
+import { useFileSystemStore } from '@/lib/store/fileSystemStore';
+import { useStudioStore } from '@/lib/store/studioStore';
 import {
   Pencil,
   Eraser,
@@ -39,6 +42,8 @@ import {
   Download,
   PencilRuler,
   Shapes,
+  Wand2,
+  X,
   Grid3x3,
   Minus,
   CircleDot,
@@ -389,6 +394,9 @@ export function WhiteboardCanvas() {
   // 背景现在存在 doc 里（跟着板子走），这里只是起个别名，调用点不用改。
   const background = docBackground;
   const setBackground = setDocBackground;
+  // 智能拟合结果卡片：手绘曲线 → 多项式函数 → 一键送到 2D 绘图
+  const [fitResult, setFitResult] = useState<(CurveFitResult & { strokeId: string }) | null>(null);
+  const [fitHint, setFitHint] = useState<string | null>(null);
 
   const inkRef = useRef<InkCanvasHandle>(null);
   const strokesRef = useRef(strokes); // mirror for use in callbacks without re-creating them
@@ -412,6 +420,9 @@ export function WhiteboardCanvas() {
   /** 引擎回调：一笔画完。返回是否已提交。 */
   const handleStrokeEnd = useCallback(
     (stroke: InkStroke): boolean => {
+      // 新笔画产生后，上一次的拟合结果/提示已过期
+      setFitResult(null);
+      setFitHint(null);
       // 图形工具：起点与终点过于接近视为误触，忽略。
       if (stroke.shape) {
         const a = stroke.points[0];
@@ -491,6 +502,8 @@ export function WhiteboardCanvas() {
 
   const handleClear = useCallback(() => {
     if (strokesRef.current.length === 0) return;
+    setFitResult(null);
+    setFitHint(null);
     commitStrokes([]);
   }, [commitStrokes]);
 
@@ -513,6 +526,47 @@ export function WhiteboardCanvas() {
     dl.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, []);
+
+  /** 智能拟合：把选中的（或最近一条）自由手绘曲线拟合成 y = f(x)。 */
+  const handleSmartFit = useCallback(() => {
+    const free = strokesRef.current.filter(
+      (s) => s.style === 'pen' && !s.pixel && !s.shape && s.points.length >= 6,
+    );
+    const sel = new Set(selectionIds);
+    const target = free.filter((s) => sel.has(s.id)).at(-1) ?? free.at(-1);
+    if (!target) {
+      setFitResult(null);
+      setFitHint('先在画布上画一段从左到右的曲线（或选中一条笔迹），再点「智能拟合」。');
+      return;
+    }
+    const mathPts = pixelsToMathPoints(target.points).filter(
+      (p) => Number.isFinite(p.x) && Number.isFinite(p.y),
+    );
+    const fit = fitBestCurve(mathPts);
+    if (!fit || fit.r2 < 0.8) {
+      setFitResult(null);
+      setFitHint('这条笔迹不太像函数曲线（竖线、圆圈或涂鸦）；画一段平滑曲线再试试。');
+      return;
+    }
+    setFitHint(null);
+    setFitResult({ ...fit, strokeId: target.id });
+    setSelection([target.id]);
+  }, [selectionIds, setSelection]);
+
+  /** 把拟合结果作为 plot(...) 追加到当前草稿并切到 2D 绘图。 */
+  const handleUseFit = useCallback(() => {
+    if (!fitResult) return;
+    const fs = useFileSystemStore.getState();
+    const id = fs.activeFileId ?? fs.ensureDraft();
+    const cur = fs.docs[id]?.text ?? '';
+    const line = `plot(${fitResult.expression})`;
+    const next = cur.trim() ? `${cur.replace(/\s+$/, '')}\n${line}` : line;
+    fs.replaceDoc(id, next);
+    if (typeof window !== 'undefined') {
+      useStudioStore.getState().setTool('plot2d');
+    }
+    setFitResult(null);
+  }, [fitResult]);
 
   const empty = strokes.length === 0;
 
@@ -749,6 +803,20 @@ export function WhiteboardCanvas() {
           {recognize ? '识别开' : '识别关'}
         </button>
 
+        {/* 智能拟合：手绘曲线 → 函数表达式 → 送到 2D 绘图 */}
+        <button
+          type="button"
+          onClick={handleSmartFit}
+          disabled={empty}
+          className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-xs border border-primary/25 bg-primary/10 hover:bg-primary/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          style={{ color: 'var(--primary)' }}
+          aria-label="智能拟合"
+          title="把手绘曲线拟合成 y = f(x)，并可一键画到 2D 坐标系"
+        >
+          <Wand2 className="size-3.5" />
+          智能拟合
+        </button>
+
         <div className="w-px h-5 bg-border/60" />
 
         {/* Background switcher */}
@@ -870,6 +938,72 @@ export function WhiteboardCanvas() {
           hitTest={handleHitTest}
         />
 
+        {/* 智能拟合结果 / 提示 */}
+        {fitResult && (
+          <div
+            className="absolute left-3 bottom-3 z-20 w-[min(380px,calc(100%-24px))] rounded-xl border border-primary/30 bg-background/95 p-3 shadow-xl backdrop-blur"
+            role="status"
+          >
+            <div className="flex items-center gap-1.5 mb-1">
+              <Wand2 className="size-3.5" style={{ color: 'var(--primary)' }} />
+              <span className="text-sm font-semibold text-foreground">曲线拟合</span>
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-2xs" style={{ color: 'var(--primary)' }}>
+                {fitResult.degree === 1 ? '直线' : fitResult.degree === 2 ? '二次函数' : '三次函数'}
+              </span>
+              <span className="ml-auto font-mono text-2xs text-muted-foreground">
+                R² {fitResult.r2.toFixed(3)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFitResult(null)}
+                className="grid place-items-center size-5 rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                aria-label="关闭拟合结果"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+            <code className="block rounded-md bg-muted/50 px-2 py-1.5 font-mono text-xs text-foreground break-all">
+              y = {fitResult.expression.replace(/\*/g, '·')}
+            </code>
+            <p className="mt-1 text-2xs text-muted-foreground">
+              坐标已自动换算到 [-5, 5]，点右侧按钮可直接画到 2D 坐标系。
+            </p>
+            <div className="mt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setFitResult(null)}
+                className="h-7 px-2.5 rounded-md text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                关闭
+              </button>
+              <button
+                type="button"
+                onClick={handleUseFit}
+                className="inline-flex items-center gap-1 h-7 px-3 rounded-md text-xs font-medium bg-primary hover:bg-primary/90"
+                style={{ color: 'var(--primary-foreground)' }}
+              >
+                在 2D 绘图
+              </button>
+            </div>
+          </div>
+        )}
+        {fitHint && (
+          <div
+            className="absolute left-3 bottom-3 z-20 flex items-center gap-2 max-w-[min(380px,calc(100%-24px))] rounded-lg border border-amber-500/40 bg-background/95 px-3 py-2 text-xs text-foreground shadow-lg"
+            role="status"
+          >
+            <span className="min-w-0">{fitHint}</span>
+            <button
+              type="button"
+              onClick={() => setFitHint(null)}
+              className="grid place-items-center size-5 shrink-0 rounded text-muted-foreground hover:bg-accent"
+              aria-label="关闭提示"
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        )}
+
         {coarse && (
           <PenDock
             tool={tool}
@@ -923,7 +1057,7 @@ export function WhiteboardCanvas() {
                 {t('abWhiteboard')}
               </p>
               <p className="text-sm text-muted-foreground max-w-xs">
-                在画布上自由绘制 — 圆、矩形、三角形和直线会被自动识别
+                在画布上自由绘制 — 圆、矩形、三角形和直线会被自动识别；手绘曲线可用「智能拟合」变成函数并画到 2D 坐标系
               </p>
             </div>
           </motion.div>

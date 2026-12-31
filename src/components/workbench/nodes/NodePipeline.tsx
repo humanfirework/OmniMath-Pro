@@ -157,6 +157,7 @@ import { t, useLocale } from '@/lib/i18n';
 import type { TranslationDict } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { useWorkbenchStore, type PreviewTab } from '@/lib/store/workbench';
+import { useStudioStore } from '@/lib/store/studioStore';
 import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useRunResultsStore, type RunCurve } from '@/lib/store/runResultsStore';
 import { useAIContextStore } from '@/lib/store/aiContextStore';
@@ -1754,6 +1755,7 @@ function NodePipelineInner() {
     // 新建一个文档，而不是覆盖当前脚本 —— 蓝图导出是可再生的产物。
     createDocFromText('蓝图导出.omni', script);
     setViewMode('workbench');
+    useStudioStore.getState().setTool('script');
     if (cov.untranslated.length > 0) {
       const shown = cov.untranslated.slice(0, 4).join('、');
       toast.warning(`已导出，但 ${cov.untranslated.length} 个节点没有翻译进脚本`, {
@@ -2676,7 +2678,10 @@ function NodePipelineInner() {
   return (
     <div className="flex flex-col h-full w-full bg-background">
       <PipelineToolbar
-        onBack={() => setViewMode('workbench')}
+        onBack={() => {
+          setViewMode('workbench');
+          useStudioStore.getState().setTool('plot2d');
+        }}
         onRun={runPipeline}
         onStop={stopPipeline}
         onRunToSelected={runToSelected}
@@ -2833,7 +2838,10 @@ function NodePipelineInner() {
 
         {/* Empty state */}
         {nodes.length === 0 && (
-          <EmptyState onAdd={() => { setPalettePos(null); setPaletteOpen(true); }} />
+          <EmptyState
+            onAdd={() => { setPalettePos(null); setPaletteOpen(true); }}
+            onTemplate={loadTemplateById}
+          />
         )}
 
         {/* Palette */}
@@ -5204,14 +5212,26 @@ function NodePalette({
 /* ================================================================== *
  * Empty state
  * ================================================================== */
-function EmptyState({ onAdd }: { onAdd: () => void }) {
+/** 空蓝图首屏直接给的几个快速模板（比让用户翻「模板」下拉更直接）。 */
+const EMPTY_QUICK_TEMPLATES = [
+  'math-showcase',
+  'image-vectorization-quickstart',
+  'pid-closed-loop',
+  'line-art-extraction',
+];
+
+function EmptyState({ onAdd, onTemplate }: { onAdd: () => void; onTemplate: (id: string) => void }) {
+  const quickTemplates = EMPTY_QUICK_TEMPLATES.map((id) =>
+    PIPELINE_TEMPLATES.find((tpl) => tpl.id === id),
+  ).filter((tpl): tpl is (typeof PIPELINE_TEMPLATES)[number] => Boolean(tpl));
+
   return (
-    <div className="absolute inset-0 grid place-items-center pointer-events-none">
+    <div className="absolute inset-0 grid place-items-center pointer-events-none overflow-y-auto py-6">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="text-center pointer-events-auto"
+        className="text-center pointer-events-auto max-w-[min(620px,92vw)]"
       >
         <motion.div
           animate={{ y: [0, -8, 0], rotate: [0, 4, -4, 0] }}
@@ -5236,6 +5256,36 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
           <Plus className="size-3.5" />
           {t('npAddNodeTitle')}
         </Button>
+
+        {quickTemplates.length > 0 && (
+          <div className="mt-6">
+            <div className="mb-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <LayoutTemplate className="size-3.5" />
+              或者，从现成模板开始（加载后会自动运行一次）
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+              {quickTemplates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => onTemplate(tpl.id)}
+                  className="group rounded-lg border border-border/70 bg-card/70 px-3 py-2.5 transition-colors hover:border-primary/50 hover:bg-primary/5"
+                >
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <span
+                      className="inline-block size-2 rounded-full shrink-0"
+                      style={{ backgroundColor: tpl.thumbnailColor ?? 'var(--primary)' }}
+                    />
+                    <span className="truncate">{tpl.name}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-2xs leading-relaxed text-muted-foreground">
+                    {tpl.description}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </motion.div>
     </div>
   );

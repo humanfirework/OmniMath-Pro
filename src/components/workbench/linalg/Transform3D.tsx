@@ -14,7 +14,7 @@
 
 import { useState, useEffect, useMemo, useRef, Component, type ReactNode } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls, Line, Text } from '@react-three/drei';
+import { OrbitControls, Line } from '@react-three/drei';
 import { Button } from '@/components/ui/button';
 import { Play, Pause, RotateCcw, Lightbulb, RefreshCw } from 'lucide-react';
 import { FormulaRenderer } from '@/components/workbench/FormulaRenderer';
@@ -233,6 +233,36 @@ function TransformedSphere({ matrix }: { matrix: number[] }) {
   );
 }
 
+// 同步 Canvas 纹理标签（避免 troika-three-text 联网拉字体/挂起 Suspense 导致黑屏）
+function LabelSprite({ position, text, color }: { position: [number, number, number]; text: string; color: string }) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.font = '700 36px Inter, "Noto Sans SC", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+      ctx.lineWidth = 6;
+      ctx.strokeText(text, 32, 32);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 32, 32);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }, [text, color]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return (
+    <sprite position={position} scale={[0.42, 0.42, 1]} renderOrder={20}>
+      <spriteMaterial map={texture} transparent depthTest={false} />
+    </sprite>
+  );
+}
+
 // 基向量箭头
 function BasisArrow({ dir, color, label }: { dir: [number, number, number]; color: string; label: string }) {
   return (
@@ -243,9 +273,7 @@ function BasisArrow({ dir, color, label }: { dir: [number, number, number]; colo
         <coneGeometry args={[0.05, 0.15, 8]} />
         <meshBasicMaterial color={color} />
       </mesh>
-      <Text position={[dir[0] + 0.15, dir[1] + 0.15, dir[2]]} fontSize={0.2} color={color}>
-        {label}
-      </Text>
+      <LabelSprite position={[dir[0] + 0.18, dir[1] + 0.18, dir[2]]} text={label} color={color} />
     </group>
   );
 }

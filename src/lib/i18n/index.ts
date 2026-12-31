@@ -1418,6 +1418,21 @@ export interface TranslationDict {
     kbCalculus: string;
     kbMatrix: string;
     kbHint: string;
+    kbStats: string;
+    kbFunctionPanel: string;
+    kbPreview: string;
+    kbHide: string;
+    kbBackspace: string;
+    kbLeft: string;
+    kbRight: string;
+    kbEnter: string;
+    kbGrpTrig: string;
+    kbGrpInvTrig: string;
+    kbGrpHyperbolic: string;
+    kbGrpExpLog: string;
+    kbGrpCalc: string;
+    kbGrpStats: string;
+    kbGrpMatrix: string;
     startDocs: string;
     startDocCalculus: string;
     startDocAlgebra: string;
@@ -2851,6 +2866,21 @@ const zhCN: TranslationDict = {
     kbCalculus: "微积分",
     kbMatrix: "矩阵",
     kbHint: "点按插入到光标处；分类会随当前行内容自动切换",
+    kbStats: "统计",
+    kbFunctionPanel: "功能",
+    kbPreview: "输入",
+    kbHide: "收起键盘",
+    kbBackspace: "退格",
+    kbLeft: "光标左移",
+    kbRight: "光标右移",
+    kbEnter: "换行",
+    kbGrpTrig: "三角函数",
+    kbGrpInvTrig: "反三角函数",
+    kbGrpHyperbolic: "双曲函数",
+    kbGrpExpLog: "指数与对数",
+    kbGrpCalc: "微积分",
+    kbGrpStats: "统计函数",
+    kbGrpMatrix: "矩阵函数",
     startDocs: "或者，直接打开一份示例文档：",
     startDocCalculus: "微积分初探",
     startDocAlgebra: "方程与矩阵",
@@ -4282,6 +4312,21 @@ const en: TranslationDict = {
     kbCalculus: "Calculus",
     kbMatrix: "Matrix",
     kbHint: "Tap to insert at the caret; the category follows the current line",
+    kbStats: "Stats",
+    kbFunctionPanel: "Functions",
+    kbPreview: "Input",
+    kbHide: "Hide keyboard",
+    kbBackspace: "Backspace",
+    kbLeft: "Move caret left",
+    kbRight: "Move caret right",
+    kbEnter: "New line",
+    kbGrpTrig: "Trigonometry",
+    kbGrpInvTrig: "Inverse trig",
+    kbGrpHyperbolic: "Hyperbolic",
+    kbGrpExpLog: "Exponential & log",
+    kbGrpCalc: "Calculus",
+    kbGrpStats: "Statistics",
+    kbGrpMatrix: "Matrix",
     startDocs: "Or open a sample document:",
     startDocCalculus: "First steps in calculus",
     startDocAlgebra: "Equations and matrices",

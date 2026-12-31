@@ -67,6 +67,7 @@ import { GaussianEliminationView } from '@/components/workbench/panels/GaussianE
 import { AiPromptInput } from '@/components/workbench/ai/AiPromptInput';
 import { useAIContextStore } from '@/lib/store/aiContextStore';
 import { useWorkbenchStore } from '@/lib/store/workbench';
+import { useStudioStore } from '@/lib/store/studioStore';
 import { SERIES_COLORS } from '@/lib/theme/series';
 import {
   solveEquation,
@@ -145,9 +146,10 @@ function useSendToPlot() {
     });
     if (added === 0) return;
     toast.success(t('solverSentToPlot2D'));
-    // 联动：切回 workbench 并聚焦 2D 绘图预览
+    // 联动：同步切换经典工作台与新版 Studio 的当前工具到 2D 绘图
     setViewMode('workbench');
     setActivePreviewTab('plot2d');
+    useStudioStore.getState().setTool('plot2d');
   };
 }
 

@@ -75,12 +75,55 @@ export interface Surface3DData {
   color: string;
   xRange: [number, number];
   yRange: [number, number];
-  /** T5: 实际采样到的 z 值范围 [zMin, zMax]（仅含有限值）。
-   * 用于让 3D 场景的 Z 轴范围贴合数据，而非机械地用 x/y 范围替代。
+  /** 实际采样到的 z 值范围 [zMin, zMax]（仅含有限值）。
    * 当 validTriangleCount === 0 时为 [0, 0]。 */
   zRange: [number, number];
+  /** 抗异常值后的推荐显示 z 范围（P2/P98，避免奇点如 1/(x²+y²) 压扁整体曲面）。 */
+  zDisplayRange?: [number, number];
+  /** 显式网格每轴采样点数 N（若为 N×N 规整网格），供绘制平滑四边形网格线。 */
+  gridSize?: number;
   expression: string;
   validTriangleCount: number;
+}
+
+/**
+ * 计算抗异常值的 Z 范围（类似 Desmos / Mathematica 的默认裁剪盒）。
+ *
+ * 对于普通曲面（sin·cos、x²-y²、x²+y²），完整范围与分位数范围几乎一致，
+ * 因此保留完整范围；对于含奇点/渐近线的曲面（1/(x²+y²)、tan(x)），
+ * 仅裁剪掉最极端的 2% 尖峰，避免整张曲面被压成一条薄片。
+ */
+export function computeSmartZRange(values: ArrayLike<number>, valid?: Uint8Array): [number, number] {
+  const sample: number[] = [];
+  const total = values.length;
+  const stride = Math.max(1, Math.floor(total / 4096));
+  let rawMin = Infinity;
+  let rawMax = -Infinity;
+  for (let i = 0; i < total; i += stride) {
+    if (valid && !valid[i]) continue;
+    const z = values[i];
+    if (!Number.isFinite(z)) continue;
+    sample.push(z);
+    if (z < rawMin) rawMin = z;
+    if (z > rawMax) rawMax = z;
+  }
+  if (sample.length === 0) return [0, 0];
+  if (sample.length < 40) return [rawMin, rawMax];
+  sample.sort((a, b) => a - b);
+  const q = (p: number) => sample[Math.min(sample.length - 1, Math.max(0, Math.floor(p * (sample.length - 1))))];
+  const p02 = q(0.02);
+  const p10 = q(0.10);
+  const p90 = q(0.90);
+  const p98 = q(0.98);
+  const coreSpan = Math.max(1e-6, p90 - p10);
+  const rawSpan = rawMax - rawMin;
+  // 若全范围远大于主体跨度（存在尖峰/奇点），使用 P02/P98 + 少量余量
+  if (rawSpan > coreSpan * 4.5) {
+    const lo = Math.max(rawMin, p02 - coreSpan * 0.18);
+    const hi = Math.min(rawMax, p98 + coreSpan * 0.18);
+    if (hi > lo + 1e-9) return [lo, hi];
+  }
+  return [rawMin, rawMax];
 }
 
 /* ------------------------------------------------------------------ */
@@ -265,8 +308,8 @@ function sampleImplicitSurface(
   const rhsNorm = preprocessForMode(normalizeSymbols(rhs), 'simple');
   const compiled = compileCached(`(${lhsNorm}) - (${rhsNorm})`);
 
-  // 隐式采样比显式贵（N³ 次求值），网格比显式略稀一档，默认 60 → 37。
-  const N = Math.max(12, Math.min(48, Math.round(resolution * 0.62)));
+  // 隐式采样比显式贵（N³ 次求值），适度提升上限让球面/圆锥更平滑，默认 80 → 44。
+  const N = Math.max(16, Math.min(56, Math.round(resolution * 0.65)));
   const [xMin, xMax] = xRange;
   const [yMin, yMax] = yRange;
   const R = Math.max(Math.abs(xMin), Math.abs(xMax), Math.abs(yMin), Math.abs(yMax), 1);
@@ -487,17 +530,43 @@ function sampleImplicitSurface(
     normals[b * 3] += nx; normals[b * 3 + 1] += ny; normals[b * 3 + 2] += nz;
     normals[c * 3] += nx; normals[c * 3 + 1] += ny; normals[c * 3 + 2] += nz;
   }
-  for (let i = 0; i < vertexCount; i++) {
-    const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
-    const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    if (len > 1e-12) {
-      normals[i * 3] = nx / len;
-      normals[i * 3 + 1] = ny / len;
-      normals[i * 3 + 2] = nz / len;
-    } else {
-      normals[i * 3 + 2] = 1;
+  // 优先用中心差分计算标量场梯度法线，使球面/圆锥/环面等隐式曲面光照丝滑无块状棱角；
+  // 梯度退化处回退到面法线累加结果。
+  const eps = Math.max(1e-4, Math.min(dx, dy, dz) * 0.25);
+  const evalField = (x: number, y: number, z: number): number => {
+    try {
+      return toNumber(compiled.evaluate(getEvalScope({ x, y, z })));
+    } catch {
+      return NaN;
     }
-    const t = zSpan > 1e-12 ? (vertices[i * 3 + 2] - zMinSeen) / zSpan : 0.5;
+  };
+  for (let i = 0; i < vertexCount; i++) {
+    const vx = vertices[i * 3];
+    const vy = vertices[i * 3 + 1];
+    const vz = vertices[i * 3 + 2];
+    const gx = evalField(vx + eps, vy, vz) - evalField(vx - eps, vy, vz);
+    const gy = evalField(vx, vy + eps, vz) - evalField(vx, vy - eps, vz);
+    const gz = evalField(vx, vy, vz + eps) - evalField(vx, vy, vz - eps);
+    const gLen = Math.hypot(gx, gy, gz);
+    if (Number.isFinite(gLen) && gLen > 1e-10) {
+      // 确保梯度法线与面法线同向，避免正负号翻转导致背面发暗
+      const fnx = normals[i * 3], fny = normals[i * 3 + 1], fnz = normals[i * 3 + 2];
+      const sign = gx * fnx + gy * fny + gz * fnz < 0 ? -1 : 1;
+      normals[i * 3] = (sign * gx) / gLen;
+      normals[i * 3 + 1] = (sign * gy) / gLen;
+      normals[i * 3 + 2] = (sign * gz) / gLen;
+    } else {
+      const nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len > 1e-12) {
+        normals[i * 3] = nx / len;
+        normals[i * 3 + 1] = ny / len;
+        normals[i * 3 + 2] = nz / len;
+      } else {
+        normals[i * 3 + 2] = 1;
+      }
+    }
+    const t = zSpan > 1e-12 ? (vz - zMinSeen) / zSpan : 0.5;
     const [r, g, b] = heightColor(t);
     colors[i * 3] = r;
     colors[i * 3 + 1] = g;
@@ -513,6 +582,7 @@ function sampleImplicitSurface(
     xRange,
     yRange,
     zRange: [zMinSeen, zMaxSeen],
+    zDisplayRange: [zMinSeen, zMaxSeen],
     expression: originalExpr,
     validTriangleCount: Math.floor(indicesArr.length / 3),
   };
@@ -618,6 +688,11 @@ export function sampleSurface(
   }
 
   /* ---------- Pass 2: build triangle indices (valid cells only) --- */
+  // 抗奇点跳变：若一个单元的四个角点 z 跨度极大（例如 tan / 1/r），
+  // 说明跨越了渐近线/不连续面，跳过该单元避免竖直撕裂“墙面”。
+  const smartZRange = computeSmartZRange(zValues, valid);
+  const smartSpan = Math.max(1e-6, smartZRange[1] - smartZRange[0]);
+  const jumpLimit = smartSpan * 3.5;
   const indexList: number[] = [];
   for (let i = 0; i < N - 1; i++) {
     for (let j = 0; j < N - 1; j++) {
@@ -626,6 +701,12 @@ export function sampleSurface(
       const v01 = i * N + (j + 1);
       const v11 = (i + 1) * N + (j + 1);
       if (valid[v00] && valid[v10] && valid[v01] && valid[v11]) {
+        const z0 = zValues[v00], z1 = zValues[v10], z2 = zValues[v01], z3 = zValues[v11];
+        const cellMin = Math.min(z0, z1, z2, z3);
+        const cellMax = Math.max(z0, z1, z2, z3);
+        if (smartSpan > 1e-4 && cellMax - cellMin > jumpLimit && (cellMax > smartZRange[1] * 1.6 || cellMin < smartZRange[0] * 1.6)) {
+          continue;
+        }
         // Two triangles per cell. Winding chosen so face normals point
         // in +z (cross product of edges yields upward normals).
         indexList.push(v00, v10, v11, v00, v11, v01);
@@ -672,18 +753,19 @@ export function sampleSurface(
   }
 
   /* ---------- Pass 4: height-based vertex colors ----------------- */
+  // 按 smartZRange 映射高度色带，奇点尖峰不会把主体压成单一颜色。
   const colors = new Float32Array(vertexCount * 3);
-  const zSpan = zMax - zMin;
+  const cLo = smartZRange[0];
+  const cSpan = smartZRange[1] - cLo;
   for (let i = 0; i < vertexCount; i++) {
-    const t = valid[i] && zSpan > 1e-12 ? (zValues[i] - zMin) / zSpan : 0;
+    const t = valid[i] && cSpan > 1e-12 ? (zValues[i] - cLo) / cSpan : 0;
     const [r, g, b] = heightColor(t);
     colors[i * 3] = r;
     colors[i * 3 + 1] = g;
     colors[i * 3 + 2] = b;
   }
 
-  // T5: 若没有任何有效 z 值（表达式全部求值失败），归一化为 [0, 0]，
-  // 避免 Infinity 进入后续的 axisSize 计算。
+  // 若没有任何有效 z 值（表达式全部求值失败），归一化为 [0, 0]。
   const finalZRange: [number, number] =
     Number.isFinite(zMin) && Number.isFinite(zMax) ? [zMin, zMax] : [0, 0];
 
@@ -696,6 +778,8 @@ export function sampleSurface(
     xRange,
     yRange,
     zRange: finalZRange,
+    zDisplayRange: smartZRange,
+    gridSize: N,
     expression: expr,
     validTriangleCount,
   };

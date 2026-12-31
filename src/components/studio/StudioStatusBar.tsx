@@ -69,7 +69,15 @@ export function StudioStatusBar() {
           </button>
         ))}
       </div>
-      <span className="omni-ink-muted font-mono">v{APP_VERSION}</span>
+      <button
+        type="button"
+        className="omni-btn h-5 min-w-0 px-1.5 font-mono text-2xs"
+        title="查看版本更新内容"
+        aria-label={`v${APP_VERSION} · 查看更新内容`}
+        onClick={() => window.dispatchEvent(new Event('omnimath:whats-new'))}
+      >
+        v{APP_VERSION}
+      </button>
     </footer>
   );
 }

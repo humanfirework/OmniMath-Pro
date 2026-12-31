@@ -1251,6 +1251,11 @@ function failWithHint(err: Error, original: string): EvalResult {
   if (/parenthes/i.test(msg)) {
     return fail(msg, 'Check that every "(" has a matching ")".');
   }
+  // 边输入边计算时最常见的情况：函数参数/括号还没写完（例如 `sin()`、`2*`）。
+  // 给一句中文提示，让用户知道是「还没输完」而不是真的算错了。
+  if (/too few arguments|too many arguments|unexpected operator|value expected|unexpected type of argument|dimension mismatch/i.test(msg)) {
+    return fail(msg, '表达式可能还没输完：补齐括号或函数参数后会自动重新计算。');
+  }
   // 隐式方程写错（例如只含 x、y 却带等号）：给出可执行的写法提示。
   if (/left hand side of assignment operator/i.test(msg)) {
     return fail(

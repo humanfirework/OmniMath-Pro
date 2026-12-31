@@ -39,9 +39,33 @@ export function ControlTheoryWorkbench() {
   const [signalSub, setSignalSub] = useState<SignalSub>('visual');
 
   return (
-    <div className="h-full w-full flex min-h-0 bg-background/40">
-      {/* ─── 左侧章节导航 ─────────────────────────────────────── */}
-      <aside className="w-56 shrink-0 flex flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
+    <div className="@container flex h-full w-full min-h-0 flex-col bg-background/40">
+      {/* ─── 窄容器：顶部标签条（避免左侧栏挤压内容） ─────────── */}
+      <div className="flex @4xl:hidden shrink-0 items-center gap-1 border-b border-border/60 bg-card/30 px-2 h-10 overflow-x-auto">
+        <span className="text-xs font-semibold shrink-0 mr-1 text-muted-foreground">控制理论</span>
+        {NAV.map((item) => {
+          const isActive = item.id === tab;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={cn(
+                'shrink-0 whitespace-nowrap rounded-md px-2.5 h-7 text-xs transition-colors',
+                isActive
+                  ? 'bg-accent text-foreground font-medium'
+                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+              )}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+      {/* ─── 宽容器：左侧章节导航 ────────────────────────────── */}
+      <aside className="hidden @4xl:flex w-56 shrink-0 flex-col border-r border-border/60 bg-card/30 backdrop-blur-sm">
         <div className="shrink-0 h-10 px-3 flex items-center gap-1.5 border-b border-border/60 bg-background/40">
           <span className="text-sm font-semibold tracking-tight">控制理论</span>
         </div>
@@ -126,6 +150,7 @@ export function ControlTheoryWorkbench() {
           </div>
         </ScrollArea>
       </main>
+      </div>
     </div>
   );
 }

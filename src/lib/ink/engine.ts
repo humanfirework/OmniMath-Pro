@@ -29,7 +29,7 @@ import {
   type CachedInkStroke,
 } from './render';
 
-const MIN_POINT_DIST = 1.2;
+const MIN_POINT_DIST = 0.9;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -999,12 +999,14 @@ export class InkEngine {
       const t = performance.now();
       let w: number;
       if (isPen && ev.pressure > 0) {
-        w = clamp(base * (0.4 + ev.pressure * 1.2), base * 0.35, base * 1.8);
+        const targetW = clamp(base * (0.4 + ev.pressure * 1.2), base * 0.35, base * 1.8);
+        w = (tail.w ?? base) * 0.35 + targetW * 0.65;
       } else {
         const dt = Math.max(8, t - (tail.t ?? t));
         const velocity = dist / dt;
-        const dynamicW = Math.max(1, base * (1 - Math.min(0.5, velocity * 0.04)));
-        w = (tail.w ?? base) * 0.5 + dynamicW * 0.5;
+        const dynamicW = Math.max(1, base * (1 - Math.min(0.42, velocity * 0.032)));
+        // 增强线宽惯性滤波，避免鼠标/触控板快速起笔时粗细抖动
+        w = (tail.w ?? base) * 0.72 + dynamicW * 0.28;
       }
 
       stroke.points.push({ x: p.x, y: p.y, t, w });

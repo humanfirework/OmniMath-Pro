@@ -1,6 +1,6 @@
 'use client';
 
-import { chatWithToolsStream, type AIMessage, type AIToolCallRecord } from '@/lib/ai-client';
+import { chatWithToolsStream, loadCustomAgentPrompt, type AIMessage, type AIToolCallRecord } from '@/lib/ai-client';
 import { useAssistantStore } from './store';
 import { ASSISTANT_TOOL_DEFS, runAssistantTool } from './tools';
 import { buildWorkspaceContext } from './context';
@@ -123,9 +123,16 @@ export async function runAgentTurn(opts: RunTurnOptions): Promise<void> {
     patch({ content: streamed, toolCalls: toolViews, artifactIds: createdArtifacts, status, error });
 
   try {
-    // 每轮现取工作区快照（文件全文、行级结果、变量、图形池…），
+    // 每轮现取工作区快照（文件全文、行级结果、变量、图形池…）+ 用户自定义智能体指令，
     // 与固定提示词一起作为第二条 system 消息发给模型。
-    const context = `${ASSISTANT_CONTEXT}\n\n${buildWorkspaceContext()}`;
+    const customPrompt = loadCustomAgentPrompt().trim();
+    const context = [
+      customPrompt ? `【用户自定义智能体指令】\n${customPrompt}` : '',
+      ASSISTANT_CONTEXT,
+      buildWorkspaceContext(),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
     const result = await chatWithToolsStream(
       history,
       ASSISTANT_TOOL_DEFS,

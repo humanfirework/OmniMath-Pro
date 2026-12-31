@@ -20,7 +20,7 @@ import { useFileSystemStore } from '@/lib/store/fileSystemStore';
 import { useStudioStore } from '@/lib/store/studioStore';
 import { useSettingsStore } from '@/lib/store/settingsStore';
 import { Tex } from './Markdown';
-import { MathKeypad } from './MathKeypad';
+import { MathKeypad, type MathKeypadAction } from './MathKeypad';
 import { downloadText, resultsToCsv, resultsToMarkdown } from '@/lib/export/sheetExport';
 import type { EvalResult } from '@/lib/engine/types';
 
@@ -192,7 +192,12 @@ function SheetLine({
         autoComplete="off"
         autoCapitalize="off"
         list="omni-fn-list"
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          // 输入/删除后同步光标，让键盘顶部的输入预览条实时跟上
+          const el = e.currentTarget;
+          onCaret(index, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length);
+        }}
         onFocus={(e) => {
           setFocused(true);
           onFocusLine(index, e.currentTarget);
@@ -306,7 +311,15 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
   const setMathKeyboardOpen = useSettingsStore((s) => s.setMathKeyboardOpen);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  // 是否已经聚焦过某一行：没聚焦时点键盘应写入末尾空行，而不是示例文档第一行。
+  const [hasActive, setHasActive] = useState(false);
   const caretRef = useRef<{ index: number; start: number; end: number }>({ index: 0, start: 0, end: 0 });
+  // 与 caretRef 同步的 UI 状态：驱动键盘预览条的光标/选区回显。
+  const [caretUi, setCaretUi] = useState<{ index: number; start: number; end: number }>({
+    index: 0,
+    start: 0,
+    end: 0,
+  });
   const [confirmClear, setConfirmClear] = useState(false);
   // 清空之后留一条「撤销」：草稿是用户敲出来的，误触清空不能没有回头路。
   const [undoText, setUndoText] = useState<string | null>(null);
@@ -332,6 +345,14 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
       el.focus();
       if (pos === 'end') el.setSelectionRange(el.value.length, el.value.length);
       else if (pos === 'start') el.setSelectionRange(0, 0);
+      if (pos) {
+        const p = pos === 'end' ? el.value.length : 0;
+        const next = { index: i, start: p, end: p };
+        caretRef.current = next;
+        setCaretUi(next);
+        setActiveIndex(i);
+        setHasActive(true);
+      }
     }, 0);
   }, []);
 
@@ -376,42 +397,97 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
   /* ── 本地数学键盘：记录活跃行与光标位置，点按插入 ─────────── */
   const handleFocusLine = (i: number, el: HTMLInputElement) => {
     const len = el.value.length;
-    caretRef.current = {
+    const next = {
       index: i,
       start: el.selectionStart ?? len,
       end: el.selectionEnd ?? len,
     };
+    caretRef.current = next;
+    setCaretUi(next);
     setActiveIndex(i);
+    setHasActive(true);
   };
 
   const handleCaret = (i: number, start: number, end: number) => {
-    caretRef.current = { index: i, start, end };
+    const next = { index: i, start, end };
+    caretRef.current = next;
+    setCaretUi(next);
   };
 
-  const insertAtCaret = (insert: string, caretFromStart?: number) => {
-    const cur = caretRef.current;
-    const i = Math.max(0, Math.min(cur.index, lines.length));
+  /** 写入某一行并把光标放到指定位置（插入 / 退格 / 左右移共用）。 */
+  const setLineWithCaret = (i: number, value: string, caret: number) => {
     const base = withVirtual(i).slice();
-    const current = base[i] ?? '';
-    const start = Math.max(0, Math.min(cur.start, current.length));
-    const end = Math.max(start, Math.min(cur.end, current.length));
-    const nextValue = current.slice(0, start) + insert + current.slice(end);
-    base[i] = nextValue;
+    base[i] = value;
     commit(base);
-    const caret =
-      start + (caretFromStart != null ? Math.min(Math.max(caretFromStart, 0), insert.length) : insert.length);
-    caretRef.current = { index: i, start: caret, end: caret };
+    const pos = Math.max(0, Math.min(caret, value.length));
+    const next = { index: i, start: pos, end: pos };
+    caretRef.current = next;
+    setCaretUi(next);
     setActiveIndex(i);
+    setHasActive(true);
     window.setTimeout(() => {
       const el = inputs.current[i];
       if (!el) return;
       el.focus();
-      const pos = Math.min(caret, el.value.length);
-      el.setSelectionRange(pos, pos);
+      const p = Math.min(pos, el.value.length);
+      el.setSelectionRange(p, p);
     }, 0);
   };
 
-  const activeRow = Math.min(activeIndex, rows.length - 1);
+  const insertAtCaret = (insert: string, caretFromStart?: number) => {
+    const cur = caretRef.current;
+    // 从未聚焦过输入框时，默认写到末尾空行（避免把示例文档第一行改掉）。
+    const fallbackRow = rows.length - 1;
+    const i = hasActive ? Math.max(0, Math.min(cur.index, lines.length)) : fallbackRow;
+    const current = withVirtual(i)[i] ?? '';
+    const start = hasActive ? Math.max(0, Math.min(cur.start, current.length)) : current.length;
+    const end = hasActive ? Math.max(start, Math.min(cur.end, current.length)) : current.length;
+    const nextValue = current.slice(0, start) + insert + current.slice(end);
+    const caret =
+      start + (caretFromStart != null ? Math.min(Math.max(caretFromStart, 0), insert.length) : insert.length);
+    setLineWithCaret(i, nextValue, caret);
+  };
+
+  /** 屏幕键盘上的操作键：退格 / 光标左右 / 换行（与物理键盘行为一致）。 */
+  const handleKeypadAction = (action: MathKeypadAction) => {
+    const cur = caretRef.current;
+    const fallbackRow = rows.length - 1;
+    const i = hasActive ? Math.max(0, Math.min(cur.index, lines.length)) : fallbackRow;
+    const current = (hasActive ? withVirtual(i)[i] : rows[i]) ?? '';
+    const start = hasActive ? Math.max(0, Math.min(cur.start, current.length)) : current.length;
+    const end = hasActive ? Math.max(start, Math.min(cur.end, current.length)) : current.length;
+
+    if (action === 'enter') {
+      insertAfter(i);
+      return;
+    }
+    if (action === 'left') {
+      if (start > 0) {
+        setLineWithCaret(i, current, start === end ? start - 1 : start);
+      } else if (i > 0) {
+        focusLine(i - 1, 'end');
+      }
+      return;
+    }
+    if (action === 'right') {
+      if (end < current.length) {
+        setLineWithCaret(i, current, start === end ? end + 1 : end);
+      } else if (i < rows.length - 1) {
+        focusLine(i + 1, 'start');
+      }
+      return;
+    }
+    // backspace
+    if (start !== end) {
+      setLineWithCaret(i, current.slice(0, start) + current.slice(end), start);
+    } else if (start > 0) {
+      setLineWithCaret(i, current.slice(0, start - 1) + current.slice(start), start - 1);
+    } else if (current === '' && lines.length > 1) {
+      removeLine(i);
+    }
+  };
+
+  const activeRow = hasActive ? Math.min(activeIndex, rows.length - 1) : rows.length - 1;
 
   const clear = () => {
     if (!confirmClear) {
@@ -449,8 +525,12 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
           onClick={() => setMathKeyboardOpen(!mathKeyboardOpen)}
           title={t('studio.mathKeyboard')}
           aria-label={t('studio.mathKeyboard')}
+          aria-expanded={mathKeyboardOpen}
         >
           <Keyboard className="size-3.5" />
+          <ChevronDown
+            className={`size-3 opacity-60 transition-transform ${mathKeyboardOpen ? 'rotate-180' : ''}`}
+          />
         </button>
         <button
           type="button"
@@ -548,7 +628,11 @@ export function SheetPanel({ runNow }: { runNow: () => void }) {
         <MathKeypad
           activeKey={activeRow}
           activeText={rows[activeRow] ?? ''}
+          caretStart={caretUi.index === activeRow ? caretUi.start : undefined}
+          caretEnd={caretUi.index === activeRow ? caretUi.end : undefined}
           onInsert={insertAtCaret}
+          onAction={handleKeypadAction}
+          onCollapse={() => setMathKeyboardOpen(false)}
         />
       )}
 
